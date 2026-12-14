@@ -636,6 +636,52 @@ AFTER.employees=()=>{
 };
 const exportRows=()=>emps.filter(e=>ui.fb==='All'||e.branch===ui.fb);
 const exportName=()=>'employees-'+(ui.fb==='All'?'all-branches':ui.fb)+'-'+today()+'.xlsx';
+
+/* ---------- real .xlsx export (no library: minimal zip + SpreadsheetML) ---------- */
+const CRC=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zipStore(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  const u16=n=>[n&255,(n>>8)&255],u32=n=>[n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255];
+  files.forEach(([name,txt])=>{
+    const nb=enc.encode(name),d=enc.encode(txt),c=crc32(d);
+    const lh=new Uint8Array([0x50,0x4b,3,4,20,0,0,8,0,0,0,0,0x21,0,...u32(c),...u32(d.length),...u32(d.length),...u16(nb.length),0,0]);
+    parts.push(lh,nb,d);
+    cen.push(new Uint8Array([0x50,0x4b,1,2,20,0,20,0,0,8,0,0,0,0,0x21,0,...u32(c),...u32(d.length),...u32(d.length),...u16(nb.length),0,0,0,0,0,0,0,0,0,0,0,0,...u32(off)]),nb);
+    off+=lh.length+nb.length+d.length;
+  });
+  const cl=cen.reduce((a,x)=>a+x.length,0);
+  const end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cl),...u32(off),0,0]);
+  return new Blob([...parts,...cen,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const xe=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+const colL=i=>String.fromCharCode(65+i);
+function buildXlsx(head,rows,title){
+  const cell=(v,i,r,hd)=>{const ref=colL(i)+r;if(typeof v==='number'&&isFinite(v))return'<c r="'+ref+'"'+(hd?' s="1"':'')+'><v>'+v+'</v></c>';return'<c r="'+ref+'" t="inlineStr"'+(hd?' s="1"':'')+'><is><t xml:space="preserve">'+xe(v==null?'':v)+'</t></is></c>'};
+  const all=[head].concat(rows);
+  const widths=head.map((h,i)=>Math.min(34,Math.max(10,...all.map(r=>String(r[i]==null?'':r[i]).length+2))));
+  const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"'+(lang==='ar'?' rightToLeft="1"':'')+'><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'+all.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((v,i)=>cell(v,i,ri+1,ri===0)).join('')+'</row>').join('')+'</sheetData></worksheet>';
+  return zipStore([
+   ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+   ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+   ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+xe(title).slice(0,31)+'" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+   ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+   ['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0E7A6E"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>'],
+   ['xl/worksheets/sheet1.xml',sheet]
+  ]);
+}
+const EXP_HEAD={en:['Employee #','Name','Email','Username','Role','Branch','Department','Monthly salary (JD)','Daily hours','Days off','Phone','National number','Birthdate','Nationality','Status'],ar:['رقم الموظف','الاسم','البريد الإلكتروني','اسم المستخدم','الوظيفة','الفرع','القسم','الراتب الشهري (دينار)','ساعات الدوام اليومية','أيام الإجازة','الهاتف','الرقم الوطني','تاريخ الميلاد','الجنسية','الحالة']};
+function exportBlob(){
+  const rows=exportRows().map(e=>[e.id,e.name,e.email||'',e.user||'',e.role||(e.cashier?'Cashier':'Employee'),e.branch,e.dept||'',e.salary!=null?e.salary:Math.round(e.rate*8*22),e.dh!=null?e.dh:8,e.off!=null?e.off:8,e.phone||'',e.nat||'',e.bday||'',e.country||'',e.active?(lang==='ar'?'نشط':'Active'):(lang==='ar'?'غير نشط':'Inactive')]);
+  return buildXlsx(EXP_HEAD[lang==='ar'?'ar':'en'],rows,lang==='ar'?'الموظفون':'Employees');
+}
+async function deliverFile(name,blob){
+  try{const dl=await (window.claude&&window.claude.use?window.claude.use('downloads'):null);if(dl){await dl.save({filename:name,data:blob});return true}}
+  catch(err){if(err&&err.code==='declined')return false}
+  try{const f=new File([blob],name,{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return true}}
+  catch(err){if(err&&err.name==='AbortError')return false}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);return true;
+}
 function exportSheet(){
   const rows=exportRows();
   openSheet('<div class="grab"></div><div class="fpad"><h2>Export to Excel</h2>'+
@@ -1200,7 +1246,7 @@ function act(a,d,el){
   case 'toast':toast(d.msg);break;
   case 'emp-open':empSheet(d.id);break;
   case 'export-open':exportSheet();break;
-  case 'export-do':closeOverlay();toast('Downloads are blocked in this preview. The real app saves '+exportName());break;
+  case 'export-do':{closeOverlay();const nm=exportName();deliverFile(nm,exportBlob()).then(ok=>{if(ok)toast(T('Excel file ready')+' · '+nm)}).catch(()=>toast(T('Could not create the file')));break}
   case 'emp-add':ui.edit=blankEdit();go('edit');break;
   case 'edit':{const e=emp(d.id);closeOverlay();ui.edit=Object.assign(blankEdit(),{id:e.id,name:e.name,branch:e.branch,active:e.active,role:e.role||(e.cashier?'Cashier':'Employee'),email:e.email||'',user:e.user||'',dept:e.dept||'',salary:String(e.salary!=null?e.salary:Math.round(e.rate*8*22*100)/100),dh:String(e.dh||8),off:String(e.off!=null?e.off:8),phone:e.phone||'',nat:e.nat||'',bday:e.bday||'',country:e.country||''});go('edit');break}
   case 'edit-status':ui.edit.active=d.v==='1';render();break;
@@ -1280,7 +1326,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#overlay').inn
 /* ---- Live mode: Supabase sign-in and saving (only when SM_CONFIG is present) ---- */
 let sb=null,LIVE=false,ME=null,ROLE='super',DRV_NAME='';
 try{if(window.SM_CONFIG&&window.supabase){sb=window.supabase.createClient(window.SM_CONFIG.url,window.SM_CONFIG.key,{auth:{persistSession:true,autoRefreshToken:true}});LIVE=true}}catch(e){LIVE=false}
-Object.assign(AR,{'You are already checked in':'أنت مسجّل دخول بالفعل','You are already checked out':'أنت مسجّل خروج بالفعل','You can’t check in before 10 minutes':'لا يمكنك تسجيل الدخول قبل ١٠ دقائق','You can’t check out before 10 minutes':'لا يمكنك تسجيل الخروج قبل ١٠ دقائق','Checked in successfully':'تم تسجيل الدخول بنجاح','Welcome back':'أهلًا بعودتك','Checked out successfully':'تم تسجيل الخروج بنجاح','See you soon':'نراك قريبًا','OK':'تم','Too soon':'مبكر جدًا','Too soon. Try again in':'مبكر جدًا. حاول بعد','Try again in':'حاول مرة أخرى بعد','Already checked in':'مسجّل دخول بالفعل','No open check-in to close':'لا يوجد تسجيل دخول مفتوح لإغلاقه','Employee is inactive':'الموظف غير فعّال','Scan employee QR code':'مسح رمز QR للموظف','Choose what to record, then point the camera at the employee’s ID card.':'اختر ما تريد تسجيله ثم وجّه الكاميرا إلى بطاقة الموظف.','Checked in':'تم تسجيل الدخول','Checked out':'تم تسجيل الخروج','is already checked in':'مسجّل دخول بالفعل','No open check-in to close for':'لا يوجد تسجيل دخول مفتوح لإغلاقه لـ','worked':'عمل','is inactive':'غير فعّال','Employee not found':'الموظف غير موجود','The camera is not available. Allow camera access for this app and try again.':'الكاميرا غير متاحة. اسمح للتطبيق باستخدام الكاميرا وحاول مرة أخرى.','QR scanning is not available in this browser.':'مسح QR غير مدعوم في هذا المتصفح.','This is not an employee QR code.':'هذا ليس رمز QR لموظف.','Please wait…':'يرجى الانتظار…','Point the camera at the employee’s QR code':'وجّه الكاميرا إلى رمز QR للموظف','Done':'تم','Sign in':'تسجيل الدخول','Create account':'إنشاء حساب','Email':'البريد الإلكتروني','Password':'كلمة المرور','Sign out':'تسجيل الخروج','Signed in as':'مسجّل الدخول باسم','Enter your email and password':'أدخل البريد الإلكتروني وكلمة المرور','Password must be at least 8 characters':'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل','Wrong email or password':'البريد الإلكتروني أو كلمة المرور غير صحيحة','Account created. Check your email to confirm it, then sign in.':'تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.','Could not connect. Check your internet and try again.':'تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.','This account has no access. Ask the administrator.':'هذا الحساب لا يملك صلاحية. تواصل مع المسؤول.','Loading your data…':'جارٍ تحميل بياناتك…','Could not save. Your last change may be lost.':'تعذّر الحفظ. قد يضيع آخر تعديل.','Your restaurant data is private to your account':'بيانات مطعمك خاصة بحسابك'});
+Object.assign(AR,{'Excel file ready':'ملف الإكسل جاهز','Could not create the file':'تعذّر إنشاء الملف','You are already checked in':'أنت مسجّل دخول بالفعل','You are already checked out':'أنت مسجّل خروج بالفعل','You can’t check in before 10 minutes':'لا يمكنك تسجيل الدخول قبل ١٠ دقائق','You can’t check out before 10 minutes':'لا يمكنك تسجيل الخروج قبل ١٠ دقائق','Checked in successfully':'تم تسجيل الدخول بنجاح','Welcome back':'أهلًا بعودتك','Checked out successfully':'تم تسجيل الخروج بنجاح','See you soon':'نراك قريبًا','OK':'تم','Too soon':'مبكر جدًا','Too soon. Try again in':'مبكر جدًا. حاول بعد','Try again in':'حاول مرة أخرى بعد','Already checked in':'مسجّل دخول بالفعل','No open check-in to close':'لا يوجد تسجيل دخول مفتوح لإغلاقه','Employee is inactive':'الموظف غير فعّال','Scan employee QR code':'مسح رمز QR للموظف','Choose what to record, then point the camera at the employee’s ID card.':'اختر ما تريد تسجيله ثم وجّه الكاميرا إلى بطاقة الموظف.','Checked in':'تم تسجيل الدخول','Checked out':'تم تسجيل الخروج','is already checked in':'مسجّل دخول بالفعل','No open check-in to close for':'لا يوجد تسجيل دخول مفتوح لإغلاقه لـ','worked':'عمل','is inactive':'غير فعّال','Employee not found':'الموظف غير موجود','The camera is not available. Allow camera access for this app and try again.':'الكاميرا غير متاحة. اسمح للتطبيق باستخدام الكاميرا وحاول مرة أخرى.','QR scanning is not available in this browser.':'مسح QR غير مدعوم في هذا المتصفح.','This is not an employee QR code.':'هذا ليس رمز QR لموظف.','Please wait…':'يرجى الانتظار…','Point the camera at the employee’s QR code':'وجّه الكاميرا إلى رمز QR للموظف','Done':'تم','Sign in':'تسجيل الدخول','Create account':'إنشاء حساب','Email':'البريد الإلكتروني','Password':'كلمة المرور','Sign out':'تسجيل الخروج','Signed in as':'مسجّل الدخول باسم','Enter your email and password':'أدخل البريد الإلكتروني وكلمة المرور','Password must be at least 8 characters':'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل','Wrong email or password':'البريد الإلكتروني أو كلمة المرور غير صحيحة','Account created. Check your email to confirm it, then sign in.':'تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.','Could not connect. Check your internet and try again.':'تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.','This account has no access. Ask the administrator.':'هذا الحساب لا يملك صلاحية. تواصل مع المسؤول.','Loading your data…':'جارٍ تحميل بياناتك…','Could not save. Your last change may be lost.':'تعذّر الحفظ. قد يضيع آخر تعديل.','Your restaurant data is private to your account':'بيانات مطعمك خاصة بحسابك'});
 const COLL=[
  {t:'branches',items:()=>BRANCHES.map((n,i)=>({id:i+1,data:{name:n}})),load:rows=>{BRANCHES.splice(0,BRANCHES.length,...rows.sort((a,b)=>a.id-b.id).map(r=>r.data.name))}},
  {t:'employees',items:()=>emps.map(e=>({id:e.id,data:e})),load:rows=>{emps=rows.map(r=>Object.assign({},r.data,{id:r.id}))}},

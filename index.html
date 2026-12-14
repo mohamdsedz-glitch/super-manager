@@ -316,6 +316,7 @@ html[dir="rtl"] .li>div[style*="text-align:right"]{text-align:left!important}
 .auth-msg{min-height:20px;font-size:13px;color:var(--danger);margin:6px 0}
 .auth-msg.ok{color:var(--ok-ink)}
 .auth-load{padding:60px 16px;text-align:center;color:var(--ink2)}
+.chip.by{background:var(--chip);color:var(--ink2);margin-inline-start:6px}
 </style>
 
 <div class="app"><div id="screen"></div></div>
@@ -618,7 +619,7 @@ function recCard(r){
     const val=(r.type==='deduction'?'−':r.type==='addition'?'+':'')+(r.amt?money(r.amt):dur(r.secs));
     body='<div class="cols"><div><div class="lb">Date</div><div class="vl">'+fmtDate(r.date)+'</div></div><div><div class="lb">Note</div><div class="vl">'+esc(r.note||'—')+'</div></div></div><div class="dur '+(r.type==='deduction'?'neg':'')+'">'+ic(r.amt?'plus':'clock',18)+'<b>'+val+'</b></div>';
   }
-  return '<div class="card rec"><div class="rec-top"><span class="chip '+r.type+'">'+chip+'</span><span class="no grow">#'+r.id+'</span><button class="del-btn" data-act="rec-del" data-rid="'+r.id+'" aria-label="Delete record #'+r.id+'">'+ic('trash',22)+'</button></div>'+body+'</div>';
+  return '<div class="card rec"><div class="rec-top"><span class="chip '+r.type+'">'+chip+'</span>'+(r.type==='shift'?'':'<span class="chip by">'+(r.amt?'By amount':'By hours')+'</span>')+'<span class="no grow">#'+r.id+'</span><button class="del-btn" data-act="rec-del" data-rid="'+r.id+'" aria-label="Delete record #'+r.id+'">'+ic('trash',22)+'</button></div>'+body+'</div>';
 }
 const monthLabel=m=>{const[y,mm]=m.split('-').map(Number);return MONL[mm-1]+' '+y};
 SCR.log=p=>{

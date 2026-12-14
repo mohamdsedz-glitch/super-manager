@@ -340,6 +340,10 @@ html[dir="rtl"] .li>div[style*="text-align:right"]{text-align:left!important}
 .rdlg .rd-sub{margin:0;font-size:17px;color:var(--ink2)}
 .rdlg .rd-meta{margin:2px 0 0;font-size:14px;color:var(--ink2)}
 .rdlg .btn{margin-top:22px;border-radius:999px}
+.dot{width:16px;height:16px;border-radius:50%;flex:none}
+.dot.in{background:#22a55a;box-shadow:0 0 0 4px #22a55a26}
+.dot.out{background:#d93a31;box-shadow:0 0 0 4px #d93a3126}
+.dot.off{background:#b9bcc4}
 </style>
 
 <div class="app"><div id="screen"></div></div>
@@ -502,7 +506,7 @@ async function scanProcess(id,dir){
     await flush();
     const r=await sb.rpc('scan_attendance',{p_emp:id,p_dir:dir});
     if(r.error)return{ok:false,error:'net'};
-    if(r.data&&r.data.ok&&ROLE==='super'){try{const q=await sb.from('records').select('id,data').limit(5000);if(!q.error){COLL[2].load(q.data||[]);snap.records=new Map(COLL[2].items().map(x=>[x.id,JSON.stringify(x.data)]))}}catch(e){}}
+    if(r.data&&r.data.ok&&ROLE==='super'){try{const q=await sb.from('records').select('id,data').limit(5000);if(!q.error){COLL[2].load(q.data||[]);snap.records=new Map(COLL[2].items().map(x=>[x.id,JSON.stringify(x.data)]));render()}}catch(e){}}
     return r.data||{ok:false,error:'net'};
   }
   const r=scanLocal(id,dir);if(r.ok)render();return r;
@@ -618,7 +622,9 @@ SCR.employees=()=>topbar()+'<main class="content"><h1 class="big">Employees</h1>
 function drawEmpList(){
   const q=ui.q.trim().toLowerCase();
   const list=emps.filter(e=>(ui.fs==='All'||(ui.fs==='Active')===e.active)&&(ui.fb==='All'||e.branch===ui.fb)&&(!q||e.name.toLowerCase().includes(q)||String(e.id).includes(q)));
-  $('#emplist').innerHTML=list.length?list.map(e=>'<button class="emp-row" data-act="emp-open" data-id="'+e.id+'"><div class="av sm">'+esc(ini(e.name))+'</div><div class="grow"><div class="nm">'+esc(e.name)+'</div><div class="sb">Employee #'+e.id+' · '+esc(e.branch)+'</div></div><span class="pill '+(e.active?'on':'off')+'">'+(e.active?'Active':'Inactive')+'</span></button>').join(''):'<div class="empty">No employees match this filter.</div>';
+  const wk=e=>e.active&&openRec(e.id)?0:e.active?1:2;
+  list.sort((a,b)=>wk(a)-wk(b)||a.id-b.id);
+  $('#emplist').innerHTML=list.length?list.map(e=>'<button class="emp-row" data-act="emp-open" data-id="'+e.id+'"><div class="av sm">'+esc(ini(e.name))+'</div><div class="grow"><div class="nm">'+esc(e.name)+'</div><div class="sb">Employee #'+e.id+' · '+esc(e.branch)+'</div></div><span class="dot '+['in','out','off'][wk(e)]+'" role="img" aria-label="'+['Checked in','Checked out','Inactive'][wk(e)]+'"></span></button>').join(''):'<div class="empty">No employees match this filter.</div>';
 }
 AFTER.employees=()=>{
   drawEmpList();

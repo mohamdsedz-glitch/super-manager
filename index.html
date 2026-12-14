@@ -465,14 +465,16 @@ function openDrawer(){
 const rdate=r=>r.inD||r.date;
 function calcSalary(id,from,to){
   const e=emp(id);let net=0,add=0,ded=0,sh=0;const days=new Set();
+  let addM=0,dedM=0;
   recs.filter(r=>r.emp==id).forEach(r=>{
     const d=rdate(r);if(d<from||d>to)return;
+    if(r.amt){if(r.type==='addition')addM+=r.amt;else if(r.type==='deduction')dedM+=r.amt;return}
     if(r.type==='shift'&&r.outT){const s=span(r.inT,r.outT);sh+=s;net+=s;days.add(r.inD)}
     else if(r.type==='addition'){add+=r.secs;net+=r.secs}
     else if(r.type==='deduction'){ded+=r.secs;net-=r.secs}
   });
   net=Math.max(0,net);
-  return {e,net,sh,add,ded,days:days.size,amount:Math.round(net/3600*e.rate*100)/100};
+  return {e,net,sh,add,ded,addM,dedM,days:days.size,amount:Math.max(0,Math.round((net/3600*e.rate+addM-dedM)*100)/100)};
 }
 const hmsParts=t=>({h:Math.floor(t/3600),m:Math.floor(t%3600/60),s:t%60});
 
@@ -600,8 +602,8 @@ function recCard(r){
   if(r.type==='shift'){
     body='<div class="cols"><div><div class="lb">In</div><div class="vl">'+fmtShort(r.inD,r.inT)+'</div><div class="sb">'+esc(r.inSrc)+'</div></div><div><div class="lb">Out</div><div class="vl">'+(r.outT?fmtShort(r.outD,r.outT):'—')+'</div><div class="sb">'+(r.outT?esc(r.outSrc):'Still checked in')+'</div></div></div><div class="dur">'+ic('clock',18)+'<b>'+(r.outT?dur(span(r.inT,r.outT)):'Open')+'</b></div>';
   }else{
-    const val=(r.type==='deduction'?'−':r.type==='addition'?'+':'')+dur(r.secs);
-    body='<div class="cols"><div><div class="lb">Date</div><div class="vl">'+fmtDate(r.date)+'</div></div><div><div class="lb">Note</div><div class="vl">'+esc(r.note||'—')+'</div></div></div><div class="dur '+(r.type==='deduction'?'neg':'')+'">'+ic('clock',18)+'<b>'+val+'</b></div>';
+    const val=(r.type==='deduction'?'−':r.type==='addition'?'+':'')+(r.amt?money(r.amt):dur(r.secs));
+    body='<div class="cols"><div><div class="lb">Date</div><div class="vl">'+fmtDate(r.date)+'</div></div><div><div class="lb">Note</div><div class="vl">'+esc(r.note||'—')+'</div></div></div><div class="dur '+(r.type==='deduction'?'neg':'')+'">'+ic(r.amt?'plus':'clock',18)+'<b>'+val+'</b></div>';
   }
   return '<div class="card rec"><div class="rec-top"><span class="chip '+r.type+'">'+chip+'</span><span class="no grow">#'+r.id+'</span><button class="del-btn" data-act="rec-del" data-rid="'+r.id+'" aria-label="Delete record #'+r.id+'">'+ic('trash',22)+'</button></div>'+body+'</div>';
 }
@@ -618,11 +620,13 @@ SCR.log=p=>{
 /* add leave / deduction / addition */
 SCR.adjust=p=>{
   const e=emp(p.id),a=ui.adj;
+  const mb=(v,l)=>'<button data-act="adj-mode" data-v="'+v+'" aria-pressed="'+((a.mode||'hours')===v)+'">'+l+'</button>';
   const tb=(v,l)=>'<button data-act="adj-type" data-v="'+v+'" aria-pressed="'+(a.type===v)+'">'+l+'</button>';
   return subhead('Add to record')+'<main class="content fill">'+empCard(e)+
    '<div class="seg" role="group" aria-label="Entry type">'+tb('leave','Leave')+tb('deduction','Deduction')+tb('addition','Addition')+'</div>'+
+   '<div class="seg" role="group" aria-label="Calculate by">'+mb('hours','By hours')+mb('amount','By amount')+'</div>'+
    '<div class="fl">Date</div><input class="field" type="date" value="'+a.date+'" data-bind="adj.date" aria-label="Date">'+
-   '<div class="two-in"><div><div class="fl" style="margin-bottom:8px">Hours</div><input class="field" type="number" min="0" inputmode="numeric" value="'+a.h+'" data-bind="adj.h" aria-label="Hours"></div><div><div class="fl" style="margin-bottom:8px">Minutes</div><input class="field" type="number" min="0" max="59" inputmode="numeric" value="'+a.m+'" data-bind="adj.m" aria-label="Minutes"></div></div>'+
+   (a.mode==='amount'?'<div class="fl">Amount (JD)</div><input class="field" type="number" min="0" step="0.05" inputmode="decimal" placeholder="0.00" value="'+esc(a.amt||'')+'" data-bind="adj.amt" aria-label="Amount">':'<div class="two-in"><div><div class="fl" style="margin-bottom:8px">Hours</div><input class="field" type="number" min="0" inputmode="numeric" value="'+a.h+'" data-bind="adj.h" aria-label="Hours"></div><div><div class="fl" style="margin-bottom:8px">Minutes</div><input class="field" type="number" min="0" max="59" inputmode="numeric" value="'+a.m+'" data-bind="adj.m" aria-label="Minutes"></div></div>')+
    '<div class="fl">Note</div><textarea class="field" placeholder="Reason or comment" data-bind="adj.note" aria-label="Note">'+esc(a.note)+'</textarea>'+
    '<div class="spacer"></div><div class="bottom-bar"><button class="btn dark wide" data-act="adj-save">Save to attendance log</button></div></main>';
 };
@@ -648,7 +652,7 @@ SCR.salres=p=>{
   return subhead('Salary statement')+'<main class="content">'+
    '<div class="hero"><span class="k">'+(single?esc(r0.e.name):'All active employees')+' · '+fmtDate(from)+' – '+fmtDate(to)+'</span><span class="v">'+money(tot.amount)+'</span><span class="s">Total amount due</span></div>'+
    '<div class="tbl-wrap"><table><thead><tr><th>Employee</th><th>Hours</th><th>Minutes</th><th>Seconds</th><th>Work days</th><th>Amount due</th></tr></thead><tbody>'+rows.map(tr).join('')+'</tbody><tfoot><tr><td>Total</td><td class="n">'+tx.h+'</td><td class="n">'+tx.m+'</td><td class="n">'+tx.s+'</td><td class="n">'+tot.days+'</td><td class="n">'+money(tot.amount)+'</td></tr></tfoot></table></div>'+
-   '<p class="small">Hours = completed shifts + additions − deductions inside the dates. Amount = hours × the employee’s hourly rate'+(single?' ('+money(r0.e.rate)+'/h)':'')+'. Open shifts and leave hours are not counted.</p></main>';
+   '<p class="small">Hours = completed shifts + additions − deductions inside the dates. Amount = hours × the employee’s hourly rate'+(single?' ('+money(r0.e.rate)+'/h)':'')+', plus additions and minus deductions entered by amount. Open shifts and leave are not counted.</p></main>';
 };
 
 /* id card */
@@ -922,8 +926,9 @@ const AR={
 'Previous month':'الشهر السابق','Next month':'الشهر التالي','Jump to this month':'الانتقال إلى هذا الشهر','Shift':'وردية','Shift without fingerprint':'وردية بدون بصمة','Fingerprint':'بصمة','In':'دخول','Out':'خروج','Addition':'إضافة','Deduction':'خصم','Leave':'إجازة','Annual leave':'إجازة سنوية','Late arrival':'تأخر عن الدوام','Overtime':'وقت إضافي','Delete this record?':'حذف هذا السجل؟','Record deleted':'تم حذف السجل',
 'Entry type':'نوع الإدخال','Hours':'ساعات','Minutes':'دقائق','Seconds':'ثواني','Note':'ملاحظة','Add to record':'إضافة إلى السجل','Save to attendance log':'حفظ في سجل الدوام','Saved to attendance log':'تم الحفظ في سجل الدوام','Enter hours or minutes':'أدخل الساعات أو الدقائق',
 'From date':'من تاريخ','To date':'إلى تاريخ','From':'من','To':'إلى','Calculate':'احسب','Work days':'أيام الدوام','Amount due':'المبلغ المستحق','Total amount due':'إجمالي المبلغ المستحق','All employees':'كل الموظفين','All active employees':'كل الموظفين النشطين','Total':'الإجمالي','Employees':'الموظفون',
+'By hours':'بالساعات','By amount':'بالمبلغ','Amount (JD)':'المبلغ (دينار)','Calculate by':'طريقة الحساب','Enter an amount':'أدخل المبلغ','Amount':'المبلغ',
 'Hours = completed shifts + additions − deductions inside the dates. Amount = hours × the employee’s hourly rate':'الساعات = الورديات المكتملة + الإضافات − الخصومات ضمن التواريخ. المبلغ = الساعات × أجر الساعة للموظف',
-'Open shifts and leave hours are not counted.':'لا تُحتسب الورديات المفتوحة وساعات الإجازة.',
+', plus additions and minus deductions entered by amount. Open shifts and leave are not counted.':'، مع إضافة المبالغ المُدخلة كإضافات وخصم المُدخلة كخصومات. لا تُحتسب الورديات المفتوحة والإجازات.',
 'ID card saved':'تم حفظ بطاقة الموظف','Save ID card':'حفظ بطاقة الموظف','Save ID card as an image':'حفظ بطاقة الموظف كصورة','COMPANY LOGO':'شعار الشركة','Press and hold the image, then choose':'اضغط مطولًا على الصورة ثم اختر','Save to Photos':'حفظ في الصور',
 'Tap the card to save it as an image to your photos. Swap the placeholder mark for the real company logo. The QR code holds the employee number.':'اضغط على البطاقة لحفظها كصورة في الاستديو. استبدل الشعار المؤقت بشعار الشركة الحقيقي. رمز QR يحمل رقم الموظف.',
 'QR code':'رمز QR','Super Manager logo':'شعار Super Manager',
@@ -1089,12 +1094,14 @@ function act(a,d,el){
   case 'log-today':ui.month=today().slice(0,7);render();break;
   case 'rec-del':{const r=recs.find(x=>x.id==d.rid);confirmDlg('Delete this record?','You are about to delete record <b>#'+r.id+'</b> ('+r.type+') from <b>'+esc(emp(r.emp).name)+'</b>’s attendance log.','rec-del-do','Delete','data-rid="'+r.id+'"',true);break}
   case 'rec-del-do':recs=recs.filter(x=>x.id!=d.rid);closeOverlay();render();toast('Record deleted');break;
-  case 'adjust':closeOverlay();ui.adj={id:d.id,type:'addition',date:today(),h:'1',m:'0',days:'1',note:''};go('adjust',{id:d.id});break;
+  case 'adjust':closeOverlay();ui.adj={id:d.id,type:'addition',mode:'hours',date:today(),h:'1',m:'0',amt:'',note:''};go('adjust',{id:d.id});break;
+  case 'adj-mode':ui.adj.mode=d.v;render();break;
   case 'adj-type':ui.adj.type=d.v;render();break;
   case 'adj-save':{
     const a=ui.adj;let r={id:rid++,emp:a.id,type:a.type,date:a.date,note:a.note.trim()};
     if(!a.date){toast('Pick a date');rid--;break}
-    {const s=(parseInt(a.h,10)||0)*3600+(parseInt(a.m,10)||0)*60;if(s<=0){toast('Enter hours or minutes');rid--;break}r.secs=s}
+    if(a.mode==='amount'){const v=Math.round((parseFloat(a.amt)||0)*100)/100;if(v<=0){toast('Enter an amount');rid--;break}r.amt=v;r.secs=0}
+    else{const s=(parseInt(a.h,10)||0)*3600+(parseInt(a.m,10)||0)*60;if(s<=0){toast('Enter hours or minutes');rid--;break}r.secs=s}
     recs.push(r);ui.month=a.date.slice(0,7);
     stack.pop();
     if(cur().id!=='log')stack.push({id:'log',p:{id:a.id}});

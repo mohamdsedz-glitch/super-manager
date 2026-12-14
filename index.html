@@ -472,11 +472,21 @@ const cur=()=>stack[stack.length-1];
 /* ---------- QR scanner: check in / check out ---------- */
 function scanSheet(){openSheet('<div class="grab"></div><div class="fpad"><h2>Scan employee QR code</h2><p class="small" style="margin:0">Choose what to record, then point the camera at the employee’s ID card.</p>'+
   '<button class="btn deep wide" data-act="scan-go" data-v="in">'+ic('signin',22)+'Check in</button><button class="btn dark wide" data-act="scan-go" data-v="out">'+ic('signout',22)+'Check out</button><button class="btn ghost wide" data-act="close">Cancel</button></div>')}
+const GAP=600000,tsOf=(d,t)=>new Date(d+'T'+t).getTime();
+function gapLeft(id,dir,when){
+  if(dir==='out'){const o=openRec(id);if(!o)return 0;const d=when-tsOf(o.inD,o.inT);return d<GAP?Math.ceil((GAP-d)/1000):0}
+  let last=0;recs.forEach(r=>{if(r.emp==id&&r.type==='shift'&&r.outT){const x=tsOf(r.outD,r.outT);if(x>last)last=x}});
+  if(!last)return 0;const d=when-last;return(d>=0&&d<GAP)?Math.ceil((GAP-d)/1000):0;
+}
+const mmss=n=>pad(Math.floor(n/60))+':'+pad(n%60);
 function scanLocal(id,dir){
   const e=emp(id);if(!e)return{ok:false,error:'unknown_employee'};
   if(!e.active)return{ok:false,error:'inactive',name:e.name};
   const o=openRec(id),t=nowT();
-  if(dir==='in'){if(o)return{ok:false,error:'already_in',name:e.name};recs.push({id:rid++,emp:id,type:'shift',inD:today(),inT:t,outD:null,outT:null,inSrc:'QR Code',outSrc:''});return{ok:true,dir:'in',name:e.name,time:t}}
+  if(dir==='in'&&o)return{ok:false,error:'already_in',name:e.name};
+  if(dir==='out'&&!o)return{ok:false,error:'no_open',name:e.name};
+  {const w=gapLeft(id,dir,Date.now());if(w)return{ok:false,error:'too_soon',name:e.name,wait:w}}
+  if(dir==='in'){recs.push({id:rid++,emp:id,type:'shift',inD:today(),inT:t,outD:null,outT:null,inSrc:'QR Code',outSrc:''});return{ok:true,dir:'in',name:e.name,time:t}}
   if(!o)return{ok:false,error:'no_open',name:e.name};
   o.outD=today();o.outT=t;o.outSrc='QR Code';return{ok:true,dir:'out',name:e.name,time:t,in_t:o.inT}
 }
@@ -500,7 +510,7 @@ function showScanResult(r,dir){
   stopCam();
   const ok=!!r.ok;let title,name='',sub='';
   if(ok){title=dir==='in'?'Checked in':'Checked out';name=r.name;sub=r.time.slice(0,5)+(dir==='out'&&r.in_t?' · '+T('worked')+' '+dur(span(r.in_t,r.time)):'')}
-  else{const m={already_in:'Already checked in',no_open:'No open check-in to close',inactive:'Employee is inactive',unknown_employee:'Employee not found',net:'Could not connect. Check your internet and try again.'};title=m[r.error]||m.net;name=r.name||''}
+  else{const m={already_in:'Already checked in',no_open:'No open check-in to close',inactive:'Employee is inactive',unknown_employee:'Employee not found',too_soon:'Too soon',net:'Could not connect. Check your internet and try again.'};title=m[r.error]||m.net;name=r.name||'';if(r.error==='too_soon')sub=T('Try again in')+' '+mmss(r.wait||0)}
   $('#overlay').innerHTML='<div class="scanner done '+(ok?'ok':'bad')+'" role="dialog" aria-modal="true"><div class="sc-mid"><div class="sc-badge">'+ic(ok?'check':'x',44)+'</div><div class="sc-t">'+title+'</div>'+(name?'<div class="sc-n" dir="auto">'+esc(name)+'</div>':'')+(sub?'<div class="sc-s">'+sub+'</div>':'')+'</div><div class="sc-bot"><button class="btn dark wide" data-act="close">Done</button></div></div>';
 }
 async function startScanner(dir){
@@ -1193,6 +1203,7 @@ function act(a,d,el){
   case 'pick-time':openClock(ui.io.kind==='out'?'CHECK-OUT TIME':'CHECK-IN TIME',ui.io.time,(h,m)=>{ui.io.time=pad(h)+':'+pad(m)+':00';$('#ct').textContent=ui.io.time});break;
   case 'confirm-io':{
     const io=ui.io,e=emp(io.id),o=openRec(io.id);
+    {const w=gapLeft(io.id,io.kind,tsOf(io.date,io.time));if(w&&!(io.kind==='in'&&o)&&!(io.kind==='out'&&!o)){toast(T('Too soon. Try again in')+' '+mmss(w));break}}
     if(io.kind==='in'){
       if(o){toast(e.name+' is already checked in');break}
       recs.push({id:rid++,emp:io.id,type:'shift',inD:io.date,inT:io.time,outD:null,outT:null,inSrc:'AdminBarCode',outSrc:''});
@@ -1251,7 +1262,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#overlay').inn
 /* ---- Live mode: Supabase sign-in and saving (only when SM_CONFIG is present) ---- */
 let sb=null,LIVE=false,ME=null,ROLE='super',DRV_NAME='';
 try{if(window.SM_CONFIG&&window.supabase){sb=window.supabase.createClient(window.SM_CONFIG.url,window.SM_CONFIG.key,{auth:{persistSession:true,autoRefreshToken:true}});LIVE=true}}catch(e){LIVE=false}
-Object.assign(AR,{'Already checked in':'مسجّل دخول بالفعل','No open check-in to close':'لا يوجد تسجيل دخول مفتوح لإغلاقه','Employee is inactive':'الموظف غير فعّال','Scan employee QR code':'مسح رمز QR للموظف','Choose what to record, then point the camera at the employee’s ID card.':'اختر ما تريد تسجيله ثم وجّه الكاميرا إلى بطاقة الموظف.','Checked in':'تم تسجيل الدخول','Checked out':'تم تسجيل الخروج','is already checked in':'مسجّل دخول بالفعل','No open check-in to close for':'لا يوجد تسجيل دخول مفتوح لإغلاقه لـ','worked':'عمل','is inactive':'غير فعّال','Employee not found':'الموظف غير موجود','The camera is not available. Allow camera access for this app and try again.':'الكاميرا غير متاحة. اسمح للتطبيق باستخدام الكاميرا وحاول مرة أخرى.','QR scanning is not available in this browser.':'مسح QR غير مدعوم في هذا المتصفح.','This is not an employee QR code.':'هذا ليس رمز QR لموظف.','Please wait…':'يرجى الانتظار…','Point the camera at the employee’s QR code':'وجّه الكاميرا إلى رمز QR للموظف','Done':'تم','Sign in':'تسجيل الدخول','Create account':'إنشاء حساب','Email':'البريد الإلكتروني','Password':'كلمة المرور','Sign out':'تسجيل الخروج','Signed in as':'مسجّل الدخول باسم','Enter your email and password':'أدخل البريد الإلكتروني وكلمة المرور','Password must be at least 8 characters':'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل','Wrong email or password':'البريد الإلكتروني أو كلمة المرور غير صحيحة','Account created. Check your email to confirm it, then sign in.':'تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.','Could not connect. Check your internet and try again.':'تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.','This account has no access. Ask the administrator.':'هذا الحساب لا يملك صلاحية. تواصل مع المسؤول.','Loading your data…':'جارٍ تحميل بياناتك…','Could not save. Your last change may be lost.':'تعذّر الحفظ. قد يضيع آخر تعديل.','Your restaurant data is private to your account':'بيانات مطعمك خاصة بحسابك'});
+Object.assign(AR,{'Too soon':'مبكر جدًا','Too soon. Try again in':'مبكر جدًا. حاول بعد','Try again in':'حاول مرة أخرى بعد','Already checked in':'مسجّل دخول بالفعل','No open check-in to close':'لا يوجد تسجيل دخول مفتوح لإغلاقه','Employee is inactive':'الموظف غير فعّال','Scan employee QR code':'مسح رمز QR للموظف','Choose what to record, then point the camera at the employee’s ID card.':'اختر ما تريد تسجيله ثم وجّه الكاميرا إلى بطاقة الموظف.','Checked in':'تم تسجيل الدخول','Checked out':'تم تسجيل الخروج','is already checked in':'مسجّل دخول بالفعل','No open check-in to close for':'لا يوجد تسجيل دخول مفتوح لإغلاقه لـ','worked':'عمل','is inactive':'غير فعّال','Employee not found':'الموظف غير موجود','The camera is not available. Allow camera access for this app and try again.':'الكاميرا غير متاحة. اسمح للتطبيق باستخدام الكاميرا وحاول مرة أخرى.','QR scanning is not available in this browser.':'مسح QR غير مدعوم في هذا المتصفح.','This is not an employee QR code.':'هذا ليس رمز QR لموظف.','Please wait…':'يرجى الانتظار…','Point the camera at the employee’s QR code':'وجّه الكاميرا إلى رمز QR للموظف','Done':'تم','Sign in':'تسجيل الدخول','Create account':'إنشاء حساب','Email':'البريد الإلكتروني','Password':'كلمة المرور','Sign out':'تسجيل الخروج','Signed in as':'مسجّل الدخول باسم','Enter your email and password':'أدخل البريد الإلكتروني وكلمة المرور','Password must be at least 8 characters':'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل','Wrong email or password':'البريد الإلكتروني أو كلمة المرور غير صحيحة','Account created. Check your email to confirm it, then sign in.':'تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.','Could not connect. Check your internet and try again.':'تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.','This account has no access. Ask the administrator.':'هذا الحساب لا يملك صلاحية. تواصل مع المسؤول.','Loading your data…':'جارٍ تحميل بياناتك…','Could not save. Your last change may be lost.':'تعذّر الحفظ. قد يضيع آخر تعديل.','Your restaurant data is private to your account':'بيانات مطعمك خاصة بحسابك'});
 const COLL=[
  {t:'branches',items:()=>BRANCHES.map((n,i)=>({id:i+1,data:{name:n}})),load:rows=>{BRANCHES.splice(0,BRANCHES.length,...rows.sort((a,b)=>a.id-b.id).map(r=>r.data.name))}},
  {t:'employees',items:()=>emps.map(e=>({id:e.id,data:e})),load:rows=>{emps=rows.map(r=>Object.assign({},r.data,{id:r.id}))}},

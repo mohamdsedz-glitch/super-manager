@@ -693,6 +693,25 @@ function salaryExport(){
   const nm='salary-'+(scope==='all'?'all-employees':String(emp(scope).name).replace(/[^\p{L}\p{N}]+/gu,'-'))+'-'+from+'_to_'+to+'.xlsx';
   return{nm,blob:buildXlsx(SAL_HEAD[ar?'ar':'en'],rows,ar?'كشف الراتب':'Salary statement')};
 }
+const hh=n=>{const x=hmsParts(n);return x.h+':'+String(x.m).padStart(2,'0')+':'+String(x.s).padStart(2,'0')};
+const safeNm=v=>String(v).replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'');
+const LOG_HEAD={en:['Record #','Type','Entry by','Date','Check in','Check out','In source','Out source','Duration (h:mm:ss)','Amount (JD)','Note'],ar:['رقم السجل','النوع','طريقة الإدخال','التاريخ','وقت الدخول','وقت الخروج','مصدر الدخول','مصدر الخروج','المدة (س:د:ث)','المبلغ (دينار)','ملاحظة']};
+const SALES_HEAD={en:['Cashier','Employee #','Hall sales (JD)','Delivery sales (JD)','Call-in / takeaway sales (JD)','Cash sales (JD)','Total (JD)'],ar:['الكاشير','رقم الموظف','مبيعات الصالة (دينار)','مبيعات التوصيل (دينار)','مبيعات الاتصال / السفري (دينار)','المبيعات النقدية (دينار)','الإجمالي (دينار)']};
+function logExport(){
+  const ar=lang==='ar',e=emp(ui.logId);
+  const ty=ar?{shift:'دوام',addition:'إضافة',deduction:'خصم',leave:'إجازة'}:{shift:'Shift',addition:'Addition',deduction:'Deduction',leave:'Leave'};
+  const by=r=>r.type==='shift'?'':(r.amt?(ar?'بالمبلغ':'By amount'):(ar?'بالساعات':'By hours'));
+  const rows=logList(e.id).map(r=>r.type==='shift'?[r.id,ty.shift,'',r.inD,r.inT,r.outT||(ar?'مفتوح':'Open'),r.inSrc||'',r.outSrc||'',r.outT?hh(span(r.inT,r.outT)):'','',r.note||'']:[r.id,ty[r.type],by(r),rdate(r),'','','','',r.amt?'':hh(r.secs),r.amt?(r.type==='deduction'?-r.amt:r.amt):'',r.note||'']);
+  return{nm:'attendance-'+safeNm(e.name)+'-'+ui.month+'.xlsx',blob:buildXlsx(LOG_HEAD[ar?'ar':'en'],rows,ar?'سجل الدوام':'Attendance log')};
+}
+function salesExport(){
+  const ar=lang==='ar',{branch,ids,from,to}=ui.salesres,r2=v=>Math.round(v*100)/100;
+  const cs=ids.map(id=>({e:emp(id),s:salesFor(branch,id,from,to)}));
+  const rows=cs.map(c=>[c.e.name,c.e.id,c.s.hall,c.s.delivery,c.s.takeaway,c.s.cash,c.s.total]);
+  if(cs.length>1)rows.push([ar?'الإجمالي':'Total','',...['hall','delivery','takeaway','cash','total'].map(k=>r2(cs.reduce((a,c)=>a+c.s[k],0)))]);
+  return{nm:'sales-'+safeNm(branch)+'-'+from+'_to_'+to+'.xlsx',blob:buildXlsx(SALES_HEAD[ar?'ar':'en'],rows,ar?'تقرير المبيعات':'Sales report')};
+}
+const sendXlsx=f=>deliverFile(f.nm,f.blob).then(ok=>{if(ok)toast(T('Excel file ready')+' · '+f.nm)}).catch(()=>toast(T('Could not create the file')));
 function exportSheet(){
   const rows=exportRows();
   openSheet('<div class="grab"></div><div class="fpad"><h2>Export to Excel</h2>'+
@@ -802,10 +821,11 @@ function recCard(r){
   return '<div class="card rec"><div class="rec-top"><span class="chip '+r.type+'">'+chip+'</span>'+(r.type==='shift'?'':'<span class="chip by">'+(r.amt?'By amount':'By hours')+'</span>')+'<span class="no grow">#'+r.id+'</span><button class="del-btn" data-act="rec-del" data-rid="'+r.id+'" aria-label="Delete record #'+r.id+'">'+ic('trash',22)+'</button></div>'+body+'</div>';
 }
 const monthLabel=m=>{const[y,mm]=m.split('-').map(Number);return MONL[mm-1]+' '+y};
+const logList=id=>recs.filter(r=>r.emp==id&&rdate(r).startsWith(ui.month)).sort((a,b)=>(rdate(b)+(b.inT||'00:00:00')).localeCompare(rdate(a)+(a.inT||'00:00:00')));
 SCR.log=p=>{
-  const e=emp(p.id);
+  const e=emp(p.id);ui.logId=p.id;
   const list=recs.filter(r=>r.emp==p.id&&rdate(r).startsWith(ui.month)).sort((a,b)=>(rdate(b)+(b.inT||'00:00:00')).localeCompare(rdate(a)+(a.inT||'00:00:00')));
-  return subhead('Attendance Log','<button class="icon-btn" data-act="log-today" aria-label="Jump to this month">'+ic('cal')+'</button><button class="icon-btn" data-act="toast" data-msg="Download is not available in this prototype" aria-label="Download">'+ic('dl')+'</button>')+
+  return subhead('Attendance Log','<button class="icon-btn" data-act="log-today" aria-label="Jump to this month">'+ic('cal')+'</button><button class="icon-btn" data-act="log-export" aria-label="Export to Excel">'+ic('dl')+'</button>')+
    '<main class="content">'+empCard(e,'Employee #'+e.id+' · '+monthLabel(ui.month),'<div class="stepper"><button data-act="log-prev" aria-label="Previous month">'+ic('back',18)+'</button><button data-act="log-next" aria-label="Next month">'+ic('fwd',18)+'</button></div>')+
    '<button class="btn ghost wide" data-act="adjust" data-id="'+e.id+'">'+ic('plus',20)+' Leave / Deduction / Addition</button>'+
    (list.length?list.map(recCard).join(''):'<div class="empty">No records in '+monthLabel(ui.month)+'.</div>')+'</main>';
@@ -1098,11 +1118,11 @@ function salesFor(branch,id,from,to){
   return {hall,delivery,takeaway,cash,total:Math.round((hall+delivery+takeaway)*100)/100};
 }
 SCR.salesres=p=>{
-  const {branch,ids,from,to}=p;
+  const {branch,ids,from,to}=p;ui.salesres=p;
   const cs=ids.map(id=>({e:emp(id),s:salesFor(branch,id,from,to)}));
   const card=(name,s,total=false)=>'<div class="card rows"><div class="sec-h">'+(total?ic('bars',22):ic('users',22))+'<span>'+esc(name)+'</span></div><div class="r"><span>Hall sales</span><span>'+money(s.hall)+'</span></div><div class="r"><span>Delivery sales</span><span>'+money(s.delivery)+'</span></div><div class="r"><span>Cash sales<small>Collected in cash, included in the total</small></span><span>'+money(s.cash)+'</span></div><div class="r"><span>Call-in / takeaway sales</span><span>'+money(s.takeaway)+'</span></div><div class="r tot"><span>Total</span><span>'+money(s.total)+'</span></div></div>';
   const sum=cs.reduce((a,c)=>({hall:a.hall+c.s.hall,delivery:a.delivery+c.s.delivery,takeaway:a.takeaway+c.s.takeaway,cash:a.cash+c.s.cash,total:a.total+c.s.total}),{hall:0,delivery:0,takeaway:0,cash:0,total:0});
-  return subhead('Sales report')+'<main class="content"><h2 class="branch-h">'+esc(branch)+'</h2><p class="lead" style="margin-top:-8px">'+fmtDate(from)+' – '+fmtDate(to)+'</p>'+
+  return subhead('Sales report','<button class="icon-btn" data-act="sales-export" aria-label="Export to Excel">'+ic('dl')+'</button>')+'<main class="content"><h2 class="branch-h">'+esc(branch)+'</h2><p class="lead" style="margin-top:-8px">'+fmtDate(from)+' – '+fmtDate(to)+'</p>'+
    cs.map(c=>card(c.e.name,c.s)).join('')+(cs.length>1?card('All selected cashiers',sum,true):'')+'</main>';
 };
 
@@ -1257,6 +1277,8 @@ function act(a,d,el){
   case 'toast':toast(d.msg);break;
   case 'emp-open':empSheet(d.id);break;
   case 'export-open':exportSheet();break;
+  case 'log-export':sendXlsx(logExport());break;
+  case 'sales-export':sendXlsx(salesExport());break;
   case 'sal-export':{const f=salaryExport();deliverFile(f.nm,f.blob).then(ok=>{if(ok)toast(T('Excel file ready')+' · '+f.nm)}).catch(()=>toast(T('Could not create the file')));break}
   case 'export-do':{closeOverlay();const nm=exportName();deliverFile(nm,exportBlob()).then(ok=>{if(ok)toast(T('Excel file ready')+' · '+nm)}).catch(()=>toast(T('Could not create the file')));break}
   case 'emp-add':ui.edit=blankEdit();go('edit');break;

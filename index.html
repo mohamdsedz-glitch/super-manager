@@ -682,6 +682,17 @@ async function deliverFile(name,blob){
   catch(err){if(err&&err.name==='AbortError')return false}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);return true;
 }
+const SAL_HEAD={en:['Employee','Hours','Minutes','Seconds','Work days','Hourly rate (JD)','Value of hours (JD)','Additions by amount (JD)','Deductions by amount (JD)','Amount due (JD)'],ar:['الموظف','ساعات','دقائق','ثواني','أيام الدوام','أجر الساعة (دينار)','قيمة الساعات (دينار)','إضافات بالمبلغ (دينار)','خصومات بالمبلغ (دينار)','المبلغ المستحق (دينار)']};
+function salaryExport(){
+  const {scope,from,to}=ui.salres;const ar=lang==='ar',r2=v=>Math.round(v*100)/100;
+  const ids=scope==='all'?emps.filter(e=>e.active).map(e=>e.id):[scope];
+  const rs=ids.map(id=>calcSalary(id,from,to));
+  const rows=rs.map(r=>{const x=hmsParts(r.net);return[r.e.name,x.h,x.m,x.s,r.days,r.e.rate,r2(r.net/3600*r.e.rate),r2(r.addM),r2(r.dedM),r.amount]});
+  const t=rs.reduce((a,r)=>({n:a.n+r.net,d:a.d+r.days,v:a.v+r.net/3600*r.e.rate,a:a.a+r.addM,m:a.m+r.dedM,x:a.x+r.amount}),{n:0,d:0,v:0,a:0,m:0,x:0});
+  const tp=hmsParts(t.n);rows.push([ar?'الإجمالي':'Total',tp.h,tp.m,tp.s,t.d,'',r2(t.v),r2(t.a),r2(t.m),r2(t.x)]);
+  const nm='salary-'+(scope==='all'?'all-employees':String(emp(scope).name).replace(/[^\p{L}\p{N}]+/gu,'-'))+'-'+from+'_to_'+to+'.xlsx';
+  return{nm,blob:buildXlsx(SAL_HEAD[ar?'ar':'en'],rows,ar?'كشف الراتب':'Salary statement')};
+}
 function exportSheet(){
   const rows=exportRows();
   openSheet('<div class="grab"></div><div class="fpad"><h2>Export to Excel</h2>'+
@@ -825,7 +836,7 @@ function salarySheet(scope){
    '<button class="go" data-act="sal-run">Calculate</button></div>');
 }
 SCR.salres=p=>{
-  const {scope,from,to}=p;
+  const {scope,from,to}=p;ui.salres=p;
   const ids=scope==='all'?emps.filter(e=>e.active).map(e=>e.id):[scope];
   const rows=ids.map(id=>calcSalary(id,from,to));
   const tot=rows.reduce((a,r)=>({net:a.net+r.net,days:a.days+r.days,amount:a.amount+r.amount}),{net:0,days:0,amount:0});
@@ -834,7 +845,7 @@ SCR.salres=p=>{
   const hv=rows.reduce((a,r)=>a+r.net/3600*r.e.rate,0),am=rows.reduce((a,r)=>a+r.addM,0),dm=rows.reduce((a,r)=>a+r.dedM,0);
   const brk=(am||dm)?'<div class="rows"><div class="r"><span>Value of hours</span><span>'+money(Math.round(hv*100)/100)+'</span></div>'+(am?'<div class="r"><span>Additions by amount</span><span>+ '+money(am)+'</span></div>':'')+(dm?'<div class="r"><span>Deductions by amount</span><span>− '+money(dm)+'</span></div>':'')+'</div>':'';
   const single=scope!=='all',r0=rows[0];
-  return subhead('Salary statement')+'<main class="content">'+
+  return subhead('Salary statement','<button class="icon-btn" data-act="sal-export" aria-label="Export to Excel">'+ic('dl')+'</button>')+'<main class="content">'+
    '<div class="hero"><span class="k">'+(single?esc(r0.e.name):'All active employees')+' · '+fmtDate(from)+' – '+fmtDate(to)+'</span><span class="v">'+money(tot.amount)+'</span><span class="s">Total amount due</span></div>'+
    '<div class="tbl-wrap"><table><thead><tr><th>Employee</th><th>Hours</th><th>Minutes</th><th>Seconds</th><th>Work days</th><th>Amount due</th></tr></thead><tbody>'+rows.map(tr).join('')+'</tbody><tfoot><tr><td>Total</td><td class="n">'+tx.h+'</td><td class="n">'+tx.m+'</td><td class="n">'+tx.s+'</td><td class="n">'+tot.days+'</td><td class="n">'+money(tot.amount)+'</td></tr></tfoot></table></div>'+brk+
    '<p class="small">Hours = completed shifts + additions − deductions inside the dates. Amount = hours × the employee’s hourly rate'+(single?' ('+money(r0.e.rate)+'/h)':'')+', plus additions and minus deductions entered by amount. Open shifts and leave are not counted.</p></main>';
@@ -1246,6 +1257,7 @@ function act(a,d,el){
   case 'toast':toast(d.msg);break;
   case 'emp-open':empSheet(d.id);break;
   case 'export-open':exportSheet();break;
+  case 'sal-export':{const f=salaryExport();deliverFile(f.nm,f.blob).then(ok=>{if(ok)toast(T('Excel file ready')+' · '+f.nm)}).catch(()=>toast(T('Could not create the file')));break}
   case 'export-do':{closeOverlay();const nm=exportName();deliverFile(nm,exportBlob()).then(ok=>{if(ok)toast(T('Excel file ready')+' · '+nm)}).catch(()=>toast(T('Could not create the file')));break}
   case 'emp-add':ui.edit=blankEdit();go('edit');break;
   case 'edit':{const e=emp(d.id);closeOverlay();ui.edit=Object.assign(blankEdit(),{id:e.id,name:e.name,branch:e.branch,active:e.active,role:e.role||(e.cashier?'Cashier':'Employee'),email:e.email||'',user:e.user||'',dept:e.dept||'',salary:String(e.salary!=null?e.salary:Math.round(e.rate*8*22*100)/100),dh:String(e.dh||8),off:String(e.off!=null?e.off:8),phone:e.phone||'',nat:e.nat||'',bday:e.bday||'',country:e.country||''});go('edit');break}

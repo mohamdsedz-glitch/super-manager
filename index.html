@@ -471,7 +471,7 @@ const NAV=[['pending','Driver orders','truck'],['orders','Orders','orders'],['ca
 function openDrawer(){
   const cur0=['pending','way','done','tbl'].includes(stack[0].id)?'pending':stack[0].id;
   $('#overlay').innerHTML='<div class="scrim" data-act="close"></div><aside class="drawer" aria-label="Menu"><div class="brand"><div class="brand-mark" role="img" aria-label="Super Manager logo"></div><div class="grow" style="min-width:0"><div class="nm">Super Manager</div><div class="ddw selw" style="margin-top:6px"><button type="button" class="ddbtn" id="dfb" data-act="dfb-toggle" aria-haspopup="listbox" aria-expanded="false" style="min-height:40px;text-align:left;font-size:14px;padding:0 30px 0 12px;border-radius:12px">Branch: '+esc(ui.fb)+'</button><div class="ddmenu" id="dfbmenu" role="listbox" hidden>'+['All'].concat(BRANCHES).map(v=>'<button type="button" role="option" class="ddopt'+(ui.fb===v?' sel':'')+'" data-act="dfb-pick" data-v="'+v+'">'+esc(v)+'</button>').join('')+'</div></div></div></div>'+
-   NAV.map(([id,l,i])=>'<button class="navrow" data-act="nav" data-to="'+id+'" '+(cur0===id?'aria-current="page"':'')+'>'+ic(i)+'<span>'+l+'</span></button>').join('')+'<div class="langbox"><div class="sb" style="font-size:13px;font-weight:600;margin-bottom:8px">Language · اللغة</div><div class="seg"><button data-act="lang" data-v="en" aria-pressed="'+(lang==='en')+'">English</button><button data-act="lang" data-v="ar" aria-pressed="'+(lang==='ar')+'">العربية</button></div>'+(LIVE&&ME?'<div class="sb" dir="ltr" style="font-size:12px;margin:14px 0 8px;overflow-wrap:anywhere">'+esc(ME.email)+'</div><button class="btn ghost wide" data-act="signout" style="min-height:44px">Sign out</button>':'')+'</div></aside>';
+   NAV.filter(n=>ROLE==='super'||n[0]==='pending').map(([id,l,i])=>'<button class="navrow" data-act="nav" data-to="'+id+'" '+(cur0===id?'aria-current="page"':'')+'>'+ic(i)+'<span>'+l+'</span></button>').join('')+'<div class="langbox"><div class="sb" style="font-size:13px;font-weight:600;margin-bottom:8px">Language · اللغة</div><div class="seg"><button data-act="lang" data-v="en" aria-pressed="'+(lang==='en')+'">English</button><button data-act="lang" data-v="ar" aria-pressed="'+(lang==='ar')+'">العربية</button></div>'+(LIVE&&ME?'<div class="sb" dir="ltr" style="font-size:12px;margin:14px 0 8px;overflow-wrap:anywhere">'+esc(ME.email)+'</div><button class="btn ghost wide" data-act="signout" style="min-height:44px">Sign out</button>':'')+'</div></aside>';
 }
 
 /* ---------- salary maths ---------- */
@@ -853,7 +853,7 @@ let dord=(()=>{
 })();
 const ordNo=n=>dord.find(o=>o.no===Number(n));
 const TABS=[['pending','Pending','clock'],['way','Delivery','truck'],['done','Delivered','check'],['tbl','Table','table']];
-const tabbar=cur=>'<nav class="tabbar" aria-label="Driver sections">'+TABS.map(([id,l,i])=>'<button data-act="nav" data-to="'+id+'" '+(cur===id?'aria-current="page"':'')+'>'+ic(i,26)+'<span>'+l+'</span></button>').join('')+'</nav>';
+const tabbar=cur=>'<nav class="tabbar" aria-label="Driver sections">'+TABS.filter(t=>ROLE==='super'||(ROLE==='delivery'?t[0]!=='tbl':t[0]==='way'||t[0]==='done')).map(([id,l,i])=>'<button data-act="nav" data-to="'+id+'" '+(cur===id?'aria-current="page"':'')+'>'+ic(i,26)+'<span>'+l+'</span></button>').join('')+'</nav>';
 const ocard=(o,btns)=>'<div class="card ocard"><div class="orow"><div class="nm">'+esc(o.place)+'</div><div class="amt">'+usd(o.amt)+'</div></div><div class="sb">#'+o.no+' · '+dmy(o.date)+' · '+o.time+'</div><div class="tags">'+
   (o.st==='pending'?'<span class="tg wait">Waiting</span>':o.st==='way'?'<span class="tg way">On the way</span>':'<span class="tg ok">Delivered</span>')+(o.drv?'<span class="tg drv">'+esc(o.drv)+'</span>':'')+'</div><div class="obtns">'+btns+'</div></div>';
 const eyeB=o=>'<button class="obtn" data-act="drv-eye" data-no="'+o.no+'" aria-label="View order #'+o.no+'">'+ic('eye',24)+'</button>';
@@ -862,7 +862,7 @@ SCR.pending=()=>{const l=dord.filter(o=>o.st==='pending');
   (l.length?l.map(o=>ocard(o,eyeB(o)+'<button class="obtn pri" data-act="drv-assign" data-no="'+o.no+'" aria-label="Assign a driver to #'+o.no+'">'+ic('userplus',24)+'</button>')).join(''):'<div class="empty">No orders are waiting.</div>')+'</main>'+tabbar('pending')};
 SCR.way=()=>{const l=dord.filter(o=>o.st==='way');
   return topbar()+'<main class="content tabpage"><h1 class="big">In delivery</h1><p class="lead">'+l.length+(l.length===1?' order':' orders')+' on the way</p>'+
-  (l.length?l.map(o=>ocard(o,eyeB(o)+'<button class="obtn" data-act="drv-swap" data-no="'+o.no+'" aria-label="Change driver">'+ic('swap',24)+'</button><button class="obtn pri" data-act="drv-call" data-no="'+o.no+'" aria-label="Call customer">'+ic('phone',24)+'</button>')).join(''):'<div class="empty">No orders are on the way.</div>')+'</main>'+tabbar('way')};
+  (l.length?l.map(o=>ocard(o,eyeB(o)+(ROLE==='driver'?'':'<button class="obtn" data-act="drv-swap" data-no="'+o.no+'" aria-label="Change driver">'+ic('swap',24)+'</button>')+'<button class="obtn pri" data-act="drv-call" data-no="'+o.no+'" aria-label="Call customer">'+ic('phone',24)+'</button>')).join(''):'<div class="empty">No orders are on the way.</div>')+'</main>'+tabbar('way')};
 SCR.done=()=>{const l=dord.filter(o=>o.st==='done').sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
   return topbar()+'<main class="content tabpage"><div class="orow" style="align-items:flex-start"><div><h1 class="big">Delivered</h1><p class="lead" style="margin-top:2px">'+l.length+' orders completed</p></div><button class="btn teal" style="min-height:44px;padding:0 20px" data-act="earn-open">Earnings</button></div>'+
   l.map(o=>ocard(o,eyeB(o))).join('')+'</main>'+tabbar('done')};
@@ -883,13 +883,13 @@ function driverSheet(o,swap){
    '<button class="btn ghost wide" data-act="close">Cancel</button></div>');
 }
 function earnSheet(){
-  if(!ui.earn)ui.earn={q:'today',from:today(),to:today(),drv:'driver 1'};
+  if(!ui.earn)ui.earn={q:'today',from:today(),to:today(),drv:'driver 1'};if(ROLE==='driver')ui.earn.drv=DRV_NAME;
   const e=ui.earn,l=dord.filter(o=>o.st==='done'&&o.drv===e.drv&&o.date>=e.from&&o.date<=e.to).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
   const ord=l.reduce((a,o)=>a+o.amt,0),fees=l.length;
   const qb=[['today','Today'],['7','7d'],['30','30d'],['all','All']].map(([v,t])=>'<button data-act="earn-q" data-v="'+v+'" aria-pressed="'+(e.q===v)+'">'+t+'</button>').join('');
   openSheet('<div class="grab"></div><div class="fpad"><h2>Driver earnings</h2><div class="tabs q4">'+qb+'</div>'+
    '<div class="two-in"><div><div class="fl" style="margin-bottom:8px">From</div><input class="field plain" type="date" value="'+e.from+'" data-bind="earn.from" aria-label="From date"></div><div><div class="fl" style="margin-bottom:8px">To</div><input class="field plain" type="date" value="'+e.to+'" data-bind="earn.to" aria-label="To date"></div></div>'+
-   '<div><div class="fl" style="margin-bottom:8px">Driver</div><div class="selw"><select data-bind="earn.drv" aria-label="Driver" style="text-align:left;text-align-last:left">'+DRIVERS.map(d=>'<option '+(e.drv===d?'selected':'')+'>'+d+'</option>').join('')+'</select></div></div>'+
+   (ROLE==='driver'?'':'<div><div class="fl" style="margin-bottom:8px">Driver</div><div class="selw"><select data-bind="earn.drv" aria-label="Driver" style="text-align:left;text-align-last:left">'+DRIVERS.map(d=>'<option '+(e.drv===d?'selected':'')+'>'+d+'</option>').join('')+'</select></div></div>')+
    '<div class="rows"><div class="r"><span>Orders ('+l.length+')</span><span>'+usd(ord)+'</span></div><div class="r"><span>Delivery fees</span><span>'+usd(fees)+'</span></div></div>'+
    '<div class="orow" style="border-top:1px solid var(--line);padding-top:12px"><span class="sb" style="font-size:17px">Total</span><span class="amt" style="font-size:30px">'+usd(ord+fees)+'</span></div>'+
    '<div class="sec">Orders '+(e.from===e.to?'this day':'in range')+'</div>'+
@@ -1149,9 +1149,9 @@ function act(a,d,el){
 }
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#overlay').innerHTML)closeOverlay();if(ev.key==='Enter'&&ev.target&&(ev.target.id==='pn'||ev.target.id==='pp'))act('pl-save',{},ev.target)});
 /* ---- Live mode: Supabase sign-in and saving (only when SM_CONFIG is present) ---- */
-let sb=null,LIVE=false,ME=null;
+let sb=null,LIVE=false,ME=null,ROLE='super',DRV_NAME='';
 try{if(window.SM_CONFIG&&window.supabase){sb=window.supabase.createClient(window.SM_CONFIG.url,window.SM_CONFIG.key,{auth:{persistSession:true,autoRefreshToken:true}});LIVE=true}}catch(e){LIVE=false}
-Object.assign(AR,{'Sign in':'تسجيل الدخول','Create account':'إنشاء حساب','Email':'البريد الإلكتروني','Password':'كلمة المرور','Sign out':'تسجيل الخروج','Signed in as':'مسجّل الدخول باسم','Enter your email and password':'أدخل البريد الإلكتروني وكلمة المرور','Password must be at least 8 characters':'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل','Wrong email or password':'البريد الإلكتروني أو كلمة المرور غير صحيحة','Account created. Check your email to confirm it, then sign in.':'تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.','Could not connect. Check your internet and try again.':'تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.','Loading your data…':'جارٍ تحميل بياناتك…','Could not save. Your last change may be lost.':'تعذّر الحفظ. قد يضيع آخر تعديل.','Your restaurant data is private to your account':'بيانات مطعمك خاصة بحسابك'});
+Object.assign(AR,{'Sign in':'تسجيل الدخول','Create account':'إنشاء حساب','Email':'البريد الإلكتروني','Password':'كلمة المرور','Sign out':'تسجيل الخروج','Signed in as':'مسجّل الدخول باسم','Enter your email and password':'أدخل البريد الإلكتروني وكلمة المرور','Password must be at least 8 characters':'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل','Wrong email or password':'البريد الإلكتروني أو كلمة المرور غير صحيحة','Account created. Check your email to confirm it, then sign in.':'تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.','Could not connect. Check your internet and try again.':'تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.','This account has no access. Ask the administrator.':'هذا الحساب لا يملك صلاحية. تواصل مع المسؤول.','Loading your data…':'جارٍ تحميل بياناتك…','Could not save. Your last change may be lost.':'تعذّر الحفظ. قد يضيع آخر تعديل.','Your restaurant data is private to your account':'بيانات مطعمك خاصة بحسابك'});
 const COLL=[
  {t:'branches',items:()=>BRANCHES.map((n,i)=>({id:i+1,data:{name:n}})),load:rows=>{BRANCHES.splice(0,BRANCHES.length,...rows.sort((a,b)=>a.id-b.id).map(r=>r.data.name))}},
  {t:'employees',items:()=>emps.map(e=>({id:e.id,data:e})),load:rows=>{emps=rows.map(r=>Object.assign({},r.data,{id:r.id}))}},
@@ -1169,25 +1169,28 @@ function showAuth(){
    '<label class="auth-l" for="a-email">Email</label><input id="a-email" type="email" autocomplete="username" inputmode="email" dir="ltr">'+
    '<label class="auth-l" for="a-pass">Password</label><input id="a-pass" type="password" autocomplete="current-password" dir="ltr">'+
    '<div id="auth-msg" class="auth-msg" role="alert"></div>'+
-   '<button class="btn deep wide" id="a-in" type="button">Sign in</button>'+
-   '<button class="btn ghost wide" id="a-up" type="button" style="margin-top:10px">Create account</button></div>';
+   '<button class="btn deep wide" id="a-in" type="button">Sign in</button></div>';
   const go=async up=>{
     const email=$('#a-email').value.trim(),pw=$('#a-pass').value;
     if(!email||!pw){authBox('Enter your email and password');return}
     if(up&&pw.length<8){authBox('Password must be at least 8 characters');return}
-    $('#a-in').disabled=$('#a-up').disabled=true;
+    $('#a-in').disabled=true;
     try{
       if(up){const r=await sb.auth.signUp({email,password:pw});if(r.error)throw r.error;
         if(!r.data.session){authBox('Account created. Check your email to confirm it, then sign in.',true);return}
         await enter(r.data.session)}
       else{const r=await sb.auth.signInWithPassword({email,password:pw});if(r.error)throw r.error;await enter(r.data.session)}
     }catch(e){authBox(/invalid|credentials/i.test(e.message||'')?'Wrong email or password':(e.message&&!/fetch|network/i.test(e.message)?e.message:'Could not connect. Check your internet and try again.'))}
-    finally{const a=$('#a-in'),b=$('#a-up');if(a)a.disabled=b.disabled=false}
+    finally{const a=$('#a-in');if(a)a.disabled=false}
   };
-  $('#a-in').onclick=()=>go(false);$('#a-up').onclick=()=>go(true);
+  $('#a-in').onclick=()=>go(false);
   $('#a-pass').onkeydown=ev=>{if(ev.key==='Enter')go(false)};
 }
 async function loadAll(){
+  const pr=await sb.from('profiles').select('role,driver_name').maybeSingle();
+  if(pr.error)throw pr.error;
+  if(!pr.data){const e=new Error('NOACCESS');e.noaccess=true;throw e}
+  ROLE=pr.data.role;DRV_NAME=pr.data.driver_name||'';
   const res=await Promise.all(COLL.map(c=>sb.from(c.t).select('id,data').limit(5000)));
   res.forEach((r,i)=>{if(r.error)throw r.error;const c=COLL[i];c.load(r.data||[]);snap[c.t]=new Map(c.items().map(x=>[x.id,JSON.stringify(x.data)]))});
   if(!BRANCHES.length){BRANCHES.push('main')}
@@ -1195,8 +1198,8 @@ async function loadAll(){
 }
 async function enter(session){
   ME=session.user;$('#auth').hidden=true;$('#screen').innerHTML='<div class="auth-load">'+T('Loading your data…')+'</div>';
-  try{await loadAll();loaded=true;stack=[{id:'pending',p:{}}];render();schedSave()}
-  catch(e){loaded=false;showAuth();authBox('Could not connect. Check your internet and try again.')}
+  try{await loadAll();loaded=true;ui.earn=null;stack=[{id:ROLE==='driver'?'way':'pending',p:{}}];render();schedSave()}
+  catch(e){loaded=false;try{await sb.auth.signOut()}catch(_){}showAuth();authBox(e&&e.noaccess?'This account has no access. Ask the administrator.':'Could not connect. Check your internet and try again.')}
 }
 async function flush(){
   if(!LIVE||!loaded)return;if(saving){saveAgain=true;return}saving=true;
@@ -1205,15 +1208,16 @@ async function flush(){
       const now=new Map(c.items().map(x=>[x.id,x])),old=snap[c.t]||new Map(),up=[],del=[];
       now.forEach((x,id)=>{const j=JSON.stringify(x.data);if(old.get(id)!==j)up.push({id,data:x.data})});
       old.forEach((j,id)=>{if(!now.has(id))del.push(id)});
-      if(up.length){const r=await sb.from(c.t).upsert(up.map(x=>({id:x.id,data:x.data,updated_at:new Date().toISOString()})),{onConflict:'owner_id,id'});if(r.error)throw r.error}
-      if(del.length){const r=await sb.from(c.t).delete().in('id',del);if(r.error)throw r.error}
+      if(up.length&&ROLE!=='super'){for(const x of up){const r=await sb.from(c.t).update({data:x.data,updated_at:new Date().toISOString()}).eq('id',x.id);if(r.error)throw r.error}}
+      else if(up.length){const r=await sb.from(c.t).upsert(up.map(x=>({id:x.id,data:x.data,updated_at:new Date().toISOString()})),{onConflict:'owner_id,id'});if(r.error)throw r.error}
+      if(del.length&&ROLE==='super'){const r=await sb.from(c.t).delete().in('id',del);if(r.error)throw r.error}
       snap[c.t]=new Map([...now].map(([id,x])=>[id,JSON.stringify(x.data)]));
     }
   }catch(e){toast(T('Could not save. Your last change may be lost.'))}
   saving=false;if(saveAgain){saveAgain=false;schedSave()}
 }
 function schedSave(){if(!LIVE||!loaded)return;clearTimeout(saveT);saveT=setTimeout(flush,600)}
-async function signOut(){clearTimeout(saveT);await flush();loaded=false;try{await sb.auth.signOut()}catch(e){}
+async function signOut(){clearTimeout(saveT);await flush();loaded=false;ROLE='super';DRV_NAME='';try{await sb.auth.signOut()}catch(e){}
   emps=[];recs=[];places=[];dord=[];calls.splice(0);orders.splice(0);BRANCHES.splice(0);closeOverlay();$('#screen').innerHTML='';showAuth()}
 if(LIVE){
   emps=[];recs=[];places=[];dord=[];calls.splice(0);orders.splice(0);BRANCHES.splice(0);rid=288200;

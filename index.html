@@ -661,10 +661,12 @@ SCR.salres=p=>{
   const tot=rows.reduce((a,r)=>({net:a.net+r.net,days:a.days+r.days,amount:a.amount+r.amount}),{net:0,days:0,amount:0});
   const tr=r=>{const x=hmsParts(r.net);return '<tr><td>'+esc(r.e.name)+'</td><td class="n">'+x.h+'</td><td class="n">'+x.m+'</td><td class="n">'+x.s+'</td><td class="n">'+r.days+'</td><td class="n">'+money(r.amount)+'</td></tr>'};
   const tx=hmsParts(tot.net);
+  const hv=rows.reduce((a,r)=>a+r.net/3600*r.e.rate,0),am=rows.reduce((a,r)=>a+r.addM,0),dm=rows.reduce((a,r)=>a+r.dedM,0);
+  const brk=(am||dm)?'<div class="rows"><div class="r"><span>Value of hours</span><span>'+money(Math.round(hv*100)/100)+'</span></div>'+(am?'<div class="r"><span>Additions by amount</span><span>+ '+money(am)+'</span></div>':'')+(dm?'<div class="r"><span>Deductions by amount</span><span>− '+money(dm)+'</span></div>':'')+'</div>':'';
   const single=scope!=='all',r0=rows[0];
   return subhead('Salary statement')+'<main class="content">'+
    '<div class="hero"><span class="k">'+(single?esc(r0.e.name):'All active employees')+' · '+fmtDate(from)+' – '+fmtDate(to)+'</span><span class="v">'+money(tot.amount)+'</span><span class="s">Total amount due</span></div>'+
-   '<div class="tbl-wrap"><table><thead><tr><th>Employee</th><th>Hours</th><th>Minutes</th><th>Seconds</th><th>Work days</th><th>Amount due</th></tr></thead><tbody>'+rows.map(tr).join('')+'</tbody><tfoot><tr><td>Total</td><td class="n">'+tx.h+'</td><td class="n">'+tx.m+'</td><td class="n">'+tx.s+'</td><td class="n">'+tot.days+'</td><td class="n">'+money(tot.amount)+'</td></tr></tfoot></table></div>'+
+   '<div class="tbl-wrap"><table><thead><tr><th>Employee</th><th>Hours</th><th>Minutes</th><th>Seconds</th><th>Work days</th><th>Amount due</th></tr></thead><tbody>'+rows.map(tr).join('')+'</tbody><tfoot><tr><td>Total</td><td class="n">'+tx.h+'</td><td class="n">'+tx.m+'</td><td class="n">'+tx.s+'</td><td class="n">'+tot.days+'</td><td class="n">'+money(tot.amount)+'</td></tr></tfoot></table></div>'+brk+
    '<p class="small">Hours = completed shifts + additions − deductions inside the dates. Amount = hours × the employee’s hourly rate'+(single?' ('+money(r0.e.rate)+'/h)':'')+', plus additions and minus deductions entered by amount. Open shifts and leave are not counted.</p></main>';
 };
 
@@ -939,7 +941,7 @@ const AR={
 'Previous month':'الشهر السابق','Next month':'الشهر التالي','Jump to this month':'الانتقال إلى هذا الشهر','Shift':'دوام','Shift without fingerprint':'دوام بدون بصمة','Fingerprint':'بصمة','In':'دخول','Out':'خروج','Addition':'إضافة','Deduction':'خصم','Leave':'إجازة','Annual leave':'إجازة سنوية','Late arrival':'تأخر عن الدوام','Overtime':'وقت إضافي','Delete this record?':'حذف هذا السجل؟','Record deleted':'تم حذف السجل',
 'Entry type':'نوع الإدخال','Hours':'ساعات','Minutes':'دقائق','Seconds':'ثواني','Note':'ملاحظة','Add to record':'إضافة إلى السجل','Save to attendance log':'حفظ في سجل الدوام','Saved to attendance log':'تم الحفظ في سجل الدوام','Enter hours or minutes':'أدخل الساعات أو الدقائق',
 'From date':'من تاريخ','To date':'إلى تاريخ','From':'من','To':'إلى','Calculate':'احسب','Work days':'أيام الدوام','Amount due':'المبلغ المستحق','Total amount due':'إجمالي المبلغ المستحق','All employees':'كل الموظفين','All active employees':'كل الموظفين النشطين','Total':'الإجمالي','Employees':'الموظفون',
-'By hours':'بالساعات','By amount':'بالمبلغ','Amount (JD)':'المبلغ (دينار)','Calculate by':'طريقة الحساب','Enter an amount':'أدخل المبلغ','Amount':'المبلغ',
+'By hours':'بالساعات','By amount':'بالمبلغ','Value of hours':'قيمة الساعات','Additions by amount':'إضافات بالمبلغ','Deductions by amount':'خصومات بالمبلغ','Amount (JD)':'المبلغ (دينار)','Calculate by':'طريقة الحساب','Enter an amount':'أدخل المبلغ','Amount':'المبلغ',
 'Hours = completed shifts + additions − deductions inside the dates. Amount = hours × the employee’s hourly rate':'الساعات = فترات الدوام المكتملة + الإضافات − الخصومات ضمن التواريخ. المبلغ = الساعات × أجر الساعة للموظف',
 ', plus additions and minus deductions entered by amount. Open shifts and leave are not counted.':'، مع إضافة المبالغ المُدخلة كإضافات وخصم المُدخلة كخصومات. لا تُحتسب فترات الدوام المفتوحة والإجازات.',
 'ID card saved':'تم حفظ بطاقة الموظف','Save ID card':'حفظ بطاقة الموظف','Save ID card as an image':'حفظ بطاقة الموظف كصورة','COMPANY LOGO':'شعار الشركة','Press and hold the image, then choose':'اضغط مطولًا على الصورة ثم اختر','Save to Photos':'حفظ في الصور',

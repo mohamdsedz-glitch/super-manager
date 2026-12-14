@@ -326,6 +326,13 @@ html[dir="rtl"] .li>div[style*="text-align:right"]{text-align:left!important}
 .scanner .sc-res{position:relative;z-index:3;margin:0 max(16px,env(safe-area-inset-left,0px)) 10px;padding:14px 16px;border-radius:16px;background:#fff;color:var(--ink);font-weight:600;text-align:center}
 .scanner .sc-res.ok{background:#e1f1e6;color:#1d6a3a}.scanner .sc-res.bad{background:#fbe4e1;color:#b3261e}
 .scanner .sc-bot{position:relative;z-index:3;padding:8px max(16px,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px) + 16px)}
+.scanner.done{background:var(--bg);color:var(--ink)}
+.scanner.done .sc-mid{margin:auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px max(16px,env(safe-area-inset-left,0px));text-align:center}
+.scanner.done .sc-badge{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:var(--ok-bg);color:var(--ok-ink)}
+.scanner.done.bad .sc-badge{background:var(--danger-soft);color:var(--danger)}
+.scanner.done .sc-t{font-size:24px;font-weight:700}
+.scanner.done .sc-n{font-size:20px;font-weight:600}
+.scanner.done .sc-s{font-size:16px;color:var(--ink2)}
 </style>
 
 <div class="app"><div id="screen"></div></div>
@@ -488,6 +495,14 @@ function scanMsg(r,dir){
   const m={already_in:[r.name+' '+T('is already checked in'),'bad'],no_open:[T('No open check-in to close for')+' '+r.name,'bad'],inactive:[r.name+' '+T('is inactive'),'bad'],unknown_employee:[T('Employee not found'),'bad'],net:[T('Could not connect. Check your internet and try again.'),'bad']};
   return m[r.error]||m.net;
 }
+
+function showScanResult(r,dir){
+  stopCam();
+  const ok=!!r.ok;let title,name='',sub='';
+  if(ok){title=dir==='in'?'Checked in':'Checked out';name=r.name;sub=r.time.slice(0,5)+(dir==='out'&&r.in_t?' · '+T('worked')+' '+dur(span(r.in_t,r.time)):'')}
+  else{const m={already_in:'Already checked in',no_open:'No open check-in to close',inactive:'Employee is inactive',unknown_employee:'Employee not found',net:'Could not connect. Check your internet and try again.'};title=m[r.error]||m.net;name=r.name||''}
+  $('#overlay').innerHTML='<div class="scanner done '+(ok?'ok':'bad')+'" role="dialog" aria-modal="true"><div class="sc-mid"><div class="sc-badge">'+ic(ok?'check':'x',44)+'</div><div class="sc-t">'+title+'</div>'+(name?'<div class="sc-n" dir="auto">'+esc(name)+'</div>':'')+(sub?'<div class="sc-s">'+sub+'</div>':'')+'</div><div class="sc-bot"><button class="btn dark wide" data-act="close">Done</button></div></div>';
+}
 async function startScanner(dir){
   closeOverlay();
   $('#overlay').innerHTML='<div class="scanner" role="dialog" aria-modal="true"><video id="sv" playsinline muted autoplay></video><div class="sc-top">'+(dir==='in'?'Check in':'Check out')+'<small>Point the camera at the employee’s QR code</small></div><div class="sc-frame"></div><div id="scres" class="sc-res" hidden></div><div class="sc-bot"><button class="btn ghost wide" data-act="close">Done</button></div></div>';
@@ -520,8 +535,7 @@ async function startScanner(dir){
           say(T('Please wait…'));
           const r=await scanProcess(Number(m[1]),dir);
           if(tok!==camTok)return;
-          const [t,k]=scanMsg(r,dir);say(t,k);
-          setTimeout(()=>{if(tok===camTok){busy=false;say('')}},2500);
+          showScanResult(r,dir);return;
         }
       }
     }
@@ -1237,7 +1251,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#overlay').inn
 /* ---- Live mode: Supabase sign-in and saving (only when SM_CONFIG is present) ---- */
 let sb=null,LIVE=false,ME=null,ROLE='super',DRV_NAME='';
 try{if(window.SM_CONFIG&&window.supabase){sb=window.supabase.createClient(window.SM_CONFIG.url,window.SM_CONFIG.key,{auth:{persistSession:true,autoRefreshToken:true}});LIVE=true}}catch(e){LIVE=false}
-Object.assign(AR,{'Scan employee QR code':'مسح رمز QR للموظف','Choose what to record, then point the camera at the employee’s ID card.':'اختر ما تريد تسجيله ثم وجّه الكاميرا إلى بطاقة الموظف.','Checked in':'تم تسجيل الدخول','Checked out':'تم تسجيل الخروج','is already checked in':'مسجّل دخول بالفعل','No open check-in to close for':'لا يوجد تسجيل دخول مفتوح لإغلاقه لـ','worked':'عمل','is inactive':'غير فعّال','Employee not found':'الموظف غير موجود','The camera is not available. Allow camera access for this app and try again.':'الكاميرا غير متاحة. اسمح للتطبيق باستخدام الكاميرا وحاول مرة أخرى.','QR scanning is not available in this browser.':'مسح QR غير مدعوم في هذا المتصفح.','This is not an employee QR code.':'هذا ليس رمز QR لموظف.','Please wait…':'يرجى الانتظار…','Point the camera at the employee’s QR code':'وجّه الكاميرا إلى رمز QR للموظف','Done':'تم','Sign in':'تسجيل الدخول','Create account':'إنشاء حساب','Email':'البريد الإلكتروني','Password':'كلمة المرور','Sign out':'تسجيل الخروج','Signed in as':'مسجّل الدخول باسم','Enter your email and password':'أدخل البريد الإلكتروني وكلمة المرور','Password must be at least 8 characters':'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل','Wrong email or password':'البريد الإلكتروني أو كلمة المرور غير صحيحة','Account created. Check your email to confirm it, then sign in.':'تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.','Could not connect. Check your internet and try again.':'تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.','This account has no access. Ask the administrator.':'هذا الحساب لا يملك صلاحية. تواصل مع المسؤول.','Loading your data…':'جارٍ تحميل بياناتك…','Could not save. Your last change may be lost.':'تعذّر الحفظ. قد يضيع آخر تعديل.','Your restaurant data is private to your account':'بيانات مطعمك خاصة بحسابك'});
+Object.assign(AR,{'Already checked in':'مسجّل دخول بالفعل','No open check-in to close':'لا يوجد تسجيل دخول مفتوح لإغلاقه','Employee is inactive':'الموظف غير فعّال','Scan employee QR code':'مسح رمز QR للموظف','Choose what to record, then point the camera at the employee’s ID card.':'اختر ما تريد تسجيله ثم وجّه الكاميرا إلى بطاقة الموظف.','Checked in':'تم تسجيل الدخول','Checked out':'تم تسجيل الخروج','is already checked in':'مسجّل دخول بالفعل','No open check-in to close for':'لا يوجد تسجيل دخول مفتوح لإغلاقه لـ','worked':'عمل','is inactive':'غير فعّال','Employee not found':'الموظف غير موجود','The camera is not available. Allow camera access for this app and try again.':'الكاميرا غير متاحة. اسمح للتطبيق باستخدام الكاميرا وحاول مرة أخرى.','QR scanning is not available in this browser.':'مسح QR غير مدعوم في هذا المتصفح.','This is not an employee QR code.':'هذا ليس رمز QR لموظف.','Please wait…':'يرجى الانتظار…','Point the camera at the employee’s QR code':'وجّه الكاميرا إلى رمز QR للموظف','Done':'تم','Sign in':'تسجيل الدخول','Create account':'إنشاء حساب','Email':'البريد الإلكتروني','Password':'كلمة المرور','Sign out':'تسجيل الخروج','Signed in as':'مسجّل الدخول باسم','Enter your email and password':'أدخل البريد الإلكتروني وكلمة المرور','Password must be at least 8 characters':'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل','Wrong email or password':'البريد الإلكتروني أو كلمة المرور غير صحيحة','Account created. Check your email to confirm it, then sign in.':'تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.','Could not connect. Check your internet and try again.':'تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.','This account has no access. Ask the administrator.':'هذا الحساب لا يملك صلاحية. تواصل مع المسؤول.','Loading your data…':'جارٍ تحميل بياناتك…','Could not save. Your last change may be lost.':'تعذّر الحفظ. قد يضيع آخر تعديل.','Your restaurant data is private to your account':'بيانات مطعمك خاصة بحسابك'});
 const COLL=[
  {t:'branches',items:()=>BRANCHES.map((n,i)=>({id:i+1,data:{name:n}})),load:rows=>{BRANCHES.splice(0,BRANCHES.length,...rows.sort((a,b)=>a.id-b.id).map(r=>r.data.name))}},
  {t:'employees',items:()=>emps.map(e=>({id:e.id,data:e})),load:rows=>{emps=rows.map(r=>Object.assign({},r.data,{id:r.id}))}},

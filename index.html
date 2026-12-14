@@ -317,6 +317,15 @@ html[dir="rtl"] .li>div[style*="text-align:right"]{text-align:left!important}
 .auth-msg.ok{color:var(--ok-ink)}
 .auth-load{padding:60px 16px;text-align:center;color:var(--ink2)}
 .chip.by{background:var(--chip);color:var(--ink2);margin-inline-start:6px}
+.scanner{position:fixed;inset:0;z-index:60;background:#000;color:#fff;display:flex;flex-direction:column}
+.scanner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scanner .btn.ghost{color:var(--ink)}
+.scanner .sc-top{position:relative;z-index:4;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-left,0px)) 12px;background:linear-gradient(#000a,#0000);font-weight:700;font-size:18px}
+.scanner .sc-top small{display:block;font-weight:500;font-size:14px;opacity:.85;margin-top:4px}
+.scanner .sc-frame{position:relative;z-index:2;margin:auto;width:min(68vw,280px);aspect-ratio:1;border:3px solid #fff;border-radius:24px;box-shadow:0 0 0 100vmax #0007}
+.scanner .sc-res{position:relative;z-index:3;margin:0 max(16px,env(safe-area-inset-left,0px)) 10px;padding:14px 16px;border-radius:16px;background:#fff;color:var(--ink);font-weight:600;text-align:center}
+.scanner .sc-res.ok{background:#e1f1e6;color:#1d6a3a}.scanner .sc-res.bad{background:#fbe4e1;color:#b3261e}
+.scanner .sc-bot{position:relative;z-index:3;padding:8px max(16px,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px) + 16px)}
 </style>
 
 <div class="app"><div id="screen"></div></div>
@@ -326,6 +335,7 @@ html[dir="rtl"] .li>div[style*="text-align:right"]{text-align:left!important}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>window.SM_CONFIG={url:"https://qjmmnfkafjxiadspzncx.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFqbW1uZmthZmp4aWFkc3B6bmN4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyODIzMzIsImV4cCI6MjExMjg1ODMzMn0.dzqdNPI01y_vT_TDLONcc4ZwYRiXj2yJw1Ii_nrqd6s"};</script>
 <script>
 'use strict';
@@ -349,6 +359,7 @@ const lcg=seed=>()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
 const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
 
 const IC={
+scan:'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/>',
 menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
 back:'<path d="M15 6l-6 6 6 6"/>',
 fwd:'<path d="M9 6l6 6-6 6"/>',
@@ -450,6 +461,74 @@ const ui={q:'',fs:'Active',fb:'main',month:'2026-12',callTab:'all',orderTab:'all
 let stack=[{id:'pending',p:{}}];
 const SCR={},AFTER={};
 const cur=()=>stack[stack.length-1];
+
+/* ---------- QR scanner: check in / check out ---------- */
+function scanSheet(){openSheet('<div class="grab"></div><div class="fpad"><h2>Scan employee QR code</h2><p class="small" style="margin:0">Choose what to record, then point the camera at the employee’s ID card.</p>'+
+  '<button class="btn deep wide" data-act="scan-go" data-v="in">'+ic('signin',22)+'Check in</button><button class="btn dark wide" data-act="scan-go" data-v="out">'+ic('signout',22)+'Check out</button><button class="btn ghost wide" data-act="close">Cancel</button></div>')}
+function scanLocal(id,dir){
+  const e=emp(id);if(!e)return{ok:false,error:'unknown_employee'};
+  if(!e.active)return{ok:false,error:'inactive',name:e.name};
+  const o=openRec(id),t=nowT();
+  if(dir==='in'){if(o)return{ok:false,error:'already_in',name:e.name};recs.push({id:rid++,emp:id,type:'shift',inD:today(),inT:t,outD:null,outT:null,inSrc:'QR Code',outSrc:''});return{ok:true,dir:'in',name:e.name,time:t}}
+  if(!o)return{ok:false,error:'no_open',name:e.name};
+  o.outD=today();o.outT=t;o.outSrc='QR Code';return{ok:true,dir:'out',name:e.name,time:t,in_t:o.inT}
+}
+async function scanProcess(id,dir){
+  if(LIVE){
+    await flush();
+    const r=await sb.rpc('scan_attendance',{p_emp:id,p_dir:dir});
+    if(r.error)return{ok:false,error:'net'};
+    if(r.data&&r.data.ok&&ROLE==='super'){try{const q=await sb.from('records').select('id,data').limit(5000);if(!q.error){COLL[2].load(q.data||[]);snap.records=new Map(COLL[2].items().map(x=>[x.id,JSON.stringify(x.data)]))}}catch(e){}}
+    return r.data||{ok:false,error:'net'};
+  }
+  const r=scanLocal(id,dir);if(r.ok)render();return r;
+}
+function scanMsg(r,dir){
+  if(r.ok)return dir==='in'?[T('Checked in')+' · '+r.name+' · '+r.time.slice(0,5),'ok']:[T('Checked out')+' · '+r.name+' · '+r.time.slice(0,5)+(r.in_t?' · '+T('worked')+' '+dur(span(r.in_t,r.time)):''),'ok'];
+  const m={already_in:[r.name+' '+T('is already checked in'),'bad'],no_open:[T('No open check-in to close for')+' '+r.name,'bad'],inactive:[r.name+' '+T('is inactive'),'bad'],unknown_employee:[T('Employee not found'),'bad'],net:[T('Could not connect. Check your internet and try again.'),'bad']};
+  return m[r.error]||m.net;
+}
+async function startScanner(dir){
+  closeOverlay();
+  $('#overlay').innerHTML='<div class="scanner" role="dialog" aria-modal="true"><video id="sv" playsinline muted autoplay></video><div class="sc-top">'+(dir==='in'?'Check in':'Check out')+'<small>Point the camera at the employee’s QR code</small></div><div class="sc-frame"></div><div id="scres" class="sc-res" hidden></div><div class="sc-bot"><button class="btn ghost wide" data-act="close">Done</button></div></div>';
+  const v=$('#sv'),tok=++camTok,res=$('#scres');
+  const say=(t,k)=>{res.hidden=!t;res.textContent=t||'';res.className='sc-res '+(k||'')};
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
+    if(tok!==camTok){camStream&&camStream.getTracks().forEach(t=>t.stop());camStream=null;return}
+    v.srcObject=camStream;await v.play().catch(()=>{});
+  }catch(e){say(T('The camera is not available. Allow camera access for this app and try again.'),'bad');return}
+  const BD=('BarcodeDetector' in window)?new BarcodeDetector({formats:['qr_code']}):null;
+  if(!BD&&!window.jsQR){say(T('QR scanning is not available in this browser.'),'bad');return}
+  const cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
+  let busy=false,last='',lastT=0;
+  const loop=async()=>{
+    if(tok!==camTok)return;
+    if(!busy&&v.readyState>=2&&v.videoWidth){
+      let txt=null;
+      try{
+        if(BD){const r=await BD.detect(v);if(r.length)txt=r[0].rawValue}
+        else{const w=Math.min(640,v.videoWidth),h=Math.round(w*v.videoHeight/v.videoWidth);cv.width=w;cv.height=h;g.drawImage(v,0,0,w,h);const im=g.getImageData(0,0,w,h),c=window.jsQR(im.data,w,h,{inversionAttempts:'dontInvert'});if(c)txt=c.data}
+      }catch(e){}
+      if(txt&&(txt!==last||Date.now()-lastT>4000)){
+        last=txt;lastT=Date.now();
+        const m=/^EMP-(\d+)$/.exec(String(txt).trim());
+        if(!m){say(T('This is not an employee QR code.'),'bad')}
+        else{
+          busy=true;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
+          say(T('Please wait…'));
+          const r=await scanProcess(Number(m[1]),dir);
+          if(tok!==camTok)return;
+          const [t,k]=scanMsg(r,dir);say(t,k);
+          setTimeout(()=>{if(tok===camTok){busy=false;say('')}},2500);
+        }
+      }
+    }
+    camRaf=requestAnimationFrame(loop);
+  };
+  camRaf=requestAnimationFrame(loop);
+}
 function render(){const c=cur();$('#screen').innerHTML=SCR[c.id](c.p||{});if(AFTER[c.id])AFTER[c.id](c.p||{})}
 function go(id,p={}){stack.push({id,p});render();window.scrollTo(0,0)}
 function back(){if(stack.length>1){stack.pop();render();window.scrollTo(0,0)}}
@@ -457,13 +536,15 @@ function root(id){stack=[{id,p:{}}];closeOverlay();render();window.scrollTo(0,0)
 function backTo(id){const i=stack.map(s=>s.id).lastIndexOf(id);if(i>=0)stack=stack.slice(0,i+1);else stack=[{id,p:{}}];render();window.scrollTo(0,0)}
 let toastT;
 function toast(m){const t=$('#toast');t.textContent=(typeof T==='function'?T(m):m);t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
-const closeOverlay=()=>{$('#overlay').innerHTML='';clk=null};
+var camStream=null,camRaf=0,camTok=0;
+function stopCam(){camTok++;cancelAnimationFrame(camRaf);if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}}
+const closeOverlay=()=>{stopCam();$('#overlay').innerHTML='';clk=null};
 const openSheet=h=>{$('#overlay').innerHTML='<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true">'+h+'</div>'};
 const openDialog=h=>{$('#overlay').innerHTML='<div class="scrim" data-act="close"></div><div class="dialog alert" role="alertdialog" aria-modal="true">'+h+'</div>'};
 const confirmDlg=(title,body,okAct,okLabel,okData='',danger=false)=>openDialog('<h2>'+title+'</h2><p>'+body+'</p><div class="dlg-actions"><button class="btn ghost" data-act="close">Cancel</button><button class="btn '+(danger?'danger':'teal')+'" data-act="'+okAct+'" '+okData+'>'+okLabel+'</button></div>');
 
 /* ---------- shared pieces ---------- */
-const topbar=()=>'<header class="top" data-act="menu" style="cursor:pointer"><div class="in"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',26)+'</button></div></header>';
+const topbar=()=>'<header class="top" data-act="menu" style="cursor:pointer"><div class="in"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',26)+'</button>'+((ROLE==='super'||ROLE==='delivery')?'<button class="icon-btn" data-act="scan" aria-label="Scan employee QR code" style="margin-inline-start:auto">'+ic('scan',24)+'</button>':'')+'</div></header>';
 const subhead=(t,r='')=>'<header class="top sub"><div class="in"><button class="icon-btn" data-act="back" aria-label="Back">'+ic('back')+'</button><h1>'+t+'</h1><div class="right">'+r+'</div></div></header>';
 const empCard=(e,sub,extra='')=>'<div class="card emp-card"><div class="av">'+esc(ini(e.name))+'</div><div class="grow"><div class="nm">'+esc(e.name)+'</div><div class="sb">'+(sub==null?'Employee #'+e.id:sub)+'</div></div>'+extra+'</div>';
 
@@ -1070,6 +1151,8 @@ function act(a,d,el){
   case 'idsave':saveIdCard(d.id);break;
   case 'lang':setLang(d.v);break;
   case 'signout':signOut();break;
+  case 'scan':scanSheet();break;
+  case 'scan-go':startScanner(d.v);break;
   case 'close':closeOverlay();break;
   case 'back':back();break;
   case 'toast':toast(d.msg);break;
@@ -1154,7 +1237,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#overlay').inn
 /* ---- Live mode: Supabase sign-in and saving (only when SM_CONFIG is present) ---- */
 let sb=null,LIVE=false,ME=null,ROLE='super',DRV_NAME='';
 try{if(window.SM_CONFIG&&window.supabase){sb=window.supabase.createClient(window.SM_CONFIG.url,window.SM_CONFIG.key,{auth:{persistSession:true,autoRefreshToken:true}});LIVE=true}}catch(e){LIVE=false}
-Object.assign(AR,{'Sign in':'تسجيل الدخول','Create account':'إنشاء حساب','Email':'البريد الإلكتروني','Password':'كلمة المرور','Sign out':'تسجيل الخروج','Signed in as':'مسجّل الدخول باسم','Enter your email and password':'أدخل البريد الإلكتروني وكلمة المرور','Password must be at least 8 characters':'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل','Wrong email or password':'البريد الإلكتروني أو كلمة المرور غير صحيحة','Account created. Check your email to confirm it, then sign in.':'تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.','Could not connect. Check your internet and try again.':'تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.','This account has no access. Ask the administrator.':'هذا الحساب لا يملك صلاحية. تواصل مع المسؤول.','Loading your data…':'جارٍ تحميل بياناتك…','Could not save. Your last change may be lost.':'تعذّر الحفظ. قد يضيع آخر تعديل.','Your restaurant data is private to your account':'بيانات مطعمك خاصة بحسابك'});
+Object.assign(AR,{'Scan employee QR code':'مسح رمز QR للموظف','Choose what to record, then point the camera at the employee’s ID card.':'اختر ما تريد تسجيله ثم وجّه الكاميرا إلى بطاقة الموظف.','Checked in':'تم تسجيل الدخول','Checked out':'تم تسجيل الخروج','is already checked in':'مسجّل دخول بالفعل','No open check-in to close for':'لا يوجد تسجيل دخول مفتوح لإغلاقه لـ','worked':'عمل','is inactive':'غير فعّال','Employee not found':'الموظف غير موجود','The camera is not available. Allow camera access for this app and try again.':'الكاميرا غير متاحة. اسمح للتطبيق باستخدام الكاميرا وحاول مرة أخرى.','QR scanning is not available in this browser.':'مسح QR غير مدعوم في هذا المتصفح.','This is not an employee QR code.':'هذا ليس رمز QR لموظف.','Please wait…':'يرجى الانتظار…','Point the camera at the employee’s QR code':'وجّه الكاميرا إلى رمز QR للموظف','Done':'تم','Sign in':'تسجيل الدخول','Create account':'إنشاء حساب','Email':'البريد الإلكتروني','Password':'كلمة المرور','Sign out':'تسجيل الخروج','Signed in as':'مسجّل الدخول باسم','Enter your email and password':'أدخل البريد الإلكتروني وكلمة المرور','Password must be at least 8 characters':'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل','Wrong email or password':'البريد الإلكتروني أو كلمة المرور غير صحيحة','Account created. Check your email to confirm it, then sign in.':'تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.','Could not connect. Check your internet and try again.':'تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.','This account has no access. Ask the administrator.':'هذا الحساب لا يملك صلاحية. تواصل مع المسؤول.','Loading your data…':'جارٍ تحميل بياناتك…','Could not save. Your last change may be lost.':'تعذّر الحفظ. قد يضيع آخر تعديل.','Your restaurant data is private to your account':'بيانات مطعمك خاصة بحسابك'});
 const COLL=[
  {t:'branches',items:()=>BRANCHES.map((n,i)=>({id:i+1,data:{name:n}})),load:rows=>{BRANCHES.splice(0,BRANCHES.length,...rows.sort((a,b)=>a.id-b.id).map(r=>r.data.name))}},
  {t:'employees',items:()=>emps.map(e=>({id:e.id,data:e})),load:rows=>{emps=rows.map(r=>Object.assign({},r.data,{id:r.id}))}},

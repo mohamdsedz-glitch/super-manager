@@ -242,6 +242,21 @@ textarea.field{padding:14px 16px;min-height:96px;font-family:var(--sans);font-si
 html[dir="rtl"] .drawer{animation-name:slidert}
 @keyframes slide{from{transform:translateX(-100%)}}
 @media (prefers-reduced-motion:reduce){.scrim,.sheet,.dialog,.drawer{animation:none}}
+/* on-screen keyboard (tablet / PC) */
+#kb{display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;background:#d3d6dc;border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 24px rgba(0,0,0,.16);direction:ltr}
+body.vk #kb{display:block}
+#kb .kbw{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
+#kb.num .kbw{max-width:440px}
+#kb .kbr{display:flex;gap:6px}
+#kb button{text-align:center;flex:1 1 0;min-width:0;height:clamp(46px,6.4vh,66px);border:0;border-radius:10px;background:#fff;color:var(--ink);font-family:inherit;font-weight:600;font-size:clamp(18px,2.4vh,26px);box-shadow:0 1px 0 rgba(0,0,0,.22);padding:0}
+#kb button:active{background:#c8ecea}
+#kb button.sp{flex:1.5 1 0;background:#bcc1ca;font-size:clamp(14px,1.9vh,19px)}
+#kb button.sp.on{background:var(--teal);color:var(--on-teal)}
+#kb button.space{flex:6 1 0}
+#kb button.go{flex:2 1 0;background:var(--teal);color:var(--on-teal);font-size:clamp(14px,1.9vh,19px)}
+body.vk .sheet{bottom:var(--kbh,0px);max-height:calc(100dvh - var(--kbh,0px) - 12px);border-radius:28px}
+body.vk .dialog{top:calc((100dvh - var(--kbh,0px))/2)}
+
 .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
 .sheet-head{display:flex;align-items:center;gap:14px;padding:0 24px 16px}
 .sheet hr{border:0;border-top:1px solid var(--line);margin:0 24px 10px}
@@ -1811,6 +1826,70 @@ if(LIVE){
   $('#screen').innerHTML='';
 }else{applyLang();render()}
 if(LIVE)applyLang();
+
+/* ---- on-screen keyboard (tablet / PC only) ---- */
+(function(){
+ const AR=['ضصثقفغعهخحجد','شسيبلاتنمكطذ','ئءؤرىةوزظ'],EN=['qwertyuiop','asdfghjkl','zxcvbnm'];
+ const kb=document.createElement('div');kb.id='kb';document.body.appendChild(kb);
+ const K={el:null,lg:'ar',sh:false,mode:'txt'};
+ const wide=()=>window.innerWidth>=820&&!/iPhone|iPad|Android/i.test(navigator.userAgent);
+ const okEl=el=>{if(!el||!el.tagName||el.readOnly||el.disabled)return false;if(el.tagName==='TEXTAREA')return true;if(el.tagName!=='INPUT')return false;return['text','search','tel','number','email','password','url'].includes(el.type)};
+ const kind=el=>{if(!el.dataset.kbk){const im=el.getAttribute('inputmode')||'';el.dataset.kbk=(el.type==='tel'||el.type==='number'||im==='numeric'||im==='decimal')?'num':(el.type==='email'||el.type==='password'||el.type==='url')?'en':'txt'}return el.dataset.kbk};
+ const b=(k,l,c)=>'<button type="button" data-k="'+k+'"'+(c?' class="'+c+'"':'')+'>'+l+'</button>';
+ function draw(){
+  const ar=K.lg==='ar',a=lang==='ar';
+  if(K.mode==='num'){
+   kb.className='num';
+   const r=x=>'<div class="kbr">'+x.map(c=>b(c,c)).join('')+'</div>';
+   kb.innerHTML='<div class="kbw">'+r(['7','8','9'])+r(['4','5','6'])+r(['1','2','3'])+'<div class="kbr">'+b('.','.')+b('0','0')+b('bk','⌫','sp')+'</div><div class="kbr">'+b('hide','⌄','sp')+b('done',a?'تم':'Done','go')+'</div></div>';
+   return;
+  }
+  kb.className='';
+  const rows=ar?AR:EN,up=x=>(!ar&&K.sh)?x.toUpperCase():x;
+  let h='<div class="kbr">'+'1234567890'.split('').map(c=>b(c,c)).join('')+b('bk','⌫','sp')+'</div>';
+  h+='<div class="kbr">'+rows[0].split('').map(c=>b(up(c),up(c))).join('')+'</div>';
+  h+='<div class="kbr">'+rows[1].split('').map(c=>b(up(c),up(c))).join('')+'</div>';
+  h+='<div class="kbr">'+(ar?'':b('sh','⇧','sp'+(K.sh?' on':'')))+rows[2].split('').map(c=>b(up(c),up(c))).join('')+(ar?b('لا','لا'):'')+(K.el&&K.el.tagName==='TEXTAREA'?b('nl','↵','sp'):'')+'</div>';
+  h+='<div class="kbr">'+b('hide','⌄','sp')+b('lg',ar?'EN':'ع','sp')+b(' ','','space')+b(ar?'،':',',ar?'،':',')+b('.','.')+b(ar?'؟':'?',ar?'؟':'?')+b('@','@')+b('-','-')+b('done',a?'تم':'Done','go')+'</div>';
+  kb.innerHTML='<div class="kbw">'+h+'</div>';
+ }
+ function fit(){document.documentElement.style.setProperty('--kbh',kb.offsetHeight+'px')}
+ function show(el){
+  if(!wide()||!okEl(el))return;
+  const first=K.el!==el;K.el=el;K.mode=kind(el)==='num'?'num':'txt';
+  if(first){K.lg=kind(el)==='en'?'en':(lang==='ar'?'ar':'en');K.sh=false}
+  el.setAttribute('inputmode','none');
+  draw();document.body.classList.add('vk');fit();
+  try{el.scrollIntoView({block:'center'})}catch(e){}
+ }
+ function hide(){document.body.classList.remove('vk');document.documentElement.style.removeProperty('--kbh');K.el=null}
+ function put(t){
+  const el=K.el;if(!el)return;
+  if(t==='bk'){
+   if(el.selectionStart==null){el.value=el.value.slice(0,-1)}
+   else{let s=el.selectionStart,e=el.selectionEnd;if(s===e){if(!s)return;s--}el.setRangeText('',s,e,'end')}
+  }else{
+   if(el.selectionStart==null){el.value+=t}
+   else el.setRangeText(t,el.selectionStart,el.selectionEnd,'end');
+  }
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+ }
+ kb.addEventListener('mousedown',e=>e.preventDefault());
+ kb.addEventListener('click',e=>{
+  const x=e.target.closest('button');if(!x)return;const k=x.dataset.k;
+  if(k==='hide'){hide();return}
+  if(k==='done'){const el=K.el;hide();if(el)el.blur();return}
+  if(k==='lg'){K.lg=K.lg==='ar'?'en':'ar';K.sh=false;draw();fit();return}
+  if(k==='sh'){K.sh=!K.sh;draw();return}
+  if(k==='nl'){put('\n');return}
+  put(k);
+  if(K.sh&&K.lg==='en'){K.sh=false;draw()}
+ });
+ document.addEventListener('focusin',e=>show(e.target));
+ document.addEventListener('click',e=>{const t=e.target;if(okEl(t)&&!document.body.classList.contains('vk'))show(t)});
+ document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!okEl(a))hide()},0));
+ window.addEventListener('resize',()=>{if(!wide())hide();else if(document.body.classList.contains('vk'))fit()});
+})();
 </script>
 
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>

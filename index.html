@@ -43,6 +43,42 @@ svg.ic{display:block;flex:none}
 .icon-btn{width:44px;height:44px;border-radius:14px;background:var(--chip);display:grid;place-items:center;flex:none}
 .icon-btn.plain{background:none}
 .pos{padding-bottom:24px}
+
+.pf{display:none}
+@media (min-width:820px){
+ body.wide .pf{display:grid;position:fixed;inset:0;z-index:15;background:var(--page);grid-template-columns:minmax(0,1fr) 84px 410px;grid-template-rows:minmax(0,1fr) 54px;gap:10px;padding:10px 10px 0}
+ .pf-main{grid-row:1;display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+ .pf-search{display:flex;align-items:center;gap:12px}.pf-search .field{max-width:340px;min-height:44px}
+ .pf-crumb{font-weight:700;color:var(--teal-ink)}
+ .pf-tiles{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));grid-auto-rows:minmax(112px,max-content);gap:10px;align-content:start}
+ .pf-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--surface);min-height:112px}
+ .pf-tile .pn{font-weight:700;font-size:18px;line-height:1.25}.pf-tile .pp{font-size:13px;color:var(--teal-ink);font-weight:700}
+ .pf-tile:active{filter:brightness(.95)}.pf-tile.on{border-color:var(--teal);background:var(--teal-soft)}
+ .pf-tile.folder{background:#e8f0fb;border-color:#b9cdea;color:#27528c}.pf-tile.folder .pp{color:#27528c}
+ .pf-tile.folder.up{background:var(--chip);border-color:var(--line);color:var(--ink2)}
+ .pf-tile .pq{position:absolute;top:8px;inset-inline-end:8px;min-width:26px;height:26px;border-radius:13px;background:var(--teal);color:var(--on-teal);font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px}
+ .pf-secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:34vh;overflow:auto;padding-bottom:8px}
+ .pf-sec{min-height:50px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:600;padding:0 10px}
+ .pf-sec.on{background:var(--teal);border-color:var(--teal);color:var(--on-teal)}
+ .pf-keys{grid-row:1;display:grid;grid-template-columns:1fr;grid-auto-rows:minmax(48px,1fr);gap:8px;align-content:start}
+ .pf-key{display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:700;font-size:20px;min-height:48px}.pf-key.c{color:#b3261e}.pf-key.ok{background:var(--teal);color:var(--on-teal);border-color:var(--teal)}
+ .pf-keys{display:flex;flex-direction:column;overflow:auto}
+ .pf-order{grid-row:1;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+ .pf-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--ink2);font-weight:600}
+ .pf-extra{display:flex;flex-direction:column;gap:6px}.pf-extra .field{min-height:42px}
+ .pf-thead,.pf-row{display:grid;grid-template-columns:1fr 62px 104px 66px;gap:6px;align-items:center}
+ .pf-thead{font-size:12px;color:var(--ink2);font-weight:700;padding:0 6px}
+ .pf-rows{flex:1;min-height:80px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+ .pf-row{padding:6px;border-bottom:1px solid var(--line);cursor:pointer}.pf-row.sel{background:var(--teal-soft)}
+ .pf-row .nm{font-weight:600;overflow-wrap:anywhere}.pf-row .num{font-variant-numeric:tabular-nums;text-align:center}
+ .pf-row .qty{display:flex;align-items:center;justify-content:center;gap:6px}.pf-row .qty button{width:28px;height:28px;border-radius:8px;background:var(--chip);font-weight:700}
+ .pf-tots{display:flex;flex-direction:column;gap:4px;font-size:14px}.pf-tots div{display:flex;justify-content:space-between}
+ .pf-tots .big{font-size:22px;font-weight:800;border-top:1px solid var(--line);padding-top:8px}
+ .pf-acts{display:flex;gap:8px}.pf-ib{width:54px;min-height:54px;border-radius:12px;border:1px solid var(--line);background:var(--chip);display:flex;align-items:center;justify-content:center}.pf-ib.del{color:#b3261e;background:#fbe9e7}
+ .pf-send{flex:1;min-height:54px;font-size:17px}
+ .pf-bar{grid-column:1/-1;grid-row:2;display:flex;align-items:center;gap:14px;padding:0 12px;background:var(--teal);color:var(--on-teal);border-radius:12px 12px 0 0;font-weight:600}
+ .pf-bar .icon-btn{color:var(--on-teal);background:rgba(255,255,255,.15)}
+}
 .pos-wrap{display:block}
 .pos-side{display:none}
 .menu-wrap,.menu-side,.menu-main{display:flex;flex-direction:column;gap:0}
@@ -335,6 +371,7 @@ tbody tr:last-child td{border-bottom:1px solid var(--line)}
 .otype.hall{background:var(--teal-soft);color:var(--teal-ink)}
 .otype.takeaway{background:var(--warn-bg);color:var(--warn-ink)}
 .otype.outdoor{background:#e9e3f7;color:#4b3a8c}
+.otype.branch{background:#e9e3f7;color:#4b3a8c}
 .tg.a-in{background:var(--chip);color:var(--ink2)}.tg.a-out{background:#e9e3f7;color:#4b3a8c}
 .otype.pickup{background:var(--ok-bg);color:var(--ok-ink)}
 .cancelled{color:var(--danger);font-size:13px;font-weight:600}
@@ -1092,16 +1129,16 @@ let tables=[1,2,3,4,5].map(i=>({id:i,name:'Table '+i,area:'in',st:'free',items:[
 const areaOf=t=>t.area==='out'?'out':'in';
 const typeArea=ty=>ty==='outdoor'?'out':'in';
 const nextNo=()=>Math.max(1001,...orders.map(o=>o.no+1),...dord.map(o=>o.no+1));
-const POS0=()=>({type:'hall',table:0,place:'',cn:'',cp:'',pt:'',items:[],notes:'',cat:0,sub:0,q:''});
+const POS0=()=>({type:'branch',table:0,place:'',cn:'',cp:'',pt:'',items:[],notes:'',cat:0,sub:0,q:'',sel:0,kb:''});
 const posTot=l=>Math.round(l.reduce((a,i)=>a+i.p*i.q,0)*100)/100;
 const posCnt=l=>l.reduce((a,i)=>a+i.q,0);
-const TYPES=[['hall','Dine In'],['outdoor','Outdoor hall'],['pickup','Customer pickup'],['delivery','Delivery']];
+const TYPES=[['branch','Inside branch'],['hall','Hall'],['pickup','Pickup'],['delivery','Delivery']];
 const isWide=()=>window.matchMedia&&window.matchMedia('(min-width:820px)').matches&&document.body.classList.contains('wide');
 const hm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 const clearTb=t=>{t.st='free';t.items=[];t.notes='';t.res=null;t.since=''};
 const addLines=(dst,src)=>{src.forEach(i=>{const l=dst.find(x=>x.id===i.id);if(l)l.q+=i.q;else dst.push({id:i.id,n:i.n,p:i.p,q:i.q})})};
 const tbBusy=t=>t.st==='busy';
-SCR.cashier=()=>{
+function mobileCashier(){
   const p=ui.pos||(ui.pos=POS0());
   const q=(p.q||'').trim().toLowerCase(),secs=topCats(),subs=p.cat?subsOf(p.cat):[];
   const list=mitems.filter(i=>(!p.cat||i.cat===p.cat)&&(!p.sub||i.sub===p.sub)&&(!q||i.name.toLowerCase().includes(q)));
@@ -1116,14 +1153,63 @@ SCR.cashier=()=>{
    (subs.length?'<div class="pos-secs sm">'+sec(0,T('All'),itemsIn(p.cat).length,'pos-sub',!p.sub)+subs.map(c=>sec(c.id,c.name,mitems.filter(i=>i.sub===c.id).length,'pos-sub',p.sub===c.id)).join('')+'</div>':'')+
    (list.length?'<div class="pos-grid">'+list.map(i=>{const n=qty(i.id);return '<button class="pos-item'+(n?' on':'')+'" data-act="pos-add" data-id="'+i.id+'"><span class="pn" dir="auto">'+esc(i.name)+'</span><span class="pp">JD '+Number(i.price).toFixed(2)+'</span>'+(n?'<span class="pq">'+n+'</span>':'')+'</button>'}).join('')+'</div>':'<div class="empty">'+(mitems.length?'No items match.':'The menu is empty. Add items from Menu first.')+'</div>')+
    '</div><aside class="pos-side">'+posPanel()+'</aside></div>'+(cnt?'<div class="bottom-bar pos-bar"><button class="btn deep wide" data-act="pos-open"><span>View order</span><span class="pos-cnt">'+cnt+'</span><span style="margin-inline-start:auto">'+money(posTot(p.items))+'</span></button></div>':'')+'</main>';
-};
+}
+SCR.cashier=()=>isWide()?wideCashier():mobileCashier();
+
+const FOLDER='<svg class="ic" viewBox="0 0 24 24" width="30" height="30" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+function posExtra(p){
+  const cust='<div class="two-in"><div><div class="fl" style="margin-bottom:6px">Customer name</div><input class="field" id="pos-cn" dir="auto" placeholder="Customer name" value="'+esc(p.cn||'')+'"></div><div><div class="fl" style="margin-bottom:6px">Phone</div><input class="field" id="pos-cp" type="tel" inputmode="tel" placeholder="07…" dir="ltr" value="'+esc(p.cp||'')+'"></div></div>';
+  if(p.type==='hall')return tables.length?'<div class="fl" style="margin:0">Table</div><div class="selw"><select id="pos-tb" aria-label="Table" style="text-align:left;text-align-last:left"><option value="0">Select a table</option>'+tables.map(x=>'<option value="'+x.id+'" '+(p.table===x.id?'selected':'')+'>'+esc(x.name)+(x.st==='busy'?' · Occupied':x.st==='res'?' · Reserved':'')+'</option>').join('')+'</select></div>':'<div class="small" style="margin:0">No tables yet. Add tables from the Tables page.</div>';
+  if(p.type==='pickup')return cust;
+  if(p.type==='delivery')return cust+(places.length?'<div class="fl" style="margin:0">Delivery place</div><div class="selw"><select id="pos-pl" aria-label="Delivery place" style="text-align:left;text-align-last:left"><option value="">Select a place</option>'+places.map(x=>'<option '+(p.place===x.name?'selected':'')+' value="'+esc(x.name)+'">'+esc(x.name)+' · JD '+Number(x.price).toFixed(2)+'</option>').join('')+'</select></div>':'<div class="small" style="margin:0">No delivery places yet. Add them from Delivery places.</div>');
+  return '';
+}
+const delFee=p=>{if(p.type!=='delivery'||!p.place)return 0;const pl=places.find(x=>x.name===p.place);return pl?Number(pl.price):0};
+function wideCashier(){
+  const p=ui.pos||(ui.pos=POS0());
+  const secs=topCats(),q=(p.q||'').trim().toLowerCase();
+  if(!p.cat&&secs.length)p.cat=secs[0].id;
+  const qty=id=>{const l=p.items.find(x=>x.id===id);return l?l.q:0};
+  const itile=i=>{const n=qty(i.id);return '<button class="pf-tile'+(n?' on':'')+'" data-act="pos-add" data-id="'+i.id+'"><span class="pn" dir="auto">'+esc(i.name)+'</span><span class="pp">JD '+Number(i.price).toFixed(2)+'</span>'+(n?'<span class="pq">'+n+'</span>':'')+'</button>'};
+  const ftile=c=>'<button class="pf-tile folder" data-act="pos-sub" data-id="'+c.id+'">'+FOLDER+'<span class="pn" dir="auto">'+esc(c.name)+'</span><span class="pp">'+mitems.filter(i=>i.sub===c.id).length+' '+T('items')+'</span></button>';
+  let tiles='',crumb='';
+  const cc=secs.find(c=>c.id===p.cat);
+  if(q){tiles=mitems.filter(i=>i.name.toLowerCase().includes(q)).map(itile).join('')}
+  else if(p.sub){const sc=mcats.find(c=>c.id===p.sub);crumb=(cc?esc(cc.name):'')+' › '+(sc?esc(sc.name):'');tiles='<button class="pf-tile folder up" data-act="pos-sub" data-id="0"><svg class="ic" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 0 1 5 5v3"/></svg><span class="pn">Back</span></button>'+mitems.filter(i=>i.sub===p.sub).map(itile).join('')}
+  else{tiles=(p.cat?subsOf(p.cat):[]).map(ftile).join('')+mitems.filter(i=>i.cat===p.cat&&!i.sub).map(itile).join('');crumb=cc?esc(cc.name):''}
+  const tot=posTot(p.items),fee=delFee(p),sec=secs.map(c=>'<button class="pf-sec'+(p.cat===c.id&&!q?' on':'')+'" data-act="pos-cat" data-id="'+c.id+'" dir="auto">'+esc(c.name)+'</button>').join('');
+  const keys=['7','8','9','4','5','6','1','2','3','.','0','C'].map(k=>'<button class="pf-key'+(k==='C'?' c':'')+'" data-act="pos-key" data-v="'+k+'">'+k+'</button>').join('');
+  const rows=p.items.length?p.items.map(i=>'<div class="pf-row'+(p.sel===i.id?' sel':'')+'" data-act="pos-sel" data-id="'+i.id+'"><span class="nm" dir="auto">'+esc(i.n)+'</span><span class="num">'+Number(i.p).toFixed(2)+'</span><span class="qty"><button data-act="pos-dec" data-id="'+i.id+'" aria-label="Less">−</button><b>'+i.q+'</b><button data-act="pos-inc" data-id="'+i.id+'" aria-label="More">+</button></span><span class="num">'+(i.p*i.q).toFixed(2)+'</span></div>').join(''):'<div class="empty">No items in the order. Tap items to add them.</div>';
+  const d=new Date();
+  return '<div class="pf"><section class="pf-main"><div class="pf-search"><input class="field" id="pq" type="search" placeholder="Search items…" value="'+esc(p.q||'')+'" data-bind="pos.q" aria-label="Search items"><span class="pf-crumb" dir="auto">'+crumb+'</span></div>'+
+   '<div class="pf-tiles">'+(tiles||'<div class="empty">'+(mitems.length?'No items here.':'The menu is empty. Add items from Menu first.')+'</div>')+'</div>'+
+   '<div class="pf-secs">'+sec+'</div></section>'+
+   '<div class="pf-keys">'+keys+'<button class="pf-key ok" data-act="pos-key" data-v="ok">✓</button></div>'+
+   '<aside class="pf-order"><div class="pf-head"><span id="pf-clock" dir="ltr">'+today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+'</span><span>'+T('Business day')+' · '+fmtDate(bizDay())+'</span></div>'+
+   '<div class="seg" role="group" aria-label="Order type">'+TYPES.map(([v,l])=>'<button data-act="pos-type" data-v="'+v+'" aria-pressed="'+(p.type===v)+'">'+l+'</button>').join('')+'</div>'+
+   '<div class="pf-extra">'+posExtra(p)+'</div>'+
+   '<div class="pf-thead"><span>Item</span><span>Price</span><span>Qty</span><span>Total</span></div><div class="pf-rows">'+rows+'</div>'+
+   '<input class="field" id="pos-nt" placeholder="Add notes (optional)" aria-label="Order notes" value="'+esc(p.notes||'')+'">'+
+   '<div class="pf-tots">'+(fee?'<div><span>Subtotal</span><b>'+money(tot)+'</b></div><div><span>Delivery fee</span><b>'+money(fee)+'</b></div>':'')+'<div class="big"><span>Total</span><b>'+money(tot+fee)+'</b></div></div>'+
+   '<div class="pf-acts"><button class="pf-ib del" data-act="pos-clear" aria-label="Clear">'+ic('trash',22)+'</button><button class="pf-ib" data-act="pos-print" aria-label="Print"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z"/></svg></button><button class="btn dark pf-send" data-act="pos-send"'+(p.items.length?'':' disabled')+'>Send order</button></div></aside>'+
+   '<div class="pf-bar"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',24)+'</button><b>'+esc(BRANCHES[0]===undefined?'':(ui.fb==='All'?BRANCHES[0]:ui.fb))+'</b><span class="grow"></span><span>'+posCnt(p.items)+' · '+money(tot+fee)+'</span></div></div>';
+}
+function printTicket(o){
+  try{
+    const rtl=lang==='ar',L=x=>T(x),rows=(o.items||[]).map(i=>'<tr><td>'+esc(i.n)+'</td><td>'+i.q+'</td><td>'+(i.p*i.q).toFixed(2)+'</td></tr>').join('');
+    const info=[o.table?L('Table')+': '+esc(o.table):'',o.cn?L('Customer name')+': '+esc(o.cn):'',o.cp?L('Phone')+': '+esc(o.cp):'',o.place?L('Delivery place')+': '+esc(o.place):''].filter(Boolean).map(x=>'<div>'+x+'</div>').join('');
+    const html='<!doctype html><html dir="'+(rtl?'rtl':'ltr')+'"><head><meta charset="utf-8"><style>@page{size:80mm auto;margin:3mm}body{font:13px/1.4 Arial,sans-serif;margin:0;color:#000}h1{font-size:16px;text-align:center;margin:0 0 4px}.c{text-align:center}table{width:100%;border-collapse:collapse;margin:6px 0}td{padding:2px 0;border-bottom:1px dashed #999}td:nth-child(2),td:nth-child(3){text-align:end;white-space:nowrap;padding-inline-start:6px}.t{font-size:16px;font-weight:bold;text-align:end}</style></head><body><h1>Super Manager</h1><div class="c"><b>#'+(o.no||'')+' · '+L(o.typeLabel||'')+'</b></div><div class="c">'+today()+' '+hm()+'</div><hr>'+info+'<table>'+rows+'</table>'+(o.notes?'<div>'+L('Notes')+': '+esc(o.notes)+'</div>':'')+(o.fee?'<div>'+L('Delivery fee')+': '+Number(o.fee).toFixed(2)+'</div>':'')+'<div class="t">'+L('Total')+': JD '+Number(o.total).toFixed(2)+'</div></body></html>';
+    const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);
+    const d=f.contentWindow.document;d.open();d.write(html);d.close();
+    setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),3000)},200);
+  }catch(e){}
+}
+setInterval(()=>{const c=document.getElementById('pf-clock');if(c){const d=new Date();c.textContent=today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())}},1000);
+let _w=window.innerWidth>=820;window.addEventListener('resize',()=>{const n=window.innerWidth>=820;if(n!==_w){_w=n;if(cur().id==='cashier')render()}});
 function posPanel(){
   const p=ui.pos,t=posTot(p.items);
   const seg=TYPES.map(([v,l])=>'<button data-act="pos-type" data-v="'+v+'" aria-pressed="'+(p.type===v)+'">'+l+'</button>').join('');
-  let extra='';
-  if(p.type==='hall')extra=tables.length?'<div class="fl" style="margin:0">Table</div><div class="selw"><select id="pos-tb" aria-label="Table" style="text-align:left;text-align-last:left"><option value="0">Select a table</option>'+tables.map(x=>'<option value="'+x.id+'" '+(p.table===x.id?'selected':'')+'>'+esc(x.name)+(x.st==='busy'?' · Occupied':x.st==='res'?' · Reserved':'')+'</option>').join('')+'</select></div>':'<div class="small" style="margin:0">No tables yet. Add tables from the Tables page.</div>';
-  if(p.type==='pickup')extra='<div class="fl" style="margin:0">Customer name</div><input class="field" id="pos-cn" dir="auto" placeholder="Customer name" value="'+esc(p.cn||'')+'"><div class="two-in"><div><div class="fl" style="margin-bottom:8px">Phone</div><input class="field" id="pos-cp" type="tel" inputmode="tel" placeholder="07…" value="'+esc(p.cp||'')+'"></div><div><div class="fl" style="margin-bottom:8px">Pickup time</div><input class="field plain" id="pos-pt" type="time" value="'+esc(p.pt||'')+'"></div></div>';
-  if(p.type==='delivery')extra=places.length?'<div class="fl" style="margin:0">Delivery place</div><div class="selw"><select id="pos-pl" aria-label="Delivery place" style="text-align:left;text-align-last:left"><option value="">Select a place</option>'+places.map(x=>'<option '+(p.place===x.name?'selected':'')+' value="'+esc(x.name)+'">'+esc(x.name)+' · JD '+Number(x.price).toFixed(2)+'</option>').join('')+'</select></div>':'<div class="small" style="margin:0">No delivery places yet. Add them from Delivery places.</div>';
+  const extra=posExtra(p);
   return ('<h2 style="margin:0">Current order</h2><div class="seg" role="group" aria-label="Order type">'+seg+'</div>'+extra+
    (p.items.length?'<div class="pos-lines">'+p.items.map(i=>'<div class="pos-line"><div class="grow" style="min-width:0"><div class="nm" dir="auto" style="font-size:16px;overflow-wrap:anywhere">'+esc(i.n)+'</div><div class="sb">JD '+(i.p*i.q).toFixed(2)+'</div></div><div class="qty"><button data-act="pos-dec" data-id="'+i.id+'" aria-label="Less">−</button><b>'+i.q+'</b><button data-act="pos-inc" data-id="'+i.id+'" aria-label="More">+</button></div></div>').join('')+'</div>':'<div class="empty">No items in the order. Tap items to add them.</div>')+
    '<textarea class="field" id="pos-nt" placeholder="Add notes (optional)" aria-label="Order notes" style="min-height:70px">'+esc(p.notes||'')+'</textarea>'+
@@ -1222,12 +1308,12 @@ SCR.orders=()=>{
   const list=all.filter(x=>t==='all'||x.type===t);
   const done=list.filter(x=>x.ok),sum=done.reduce((a,x)=>a+x.amt,0);
   const tab=(k,l)=>'<button data-act="order-tab" data-v="'+k+'" aria-pressed="'+(t===k)+'">'+l+' · '+cnt(k)+'</button>';
-  const lab={delivery:'Delivery',hall:'Hall',takeaway:'Takeaway',pickup:'Pickup order',outdoor:'Outdoor hall'};
+  const lab={delivery:'Delivery',hall:'Hall',takeaway:'Takeaway',pickup:'Pickup',outdoor:'Outdoor hall',branch:'Inside branch'};
   const isToday=o.from===bizDay()&&o.to===bizDay();
   return topbar()+'<main class="content"><h1 class="big">Orders</h1><p class="lead">'+(isToday?'Everything executed today · '+fmtDate(bizDay()):'Past orders · '+rangeLabel(o))+'</p>'+
    '<button class="btn ghost wide filter-btn" data-act="f-open" data-k="of" aria-label="Filter orders by date">'+'<span style="display:flex;align-items:center;gap:10px;color:var(--ink)">'+ic('filter',20)+'Filter by date</span><span>'+rangeLabel(o)+'</span></button>'+
    '<div class="sumrow"><div class="card"><div class="k">Orders</div><div class="v">'+done.length+'</div></div><div class="card"><div class="k">Sales</div><div class="v">'+money(sum)+'</div></div></div>'+
-   '<div class="tabs">'+tab('all','All')+tab('delivery','Delivery')+tab('hall','Hall')+tab('outdoor','Outdoor hall')+tab('pickup','Customer pickup')+'</div>'+
+   '<div class="tabs">'+tab('all','All')+tab('delivery','Delivery')+tab('hall','Hall')+tab('branch','Inside branch')+tab('pickup','Pickup')+'</div>'+
    '<div>'+(list.length?list.map(x=>'<div class="li"><span class="otype '+x.type+'">'+lab[x.type]+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+x.no+'</div><div class="sb">'+(multi||x.date!==today()?fmtShort(x.date,x.time).replace(/, (\d\d:\d\d)$/,' · $1'):x.time)+' · '+esc(x.det)+'</div></div><div style="text-align:right"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.ok?'':'<div class="cancelled">Cancelled</div>')+'</div></div>').join(''):'<div class="empty">No orders in this period.</div>')+'</div></main>';
 };
 function filterSheet(k){
@@ -1554,23 +1640,34 @@ function act(a,d,el){
   case 'del-do':{const id=ui.del;const e=emp(id);emps=emps.filter(x=>x.id!==id);recs=recs.filter(r=>r.emp!==id);closeOverlay();toast(e.name+' deleted');render();break}
   case 'pos-cat':ui.pos.cat=Number(d.id);ui.pos.sub=0;render();break;
   case 'pos-sub':ui.pos.sub=Number(d.id);render();break;
-  case 'pos-add':{const i=mitems.find(x=>x.id===Number(d.id)),l=ui.pos.items.find(x=>x.id===i.id);if(l)l.q++;else ui.pos.items.push({id:i.id,n:i.name,p:i.price,q:1});render();break}
+  case 'pos-add':{const i=mitems.find(x=>x.id===Number(d.id)),l=ui.pos.items.find(x=>x.id===i.id);if(l)l.q++;else ui.pos.items.push({id:i.id,n:i.name,p:i.price,q:1});ui.pos.sel=i.id;ui.pos.kb='';render();break}
+  case 'pos-sel':ui.pos.sel=Number(d.id);ui.pos.kb='';render();break;
+  case 'pos-key':{const p=ui.pos,l=p.items.find(x=>x.id===p.sel);
+    if(d.v==='ok'){p.items=p.items.filter(x=>x.q>0);p.sel=0;p.kb='';render();break}
+    if(!l)break;
+    if(d.v==='C'){p.items=p.items.filter(x=>x!==l);p.sel=0;p.kb='';render();break}
+    if(d.v==='.'){if((p.kb||'').includes('.'))break;p.kb=(p.kb||'0')+'.'}else p.kb=((p.kb||'')+d.v).replace(/^0+(?=\d)/,'').slice(0,6);
+    l.q=parseFloat(p.kb)||0;render();break}
+  case 'pos-print':{const p=ui.pos;if(!p.items.length){toast('No items in the order. Tap items to add them.');break}const tb=p.table?tables.find(t=>t.id===p.table):null;printTicket({no:nextNo(),typeLabel:TYPES.find(x=>x[0]===p.type)[1],items:p.items,notes:p.notes,total:posTot(p.items)+delFee(p),fee:delFee(p),table:tb?tb.name:'',cn:p.cn,cp:p.cp,place:p.place});break}
   case 'pos-open':posSheet();break;
-  case 'pos-type':ui.pos.type=d.v;posSheet();render();break;
+  case 'pos-type':ui.pos.type=d.v;if(isWide())render();else{posSheet();render()}break;
   case 'pos-inc':case 'pos-dec':{const l=ui.pos.items.find(x=>x.id===Number(d.id));l.q+=a==='pos-inc'?1:-1;if(l.q<1)ui.pos.items=ui.pos.items.filter(x=>x!==l);posSheet();render();break}
   case 'pos-clear':ui.pos.items=[];ui.pos.notes='';closeOverlay();render();break;
   case 'pos-send':{const p=ui.pos,tot=posTot(p.items);if(!p.items.length)break;
-    if(p.type==='outdoor'){orders.unshift({no:nextNo(),type:'outdoor',date:today(),time:hm(),amt:tot,det:'Outdoor hall',ok:true,notes:p.notes||'',items:p.items.map(i=>({n:i.n,q:i.q,p:i.p}))});toast('Outdoor hall order saved')}
+    const items=p.items.map(i=>({n:i.n,q:i.q,p:i.p})),tl=TYPES.find(x=>x[0]===p.type)[1];let pt=null;
+    if(p.type==='branch'){const no=nextNo();orders.unshift({no,type:'branch',date:today(),time:hm(),amt:tot,det:'Inside branch',ok:true,notes:p.notes||'',items});pt={no,typeLabel:tl,items,notes:p.notes,total:tot};toast('Order sent to the branch')}
     else if(p.type==='hall'){if(!p.table){toast(tables.length?'Select a table':'Add a table first');break}
       const t=tables.find(x=>x.id===p.table);addLines(t.items,p.items);if(p.notes)t.notes=(t.notes?t.notes+' · ':'')+p.notes;if(!tbBusy(t))t.since=hm();t.st='busy';t.res=null;
       toast('Order sent to '+t.name)}
-    else if(p.type==='pickup'){const nm=(p.cn||'').trim();if(!nm){toast('Enter the customer name');break}orders.unshift({no:nextNo(),type:'pickup',date:today(),time:hm(),amt:tot,det:nm+(p.pt?' · '+p.pt:''),ok:true,notes:p.notes||'',pickup:{name:nm,phone:(p.cp||'').trim(),time:p.pt||''},items:p.items.map(i=>({n:i.n,q:i.q,p:i.p}))});ui.pos.cn='';ui.pos.cp='';ui.pos.pt='';toast('Pickup order saved')}
-    else{if(!p.place){toast('Select a delivery place');break}const no=nextNo(),pl=places.find(x=>x.name===p.place),amt=Math.round((tot+(pl?Number(pl.price):0))*100)/100;
-      dord.unshift({no,place:p.place,date:today(),time:hm(),amt:tot,st:'pending',drv:'',items:p.items.map(i=>({n:i.n,q:i.q,p:i.p}))});
-      orders.unshift({no,type:'delivery',date:today(),time:hm(),amt,det:p.place,ok:true,notes:p.notes||''});toast('Delivery order sent to Pending')}
-    ui.pos.items=[];ui.pos.notes='';if(p.type==='hall')ui.pos.table=0;closeOverlay();render();break}
+    else if(p.type==='pickup'){const nm=(p.cn||'').trim(),ph=(p.cp||'').trim();if(!nm){toast('Enter the customer name');break}if(!ph){toast('Enter the customer phone number');break}
+      orders.unshift({no:nextNo(),type:'pickup',date:today(),time:hm(),amt:tot,det:nm+' · '+ph,ok:true,notes:p.notes||'',pickup:{name:nm,phone:ph,time:''},items});toast('Pickup order saved')}
+    else{const nm=(p.cn||'').trim(),ph=(p.cp||'').trim();if(!nm){toast('Enter the customer name');break}if(!ph){toast('Enter the customer phone number');break}if(!p.place){toast('Select a delivery place');break}
+      const no=nextNo(),amt=Math.round((tot+delFee(p))*100)/100;
+      dord.unshift({no,place:p.place,date:today(),time:hm(),amt:tot,st:'pending',drv:'',cn:nm,cp:ph,items});
+      orders.unshift({no,type:'delivery',date:today(),time:hm(),amt,det:p.place+' · '+nm,ok:true,notes:p.notes||'',cust:{name:nm,phone:ph}});toast('Delivery order sent to Pending')}
+    ui.pos=Object.assign(POS0(),{cat:p.cat,sub:p.sub});closeOverlay();render();if(pt)printTicket(pt);break}
   case 'tb-add':{const n=Math.max(0,...tables.map(t=>t.id))+1;tables.push({id:n,name:'Table '+n,st:'free',items:[],notes:'',res:null,since:''});render();toast('Table added');break}
-  case 'tb-take':{const id=Number(d.id);ui.pos=Object.assign(POS0(),{table:id});closeOverlay();go('cashier');break}
+  case 'tb-take':{const id=Number(d.id);ui.pos=Object.assign(POS0(),{type:'hall',table:id});closeOverlay();go('cashier');break}
   case 'tb-details':tbDetails(Number(d.id));break;
   case 'tb-pay':{const t=tables.find(x=>x.id===Number(d.id));confirmDlg('Close and pay',esc(t.name)+' · '+money(posTot(t.items))+' will be recorded as paid.','tb-pay-do','Paid','data-id="'+t.id+'"');break}
   case 'tb-pay-do':{const t=tables.find(x=>x.id===Number(d.id));orders.unshift({no:nextNo(),type:'hall',date:today(),time:hm(),amt:posTot(t.items),det:t.name,ok:true,notes:t.notes||'',items:t.items.map(i=>({n:i.n,q:i.q,p:i.p}))});clearTb(t);closeOverlay();render();toast('Payment recorded');break}
@@ -1625,7 +1722,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#overlay').inn
 /* ---- Live mode: Supabase sign-in and saving (only when SM_CONFIG is present) ---- */
 let sb=null,LIVE=false,ME=null,ROLE='super',DRV_NAME='',EMP_ID=0;
 try{if(window.SM_CONFIG&&window.supabase){sb=window.supabase.createClient(window.SM_CONFIG.url,window.SM_CONFIG.key,{auth:{persistSession:true,autoRefreshToken:true}});LIVE=true}}catch(e){LIVE=false}
-Object.assign(AR,{'My attendance':'سجل دوامي','Refresh':'تحديث','Updated':'تم التحديث','Phone number (used to log in)':'رقم الهاتف (لتسجيل الدخول)','Phone number':'رقم الهاتف','Enter your phone number and password':'أدخل رقم الهاتف وكلمة المرور','Wrong phone number or password':'رقم الهاتف أو كلمة المرور غير صحيحة','Enter the phone number used to log in':'أدخل رقم الهاتف المستخدم لتسجيل الدخول'});
+Object.assign(AR,{'Inside branch':'داخل الفرع','Pickup':'قادم','Hall':'صالة','Delivery':'توصيل','Enter the customer phone number':'أدخل رقم هاتف الزبون','Order sent to the branch':'تم إرسال الطلب إلى الفرع','Delivery fee':'رسوم التوصيل','Subtotal':'المجموع','Business day':'يوم العمل','Item':'الصنف','Price':'السعر','Qty':'الكمية','Back':'رجوع','items':'منتجات','Notes':'ملاحظات','My attendance':'سجل دوامي','Refresh':'تحديث','Updated':'تم التحديث','Phone number (used to log in)':'رقم الهاتف (لتسجيل الدخول)','Phone number':'رقم الهاتف','Enter your phone number and password':'أدخل رقم الهاتف وكلمة المرور','Wrong phone number or password':'رقم الهاتف أو كلمة المرور غير صحيحة','Enter the phone number used to log in':'أدخل رقم الهاتف المستخدم لتسجيل الدخول'});
 Object.assign(AR,{'Outdoor hall':'صالة خارجية','Indoor':'داخلية','Outdoor':'خارجية','Area':'المنطقة','No tables in this area. Add tables from the Tables page.':'لا توجد طاولات في هذه المنطقة. أضف طاولات من صفحة الطاولات.','Add table':'إضافة طاولة','Customer pickup':'قادم للاستلام','Pickup order':'قادم للاستلام','Customer name':'اسم الزبون','Pickup time':'وقت الاستلام','Enter the customer name':'أدخل اسم الزبون','Pickup order saved':'تم حفظ طلب الاستلام','Cashier':'الكاشير','Dine In':'داخل المطعم','Tables':'الطاولات','Table':'الطاولة','+ Add table':'+ إضافة طاولة','Available':'متاحة','Occupied':'مشغولة','Reserved':'محجوزة','Take order':'أخذ طلب','Add to order':'إضافة إلى الطلب','Order details':'تفاصيل الطلب','Move':'نقل','Reserve':'حجز','Cancel reservation':'إلغاء الحجز','View order':'عرض الطلب','Current order':'الطلب الحالي','Select a table':'اختر طاولة','Delivery place':'مكان التوصيل','Select a place':'اختر مكانًا','No tables yet. Add tables from the Tables page.':'لا توجد طاولات. أضف طاولات من صفحة الطاولات.','No delivery places yet. Add them from Delivery places.':'لا توجد أماكن توصيل. أضفها من أماكن التوصيل.','No items in the order. Tap items to add them.':'لا توجد منتجات في الطلب. اضغط على المنتجات لإضافتها.','Add notes (optional)':'أضف ملاحظات (اختياري)','Total':'الإجمالي','Clear':'مسح','Send order':'إرسال الطلب','No tables yet. Add your first table.':'لا توجد طاولات. أضف أول طاولة.','Add items':'إضافة منتجات','Close and pay':'إغلاق ودفع','Paid':'تم الدفع','Move order':'نقل الطلب','Move to':'نقل إلى','Guest name':'اسم الضيف','Phone':'الهاتف','Time':'الوقت','Edit table':'تعديل الطاولة','Delete table':'حذف الطاولة','The menu is empty. Add items from Menu first.':'المنيو فارغ. أضف منتجات من المنيو أولًا.','Select a table':'اختر طاولة','Add a table first':'أضف طاولة أولًا','Select a delivery place':'اختر مكان التوصيل','Takeaway order saved':'تم حفظ طلب السفري','Delivery order sent to Pending':'أُرسل طلب التوصيل إلى قيد الانتظار','Table added':'تمت إضافة الطاولة','Payment recorded':'تم تسجيل الدفع','No free tables':'لا توجد طاولات متاحة','Table reserved':'تم حجز الطاولة','Reservation cancelled':'أُلغي الحجز','Table deleted':'تم حذف الطاولة','Close and pay':'إغلاق ودفع',' from the menu.':' من المنيو.','from the menu.':'من المنيو.','. Everything inside it will be removed too.':'. وسيُحذف كل ما بداخلها أيضًا.','Menu':'المنيو','Menu management':'إدارة المنيو','+ Add menu item':'+ إضافة منتج','+ Add section':'+ إضافة قسم','+ Add sub-section':'+ إضافة قسم فرعي','Sections':'الأقسام','Sub-sections':'الأقسام الفرعية','Search items…':'ابحث عن منتج…','No items match.':'لا توجد منتجات مطابقة.','No menu items yet. Add your first item.':'لا توجد منتجات بعد. أضف أول منتج.','Edit menu item':'تعديل المنتج','Add menu item':'إضافة منتج','Item name':'اسم المنتج','e.g. Chicken shawarma':'مثال: شاورما دجاج','Section':'القسم','Sub-section':'القسم الفرعي','Price (JD)':'السعر (دينار)','Add a section first':'أضف قسمًا أولًا','Enter the item name':'أدخل اسم المنتج','Enter a valid price':'أدخل سعرًا صحيحًا','Item updated':'تم تحديث المنتج','Item added':'تمت إضافة المنتج','Delete menu item':'حذف المنتج','Item deleted':'تم حذف المنتج','Edit section':'تعديل القسم','Add section':'إضافة قسم','Edit sub-section':'تعديل القسم الفرعي','Add sub-section':'إضافة قسم فرعي','Parent section':'القسم الرئيسي','Name':'الاسم','e.g. Grills':'مثال: مشاوي','e.g. Chicken':'مثال: دجاج','Enter a name':'أدخل الاسم','This name already exists':'هذا الاسم موجود بالفعل','Saved':'تم الحفظ','Delete section':'حذف القسم','Delete sub-section':'حذف القسم الفرعي','Deleted':'تم الحذف','New work day started':'بدأ يوم عمل جديد','Filter delivered orders':'تصفية الطلبات المسلّمة','No delivered orders in this period.':'لا توجد طلبات مسلّمة في هذه الفترة.','Filter attendance':'تصفية سجل الدوام','Show records':'عرض السجلات','Pick up to 62 days to bring back records.':'اختر حتى 62 يومًا لعرض السجلات.','Excel file ready':'ملف الإكسل جاهز','Could not create the file':'تعذّر إنشاء الملف','You are already checked in':'أنت مسجّل دخول بالفعل','You are already checked out':'أنت مسجّل خروج بالفعل','You can’t check in before 10 minutes':'لا يمكنك تسجيل الدخول قبل ١٠ دقائق','You can’t check out before 10 minutes':'لا يمكنك تسجيل الخروج قبل ١٠ دقائق','Checked in successfully':'تم تسجيل الدخول بنجاح','Welcome back':'أهلًا بعودتك','Checked out successfully':'تم تسجيل الخروج بنجاح','See you soon':'نراك قريبًا','OK':'تم','Too soon':'مبكر جدًا','Too soon. Try again in':'مبكر جدًا. حاول بعد','Try again in':'حاول مرة أخرى بعد','Already checked in':'مسجّل دخول بالفعل','No open check-in to close':'لا يوجد تسجيل دخول مفتوح لإغلاقه','Employee is inactive':'الموظف غير فعّال','Scan employee QR code':'مسح رمز QR للموظف','Choose what to record, then point the camera at the employee’s ID card.':'اختر ما تريد تسجيله ثم وجّه الكاميرا إلى بطاقة الموظف.','Checked in':'تم تسجيل الدخول','Checked out':'تم تسجيل الخروج','is already checked in':'مسجّل دخول بالفعل','No open check-in to close for':'لا يوجد تسجيل دخول مفتوح لإغلاقه لـ','worked':'عمل','is inactive':'غير فعّال','Employee not found':'الموظف غير موجود','The camera is not available. Allow camera access for this app and try again.':'الكاميرا غير متاحة. اسمح للتطبيق باستخدام الكاميرا وحاول مرة أخرى.','QR scanning is not available in this browser.':'مسح QR غير مدعوم في هذا المتصفح.','This is not an employee QR code.':'هذا ليس رمز QR لموظف.','Please wait…':'يرجى الانتظار…','Point the camera at the employee’s QR code':'وجّه الكاميرا إلى رمز QR للموظف','Done':'تم','Sign in':'تسجيل الدخول','Create account':'إنشاء حساب','Email':'البريد الإلكتروني','Password':'كلمة المرور','Sign out':'تسجيل الخروج','Signed in as':'مسجّل الدخول باسم','Enter your email and password':'أدخل البريد الإلكتروني وكلمة المرور','Password must be at least 8 characters':'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل','Wrong phone number or password':'البريد الإلكتروني أو كلمة المرور غير صحيحة','Account created. Check your email to confirm it, then sign in.':'تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.','Could not connect. Check your internet and try again.':'تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.','This account has no access. Ask the administrator.':'هذا الحساب لا يملك صلاحية. تواصل مع المسؤول.','Loading your data…':'جارٍ تحميل بياناتك…','Could not save. Your last change may be lost.':'تعذّر الحفظ. قد يضيع آخر تعديل.','Your restaurant data is private to your account':'بيانات مطعمك خاصة بحسابك'});
 const COLL=[
  {t:'branches',items:()=>BRANCHES.map((n,i)=>({id:i+1,data:{name:n}})),load:rows=>{BRANCHES.splice(0,BRANCHES.length,...rows.sort((a,b)=>a.id-b.id).map(r=>r.data.name))}},

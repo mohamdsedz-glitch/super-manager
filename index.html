@@ -557,7 +557,8 @@ html[dir="rtl"] .li>div[style*="text-align:right"]{text-align:left!important}
 }
 
 .pf-body{position:relative}
-.pf-sub{position:absolute;top:0;right:0;bottom:0;width:min(100%,max(340px,62%));z-index:5;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;box-shadow:-10px 0 30px rgba(0,0,0,.18);display:flex;flex-direction:column;overflow:hidden;animation:pfsub .22s ease-out;direction:rtl}
+.pf-subbg{position:fixed;top:0;left:0;right:0;bottom:54px;z-index:19;background:rgba(0,0,0,.12)}
+.pf-sub{position:fixed;top:0;right:0;bottom:54px;width:min(560px,62vw);z-index:20;border-radius:0 0 0 14px;border-top:0;border-right:0;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;box-shadow:-10px 0 30px rgba(0,0,0,.18);display:flex;flex-direction:column;overflow:hidden;animation:pfsub .22s ease-out;direction:rtl}
 @keyframes pfsub{from{transform:translateX(105%)}to{transform:none}}
 .pf-sub .sh{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--chip)}
 .pf-sub .sh b{flex:1;font-size:18px;text-align:start}
@@ -1323,7 +1324,7 @@ function wideCashier(){
   if(q){tiles=mitems.filter(i=>i.name.toLowerCase().includes(q)).map(itile).join('')}
   else{tiles=(p.cat?subsOf(p.cat):[]).map(ftile).join('')+mitems.filter(i=>i.cat===p.cat&&!i.sub).map(itile).join('');crumb=cc?esc(cc.name):''}
   let subPanel='';
-  if(p.sub&&!q){const sc=mcats.find(c=>c.id===p.sub);if(sc)subPanel='<div class="pf-sub"><div class="sh"><b dir="auto">'+esc(sc.name)+'</b><button data-act="pos-sub" data-id="0" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button></div><div class="sl">'+mitems.filter(i=>i.sub===p.sub).map(i=>{const n=qty(i.id);return '<button class="sr'+(n?' on':'')+'" data-act="pos-add" data-id="'+i.id+'"><span class="pl">+'+(n?'<span class="pq">'+n+'</span>':'')+'</span><span class="pr">'+Number(i.price).toFixed(2)+'</span><span class="nm" dir="auto">'+esc(i.name)+'</span></button>'}).join('')+'</div></div>'}
+  if(p.sub&&!q){const sc=mcats.find(c=>c.id===p.sub);if(sc)subPanel='<div class="pf-subbg" data-act="pos-sub" data-id="0"></div><div class="pf-sub"><div class="sh"><b dir="auto">'+esc(sc.name)+'</b><button data-act="pos-sub" data-id="0" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button></div><div class="sl">'+mitems.filter(i=>i.sub===p.sub).map(i=>{const n=qty(i.id);return '<button class="sr'+(n?' on':'')+'" data-act="pos-add" data-id="'+i.id+'"><span class="nm" dir="auto">'+esc(i.name)+'</span><span class="pr">'+Number(i.price).toFixed(2)+'</span><span class="pl">+'+(n?'<span class="pq">'+n+'</span>':'')+'</span></button>'}).join('')+'</div></div>'}
   const tot=posTot(p.items),fee=delFee(p),sec=secs.map(c=>'<button class="pf-sec'+(p.cat===c.id&&!q?' on':'')+'" data-act="pos-cat" data-id="'+c.id+'" dir="auto">'+esc(c.name)+'</button>').join('');
   const keys=['1','2','3','4','5','6','7','8','9','0','.','C'].map(k=>'<button class="pf-key'+(k==='C'?' c':'')+'" data-act="pos-key" data-v="'+k+'">'+k+'</button>').join('');
   const NOTE_IC='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>';

@@ -47,8 +47,8 @@ svg.ic{display:block;flex:none}
 .pf{display:none}
 @media (min-width:820px){
  body.wide .pf{display:grid;position:fixed;inset:0;z-index:15;background:var(--page);grid-template-columns:minmax(0,1fr) 84px 410px;grid-template-rows:minmax(0,1fr) 54px;gap:10px;padding:10px 10px 0}
- .pf-main{grid-row:1;display:flex;flex-direction:row;gap:10px;min-width:0;min-height:0}
- html[dir="ltr"] .pf-main{flex-direction:row-reverse}
+ .pf-main{grid-row:1;display:flex;flex-direction:row-reverse;gap:10px;min-width:0;min-height:0}
+ html[dir="ltr"] .pf-main{flex-direction:row}
  .pf-body{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px}
  .pf-search{display:flex;align-items:center;gap:12px}.pf-search .field{max-width:340px;min-height:44px}
  .pf-crumb{font-weight:700;color:var(--teal-ink)}

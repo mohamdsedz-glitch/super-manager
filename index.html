@@ -536,6 +536,24 @@ html[dir="rtl"] .li>div[style*="text-align:right"]{text-align:left!important}
 .dot.in{background:#22a55a;box-shadow:0 0 0 4px #22a55a26}
 .dot.out{background:#d93a31;box-shadow:0 0 0 4px #d93a3126}
 .dot.off{background:#b9bcc4}
+/* hover feedback for mouse users */
+.btn,.ddopt,.ddbtn,.icon-btn,.sq-btn,.li,.seg button,.lbout{transition:background .15s,border-color .15s,filter .15s,color .15s}
+@media (hover:hover){
+ button:not(:disabled),[data-act]{cursor:pointer}
+ .navrow:hover svg.ic,.navrow:hover span{background:var(--teal-ink)}
+ .ddbtn:hover{border-color:var(--teal);background:#eef7f5}
+ .ddopt:hover{background:#e3f1ee;color:var(--teal)}
+ .langbox .seg.sm button:hover,.lbout:hover{background:var(--teal-ink);color:var(--on-teal)}
+ .seg button:not([aria-pressed="true"]):hover{background:rgba(0,0,0,.07)}
+ .btn.teal:hover{background:var(--teal-ink)}
+ .btn.deep:hover{filter:brightness(1.18)}
+ .btn.dark:hover{filter:brightness(1.35)}
+ .btn.ghost:hover{background:#e3f1ee;border-color:var(--teal)}
+ .btn.danger:hover{filter:brightness(.88)}
+ .btn.txt:hover{background:#eef7f5}
+ .icon-btn:hover,.sq-btn:hover{background:#d8ebe7;color:var(--teal-ink)}
+ button.li:hover,.li[data-act]:hover{background:#eef7f5;border-color:var(--teal)}
+}
 </style>
 </head><body>
 <title>Super Manager</title>

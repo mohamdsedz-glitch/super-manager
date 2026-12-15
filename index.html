@@ -359,7 +359,13 @@ tbody tr:last-child td{border-bottom:1px solid var(--line)}
 .sec-h{display:flex;align-items:center;gap:10px;padding:14px 16px;font-weight:700;font-size:18px;border-bottom:1px solid var(--line)}
 .branch-h{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em}
 
-.langbox{margin-top:auto;padding:16px 4px 4px;border-top:1px solid var(--line)}
+.langbox{margin-top:auto;padding:10px 4px 2px;border-top:1px solid var(--line)}
+.lbrow{display:flex;align-items:center;gap:8px}
+.seg.sm{padding:3px;gap:2px;border-radius:11px;flex:0 0 auto}
+.seg.sm button{min-height:30px;padding:0 9px;border-radius:8px;font-size:12px}
+.lbout{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1;min-width:0;white-space:nowrap;min-height:36px;padding:0 8px;border:1px solid var(--line);border-radius:11px;font-size:12px;font-weight:600;color:var(--ink2)}
+.lbout:active{background:var(--chip)}
+.lbmail{font-size:11px;margin:6px 2px 0;overflow-wrap:anywhere;opacity:.8}
 html[data-lang="ar"] body{font-family:'Noto Sans Arabic',Inter,system-ui,sans-serif}
 html[data-lang="ar"] .mono,html[data-lang="ar"] .amt,html[data-lang="ar"] td.n,html[data-lang="ar"] .field,html[data-lang="ar"] .code{direction:ltr;unicode-bidi:isolate}
 html[dir="rtl"] .drawer{left:auto;right:max(0px,calc(50% - 220px))}
@@ -999,7 +1005,7 @@ const NAV=[['pending','Driver orders','truck'],['orders','Orders','orders'],['ca
 function openDrawer(){
   const cur0=['pending','way','done','tbl'].includes(stack[0].id)?'pending':stack[0].id;
   $('#overlay').innerHTML='<div class="scrim" data-act="close"></div><aside class="drawer" aria-label="Menu"><div class="brand"><div class="brand-mark" role="img" aria-label="Super Manager logo"></div><div class="grow" style="min-width:0"><div class="nm">Super Manager</div><div class="ddw selw" style="margin-top:6px"><button type="button" class="ddbtn" id="dfb" data-act="dfb-toggle" aria-haspopup="listbox" aria-expanded="false" style="min-height:40px;text-align:left;font-size:14px;padding:0 30px 0 12px;border-radius:12px">Branch: '+esc(ui.fb)+'</button><div class="ddmenu" id="dfbmenu" role="listbox" hidden>'+['All'].concat(BRANCHES).map(v=>'<button type="button" role="option" class="ddopt'+(ui.fb===v?' sel':'')+'" data-act="dfb-pick" data-v="'+v+'">'+esc(v)+'</button>').join('')+'</div></div></div></div>'+
-   NAV.filter(n=>ROLE==='super'||n[0]==='pending').map(([id,l,i])=>'<button class="navrow" data-act="nav" data-to="'+id+'" '+(cur0===id?'aria-current="page"':'')+'>'+ic(i)+'<span>'+l+'</span></button>').join('')+'<div class="langbox"><div class="sb" style="font-size:13px;font-weight:600;margin-bottom:8px">Language · اللغة</div><div class="seg"><button data-act="lang" data-v="en" aria-pressed="'+(lang==='en')+'">English</button><button data-act="lang" data-v="ar" aria-pressed="'+(lang==='ar')+'">العربية</button></div>'+(LIVE&&ME?'<div class="sb" dir="ltr" style="font-size:12px;margin:14px 0 8px;overflow-wrap:anywhere">'+esc(ME.email)+'</div><button class="btn ghost wide" data-act="signout" style="min-height:44px">Sign out</button>':'')+'</div></aside>';
+   NAV.filter(n=>ROLE==='super'||n[0]==='pending').map(([id,l,i])=>'<button class="navrow" data-act="nav" data-to="'+id+'" '+(cur0===id?'aria-current="page"':'')+'>'+ic(i)+'<span>'+l+'</span></button>').join('')+'<div class="langbox"><div class="lbrow"><div class="seg sm"><button data-act="lang" data-v="ar" aria-pressed="'+(lang==='ar')+'">العربية</button><button data-act="lang" data-v="en" aria-pressed="'+(lang==='en')+'">English</button></div>'+(LIVE&&ME?'<button class="lbout" data-act="signout" title="Sign out"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span>Sign out</span></button>':'')+'</div>'+(LIVE&&ME?'<div class="sb lbmail" dir="ltr">'+esc(ME.email)+'</div>':'')+'</div></aside>';
 }
 
 /* ---------- salary maths ---------- */

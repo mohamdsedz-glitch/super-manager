@@ -184,8 +184,12 @@ svg.ic{display:block;flex:none}
 .ddopt{min-height:46px;border:0;background:transparent;border-radius:12px;font:inherit;font-weight:500;color:inherit;text-align:left;padding:0 14px;cursor:pointer}
 .ddopt.sel{background:#e3f1ee;color:var(--teal);font-weight:600}
 .pf-bar{position:relative}
-.pf-bx{position:absolute;left:calc(470px - 214px);top:50%;transform:translateY(-50%);display:flex;direction:rtl;gap:10px}
-html[dir="ltr"] .pf-bx{left:auto;right:calc(470px - 214px)}
+.pf-bx{display:contents}
+.pf-bar .bx{position:absolute;top:50%;transform:translateY(-50%)}
+.pf-bar .bx.h{left:12px}
+.pf-bar .bx.d{left:470px;width:84px!important;padding:0 4px!important;gap:6px!important}
+html[dir="ltr"] .pf-bar .bx.h{left:auto;right:12px}
+html[dir="ltr"] .pf-bar .bx.d{left:auto;right:470px}
 .pf-bar .bx{display:flex;align-items:center;gap:8px;height:42px;width:102px;justify-content:center;border:0;border-radius:10px;background:rgba(255,255,255,.2);color:var(--on-teal);font-weight:700;font-size:15px;padding:0 8px;white-space:nowrap}
 .pf-bar .bx:active{background:rgba(255,255,255,.35)}
 .hscrim{z-index:44}
@@ -1246,7 +1250,7 @@ function wideCashier(){
    (p.notes?'<div class="pf-note" dir="auto"><b>'+T('Notes')+':</b> '+esc(p.notes)+'</div>':'')+
    '<div class="pf-tots">'+(fee?'<div><span>Subtotal</span><b>'+money(tot)+'</b></div><div><span>Delivery fee</span><b>'+money(fee)+'</b></div>':'')+'<div class="big"><span>Total</span><b>'+money(tot+fee)+'</b></div></div>'+
    '<div class="pf-acts"><button class="pf-ib del" data-act="pos-clear" aria-label="Clear">'+ic('trash',22)+'</button><button class="pf-ib'+(p.notes?' on':'')+'" data-act="pos-note" aria-label="Add order notes"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="btn dark pf-send" data-act="pos-send"'+(p.items.length?'':' disabled')+'>Send order</button></div></aside>'+
-   '<div class="pf-bar"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',24)+'</button><b>'+esc(BRANCHES[0]===undefined?'':(ui.fb==='All'?BRANCHES[0]:ui.fb))+'</b><span class="grow"></span><div class="pf-bx"><button class="bx" data-act="hist-open" aria-label="Order history"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Orders log</span></button><button class="bx" data-act="pos-drawer" aria-label="Open cash drawer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18l-1.5 9h-15z"/><path d="M5 10l1.5-5h11L19 10"/><path d="M9 14.5h6"/></svg><span>Cash drawer</span></button></div></div>'+histPanel()+'</div>';
+   '<div class="pf-bar"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',24)+'</button><b>'+esc(BRANCHES[0]===undefined?'':(ui.fb==='All'?BRANCHES[0]:ui.fb))+'</b><span class="grow"></span><div class="pf-bx"><button class="bx h" data-act="hist-open" aria-label="Order history"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Orders log</span></button><button class="bx d" data-act="pos-drawer" aria-label="Open cash drawer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18l-1.5 9h-15z"/><path d="M5 10l1.5-5h11L19 10"/><path d="M9 14.5h6"/></svg><span>Cash drawer</span></button></div></div>'+histPanel()+'</div>';
 }
 function histPanel(){
   if(!ui.histOpen)return '';

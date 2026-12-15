@@ -1252,7 +1252,7 @@ const nextNo=()=>{const b=bizNum(bizDay()),base=b*1e4;let mx=0;[...orders,...dor
 /* orders belong to a branch: staff see only their own branch, the manager sees the branch picked in the menu */
 const curBranch=()=>(ROLE==='cashier'||ROLE==='captain')?((typeof emp==='function'&&emp(EMP_ID)||{}).branch||BRANCHES[0]):(ui.fb==='All'?BRANCHES[0]:ui.fb);
 const brFilter=()=>(ROLE==='cashier'||ROLE==='captain')?curBranch():(ui.fb==='All'?null:ui.fb);
-const brOk=o=>{const b=brFilter();return !b||(o.br||BRANCHES[0])===b};
+const brOk=o=>{const b=brFilter();return !b||o.br===b};
 {const _u=orders.unshift.bind(orders);orders.unshift=function(...a){a.forEach(o=>{if(o&&o.no!=null&&!o.br)o.br=curBranch()});return _u(...a)}}
 const histOrders=d=>orders.filter(o=>(o.date?bizOf(o.date,o.time):bizDay())===d&&brOk(o)).sort((a,b)=>b.no-a.no);
 const POS0=()=>({type:'branch',table:0,place:'',cn:'',cp:'',pt:'',items:[],notes:'',cat:0,sub:0,q:'',sel:0,kb:''});

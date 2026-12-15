@@ -1194,7 +1194,7 @@ const POS0=()=>({type:'branch',table:0,place:'',cn:'',cp:'',pt:'',items:[],notes
 const posTot=l=>Math.round(l.reduce((a,i)=>a+i.p*i.q,0)*100)/100;
 const posCnt=l=>l.reduce((a,i)=>a+i.q,0);
 const TYPES=[['branch','Inside branch'],['outdoor','Outdoor hall'],['hall','Hall'],['pickup','Pickup'],['delivery','Delivery']];
-const segTypes=p=>p.edit?TYPES.filter(x=>x[0]===p.type):TYPES.filter(x=>x[0]!=='hall'||p.type==='hall');
+const segTypes=p=>p.edit?TYPES.filter(x=>x[0]!=='hall'):TYPES.filter(x=>x[0]!=='hall'||p.type==='hall');
 const isWide=()=>window.matchMedia&&window.matchMedia('(min-width:820px)').matches&&document.body.classList.contains('wide');
 const hm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 const clearTb=t=>{t.st='free';t.items=[];t.notes='';t.res=null;t.since=''};
@@ -1279,13 +1279,19 @@ function saveEdit(){
   const p=ui.pos,o=orders.find(x=>x.no===p.edit);
   if(!o||o.del){ui.pos=POS0();render();return}
   const tot=posTot(p.items),items=p.items.map(i=>({n:i.n,q:i.q,p:i.p,nt:i.nt||''})),nm=(p.cn||'').trim(),ph=(p.cp||'').trim();
-  if(o.type==='pickup'||o.type==='delivery'){if(!nm){toast('Enter the customer name');return}if(!ph){toast('Enter the customer phone number');return}}
-  if(o.type==='delivery'&&!p.place){toast('Select a delivery place');return}
-  o.items=items;o.notes=p.notes||'';o.edited=true;o.editedAt=hm();o.amt=tot;
-  if(o.type==='pickup'){o.det=nm+' · '+ph;o.pickup={name:nm,phone:ph,time:(o.pickup&&o.pickup.time)||''}}
-  else if(o.type==='delivery'){o.amt=Math.round((tot+delFee(p))*100)/100;o.place=p.place;o.det=p.place+' · '+nm;o.cust={name:nm,phone:ph};const d=dord.find(x=>x.no===o.no);if(d){d.items=items;d.amt=tot;d.place=p.place;d.cn=nm;d.cp=ph}}
+  const nt=p.type,od=dord.find(x=>x.no===o.no);
+  if(nt==='pickup'||nt==='delivery'){if(!nm){toast('Enter the customer name');return}if(!ph){toast('Enter the customer phone number');return}}
+  if(nt==='delivery'&&!p.place){toast('Select a delivery place');return}
+  if(o.type==='delivery'&&nt!=='delivery'&&od&&od.st!=='pending'){toast('Only a waiting delivery order can change type');return}
+  o.items=items;o.notes=p.notes||'';o.edited=true;o.editedAt=hm();o.amt=tot;o.type=nt;
+  if(nt==='branch')o.det='Inside branch';
+  else if(nt==='outdoor')o.det='Outdoor hall';
+  else if(nt==='pickup'){o.det=nm+' · '+ph;o.pickup={name:nm,phone:ph,time:(o.pickup&&o.pickup.time)||''}}
+  else{o.amt=Math.round((tot+delFee(p))*100)/100;o.place=p.place;o.det=p.place+' · '+nm;o.cust={name:nm,phone:ph};
+    if(od){od.items=items;od.amt=tot;od.place=p.place;od.cn=nm;od.cp=ph}else dord.unshift({no:o.no,place:p.place,date:o.date||today(),time:o.time,amt:tot,st:'pending',drv:'',cn:nm,cp:ph,items})}
+  if(nt!=='pickup')delete o.pickup;if(nt!=='delivery'){delete o.cust;delete o.place;if(od)dord.splice(dord.indexOf(od),1)}
   ui.pos=Object.assign(POS0(),{cat:p.cat,sub:p.sub});closeOverlay();render();toast('Order updated');
-  if(o.type==='branch')printTicket({no:o.no,typeLabel:'Inside branch',items,notes:o.notes,total:tot,edited:true});
+  if(nt==='branch')printTicket({no:o.no,typeLabel:'Inside branch',items,notes:o.notes,total:tot,edited:true});
 }
 function printTicket(o){
   try{
@@ -1928,7 +1934,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='pos-lnt'){cons
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='pl-q'){const v=t.value.trim().toLowerCase();let n=0;document.querySelectorAll('#plmenu .pl-opt').forEach(b=>{const ok=!v||b.dataset.v.toLowerCase().includes(v);b.hidden=!ok;if(ok)n++});const z=document.querySelector('#plmenu .pl-none');if(z)z.hidden=n>0}});
 Object.assign(AR,{'Search areas…':'ابحث عن منطقة','No matches':'لا توجد نتائج','Search areas':'ابحث عن منطقة'});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='hs-q'){ui.histQ=t.value;histApply()}});
-Object.assign(AR,{'Order history':'سجل الطلبات','Search by order number':'ابحث برقم الطلب','Open cash drawer':'فتح درج الكاش','Cash drawer opened':'تم فتح درج الكاش','Could not open the cash drawer':'تعذر فتح درج الكاش','The cash drawer opens from the Windows app':'درج الكاش يعمل من نسخة ويندوز','Close':'إغلاق','Orders log':'السجل','Careful: you are in edit mode':'انتبه: أنت في وضع التعديل','Exit edit':'خروج من التعديل','Delete order':'حذف الطلب','You are about to delete order':'أنت على وشك حذف الطلب','This cannot be undone.':'لا يمكن التراجع عن هذا.','Order deleted':'تم حذف الطلب','Order updated':'تم تحديث الطلب','Save changes':'حفظ التعديلات','Edited':'معدّلة','Deleted':'محذوفة','Editing order':'تعديل الطلب','This order cannot be edited':'لا يمكن تعديل هذا الطلب','This order was deleted':'هذا الطلب محذوف','Cash drawer':'الدرج'});
+Object.assign(AR,{'Order history':'سجل الطلبات','Search by order number':'ابحث برقم الطلب','Open cash drawer':'فتح درج الكاش','Cash drawer opened':'تم فتح درج الكاش','Could not open the cash drawer':'تعذر فتح درج الكاش','The cash drawer opens from the Windows app':'درج الكاش يعمل من نسخة ويندوز','Close':'إغلاق','Orders log':'السجل','Only a waiting delivery order can change type':'يمكن تغيير نوع طلب التوصيل فقط وهو بانتظار السائق','Careful: you are in edit mode':'انتبه: أنت في وضع التعديل','Exit edit':'خروج من التعديل','Delete order':'حذف الطلب','You are about to delete order':'أنت على وشك حذف الطلب','This cannot be undone.':'لا يمكن التراجع عن هذا.','Order deleted':'تم حذف الطلب','Order updated':'تم تحديث الطلب','Save changes':'حفظ التعديلات','Edited':'معدّلة','Deleted':'محذوفة','Editing order':'تعديل الطلب','This order cannot be edited':'لا يمكن تعديل هذا الطلب','This order was deleted':'هذا الطلب محذوف','Cash drawer':'الدرج'});
 /* ---- on-screen keyboard (tablet / PC only) ---- */
 (function(){
  const AR=['ضصثقفغعهخحجد','شسيبلاتنمكطذ','ئءؤرىةوزظ'],EN=['qwertyuiop','asdfghjkl','zxcvbnm'];

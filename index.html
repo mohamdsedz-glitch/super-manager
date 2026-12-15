@@ -1485,10 +1485,10 @@ function histApply(){
 function editDiff(oldI,newI){
   const key=i=>i.id!=null?'i'+i.id:'n'+i.n,om=new Map(oldI.map(i=>[key(i),i])),out=[];
   newI.forEach(i=>{const w=om.get(key(i));om.delete(key(i));
-    if(!w)out.push(Object.assign({},i,{n:T('Item added')+' ** '+i.n}));
-    else if(Number(w.q)!==Number(i.q))out.push(Object.assign({},i,{n:i.n+' ('+T('Item modified')+' **)'}));
+    if(!w)out.push(Object.assign({},i,{ch:1,n:T('Item added')+' ** '+i.n}));
+    else if(Number(w.q)!==Number(i.q))out.push(Object.assign({},i,{ch:1,n:i.n+' ('+T('Item modified')+' **)'}));
     else out.push(i)});
-  om.forEach(w=>out.push(Object.assign({},w,{n:w.n+' ('+T('Item removed')+' **)',p:0})));
+  om.forEach(w=>out.push(Object.assign({},w,{ch:1,n:w.n+' ('+T('Item removed')+' **)',p:0})));
   return out}
 function saveEdit(){
   const p=ui.pos,o=orders.find(x=>x.no===p.edit);
@@ -1507,7 +1507,8 @@ function saveEdit(){
     if(od){od.items=items;od.amt=tot;od.place=p.place;od.cn=nm;od.cp=ph}else dord.unshift({no:o.no,place:p.place,date:o.date||today(),time:o.time,amt:tot,st:'pending',drv:'',cn:nm,cp:ph,items})}
   if(nt!=='pickup')delete o.pickup;if(nt!=='delivery'){delete o.cust;delete o.place;if(od)dord.splice(dord.indexOf(od),1)}
   ui.pos=Object.assign(POS0(),{cat:p.cat,sub:p.sub});closeOverlay();render();toast('Order updated');
-  printOrder({no:o.no,type:nt,typeLabel:TYPES.find(x=>x[0]===nt)[1],items:editDiff(oldIt,items),notes:o.notes,total:o.amt,fee:nt==='delivery'?delFee(p):0,cn:nm,cp:ph,place:p.place,edited:true});
+  const dif=editDiff(oldIt,items);
+  printOrder({no:o.no,type:nt,typeLabel:TYPES.find(x=>x[0]===nt)[1],items:dif,kitems:dif.filter(i=>i.ch),notes:o.notes,total:o.amt,fee:nt==='delivery'?delFee(p):0,cn:nm,cp:ph,place:p.place,edited:true});
 }
 function printTicket(o){
   try{
@@ -1597,9 +1598,9 @@ function opsStart(){clearInterval(opsT);if(!LIVE||ROLE==='master'||ROLE==='drive
 function printJobs(o){
   const jobs=[],t=o.type;
   printers.forEach(p=>{if(p.kind==='kitchen'||p.kind==='hallcash')return;if(prTypesOf(p).includes(t))jobs.push({p,mode:'full',items:o.items})});
-  if(o.edited)return jobs;
+  if(o.edited&&!o.kitems)return jobs;
   const groups=new Map();let last=null,wait=[];
-  (o.items||[]).forEach(i=>{const r=itemRoute(i);if(r==='cash')return;
+  (o.kitems||o.items||[]).forEach(i=>{const r=itemRoute(i);if(r==='cash')return;
     if(r==='dep'){if(last!==null)groups.get(last).push(i);else wait.push(i);return}
     const p=printers.find(x=>x.id===r&&x.kind==='kitchen');if(!p)return;
     if(!groups.has(p.id))groups.set(p.id,[]);const g=groups.get(p.id);if(wait.length){g.push(...wait);wait=[]}g.push(i);last=p.id});
@@ -1733,7 +1734,7 @@ const chromeLocalPrint=()=>!window.smDesktop&&!isMobileDev()&&(ROLE==='cashier'|
 function browserPrint(o){
   try{
     const items=o.items||[],jobs=[{p:{kind:'cashier',name:''},mode:'full',items}];
-    if(!o.edited&&!o.noKitchen&&items.length)jobs.push({p:{kind:'kitchen',name:T('Kitchen')},mode:'kitchen',items});
+    {const ki=o.kitems||(o.edited?[]:items);if(!o.noKitchen&&ki.length)jobs.push({p:{kind:'kitchen',name:T('Kitchen')},mode:'kitchen',items:ki})}
     const imgs=jobs.map(j=>{const d=ticketDraw(j,o),c2=document.createElement('canvas');c2.width=d.W;c2.height=d.H;c2.getContext('2d').drawImage(d.c,0,0);return c2.toDataURL('image/png')});
     const html='<!doctype html><html><head><meta charset="utf-8"><style>@page{size:80mm auto;margin:0}html,body{margin:0;background:#fff}img{display:block;width:72mm;margin:0 auto;page-break-after:always;image-rendering:crisp-edges}img:last-child{page-break-after:auto}</style></head><body>'+imgs.map(s=>'<img src="'+s+'">').join('')+'</body></html>';
     const fr=document.createElement('iframe');fr.setAttribute('aria-hidden','true');fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';document.body.appendChild(fr);

@@ -183,6 +183,18 @@ svg.ic{display:block;flex:none}
 .ddmenu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(10,30,28,.16);padding:6px;display:flex;flex-direction:column;gap:2px}
 .ddopt{min-height:46px;border:0;background:transparent;border-radius:12px;font:inherit;font-weight:500;color:inherit;text-align:left;padding:0 14px;cursor:pointer}
 .ddopt.sel{background:#e3f1ee;color:var(--teal);font-weight:600}
+.pf-kx{flex:1.1 1 0;min-height:44px;display:flex;direction:rtl;gap:6px}
+.pf-keys .pf-kx .pf-key{flex:1 1 0;min-width:0;min-height:0;padding:0}
+.hscrim{z-index:44}
+.hist{position:fixed;left:0;top:0;bottom:0;z-index:45;width:clamp(340px,30vw,440px);background:var(--bg);box-shadow:8px 0 30px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:10px;padding:14px;animation:slidel .2s ease-out}
+.hist-h{display:flex;align-items:center;justify-content:space-between;font-size:18px}
+.hist-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.hist-tabs button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 12px;font-weight:700;font-size:13px}
+.hist-tabs button[aria-pressed="true"]{background:var(--teal);color:var(--on-teal);border-color:var(--teal)}
+.hist-list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:0}
+body.vk .hist{bottom:var(--kbh,0px)}
+.hrow[hidden],.hist-none[hidden]{display:none!important}
+@keyframes slidel{from{transform:translateX(-100%)}}
 .pl-list{display:flex;flex-direction:column;gap:2px;overflow:auto;max-height:clamp(110px,calc(100dvh - var(--kbh,0px) - 400px),280px)}
 .pl-opt{display:flex!important;align-items:center;justify-content:space-between;gap:12px;direction:rtl;text-align:right}
 .pl-opt[hidden],.pl-none[hidden]{display:none!important}
@@ -1223,7 +1235,7 @@ function wideCashier(){
   return '<div class="pf"><section class="pf-main"><div class="pf-body">'+
    '<div class="pf-tiles">'+tiles+'</div></div>'+
    '<div class="pf-secs">'+sec+'</div></section>'+
-   '<div class="pf-keys">'+keys+'<button class="pf-key ok" data-act="pos-key" data-v="ok">Done</button></div>'+
+   '<div class="pf-keys">'+keys+'<button class="pf-key ok" data-act="pos-key" data-v="ok">Done</button><div class="pf-kx"><button class="pf-key" data-act="hist-open" aria-label="Order history"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></button><button class="pf-key" data-act="pos-drawer" aria-label="Open cash drawer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18l-1.5 9h-15z"/><path d="M5 10l1.5-5h11L19 10"/><path d="M9 14.5h6"/></svg></button></div></div>'+
    '<aside class="pf-order"><div class="pf-head"><span id="pf-clock" dir="ltr">'+today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+'</span><span>'+T('Business day')+' · '+fmtDate(bizDay())+'</span></div>'+
    '<div class="seg" role="group" aria-label="Order type">'+segTypes(p).map(([v,l])=>'<button data-act="pos-type" data-v="'+v+'" aria-pressed="'+(p.type===v)+'">'+l+'</button>').join('')+'</div>'+
    '<div class="pf-extra">'+posExtra(p)+'</div>'+
@@ -1231,7 +1243,25 @@ function wideCashier(){
    (p.notes?'<div class="pf-note" dir="auto"><b>'+T('Notes')+':</b> '+esc(p.notes)+'</div>':'')+
    '<div class="pf-tots">'+(fee?'<div><span>Subtotal</span><b>'+money(tot)+'</b></div><div><span>Delivery fee</span><b>'+money(fee)+'</b></div>':'')+'<div class="big"><span>Total</span><b>'+money(tot+fee)+'</b></div></div>'+
    '<div class="pf-acts"><button class="pf-ib del" data-act="pos-clear" aria-label="Clear">'+ic('trash',22)+'</button><button class="pf-ib'+(p.notes?' on':'')+'" data-act="pos-note" aria-label="Add order notes"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="btn dark pf-send" data-act="pos-send"'+(p.items.length?'':' disabled')+'>Send order</button></div></aside>'+
-   '<div class="pf-bar"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',24)+'</button><b>'+esc(BRANCHES[0]===undefined?'':(ui.fb==='All'?BRANCHES[0]:ui.fb))+'</b><span class="grow"></span></div></div>';
+   '<div class="pf-bar"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',24)+'</button><b>'+esc(BRANCHES[0]===undefined?'':(ui.fb==='All'?BRANCHES[0]:ui.fb))+'</b><span class="grow"></span></div>'+histPanel()+'</div>';
+}
+function histPanel(){
+  if(!ui.histOpen)return '';
+  const t=ui.histT||'all',q=(ui.histQ||'').trim(),all=ordersInRange(bizDay(),bizDay());
+  const lab={delivery:'Delivery',hall:'Hall',takeaway:'Takeaway',pickup:'Pickup',outdoor:'Outdoor hall',branch:'Inside branch'};
+  const tabs=[['all','All'],['branch','Inside branch'],['outdoor','Outdoor hall'],['pickup','Pickup'],['delivery','Delivery'],['hall','Hall']];
+  const cnt=k=>k==='all'?all.length:all.filter(x=>x.type===k).length;
+  const rows=all.map(x=>'<div class="li hrow" data-no="'+x.no+'" data-t="'+x.type+'"'+((t!=='all'&&x.type!==t)||(q&&String(x.no).indexOf(q)<0)?' hidden':'')+'><span class="otype '+x.type+'">'+T(lab[x.type]||x.type)+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+x.no+'</div><div class="sb">'+x.time+' · '+esc(T(x.det))+'</div></div><div style="text-align:end"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.ok?'':'<div class="cancelled">'+T('Cancelled')+'</div>')+'</div></div>').join('');
+  return '<div class="scrim hscrim" data-act="hist-close"></div><aside class="hist" role="dialog" aria-label="Order history"><div class="hist-h"><b>'+T('Order history')+'</b><button class="pf-ico" data-act="hist-close" aria-label="Close">'+ic('x',20)+'</button></div>'+
+   '<input class="field" id="hs-q" type="text" inputmode="numeric" autocomplete="off" placeholder="'+T('Search by order number')+'" value="'+esc(ui.histQ||'')+'" aria-label="Search by order number">'+
+   '<div class="hist-tabs">'+tabs.map(([k,l])=>'<button data-act="hist-tab" data-v="'+k+'" aria-pressed="'+(t===k)+'">'+T(l)+' · '+cnt(k)+'</button>').join('')+'</div>'+
+   '<div class="hist-list">'+rows+'<div class="empty hist-none" hidden>'+T('No orders in this period.')+'</div></div></aside>';
+}
+function histApply(){
+  const q=(ui.histQ||'').trim(),t=ui.histT||'all';let n=0;
+  document.querySelectorAll('.hrow').forEach(r=>{const ok=(t==='all'||r.dataset.t===t)&&(!q||r.dataset.no.indexOf(q)>=0);r.hidden=!ok;if(ok)n++});
+  const z=document.querySelector('.hist-none');if(z)z.hidden=n>0;
+  document.querySelectorAll('.hist-tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===t)));
 }
 function printTicket(o){
   try{
@@ -1594,6 +1624,10 @@ function act(a,d,el){
   case 'nav':root(d.to);break;
   case 'fb-toggle':{const m=$('#fbmenu');m.hidden=!m.hidden;$('#fb').setAttribute('aria-expanded',String(!m.hidden));break}
   case 'fb-pick':ui.fb=d.v;$('#fb').textContent='Branch: '+ui.fb;$('#fbmenu').hidden=true;$('#fb').setAttribute('aria-expanded','false');$('#fbmenu').querySelectorAll('.ddopt').forEach(b=>b.classList.toggle('sel',b.dataset.v===ui.fb));drawEmpList();break;
+  case 'pos-drawer':{const b=window.smDesktop;if(b&&b.openDrawer){b.openDrawer().then(r=>toast(r&&r.ok?'Cash drawer opened':'Could not open the cash drawer')).catch(()=>toast('Could not open the cash drawer'))}else toast('The cash drawer opens from the Windows app');break}
+  case 'hist-open':ui.histOpen=true;ui.histT='all';ui.histQ='';render();break;
+  case 'hist-close':ui.histOpen=false;if(document.activeElement)document.activeElement.blur();render();break;
+  case 'hist-tab':ui.histT=d.v;histApply();break;
   case 'pl-toggle':{const m=$('#plmenu');m.hidden=!m.hidden;$('#plbtn').setAttribute('aria-expanded',String(!m.hidden));if(!m.hidden){const q=$('#pl-q');if(q){q.value='';m.querySelectorAll('.pl-opt').forEach(b=>b.hidden=false);if(document.activeElement)document.activeElement.blur()}}break}
   case 'pl-pick':ui.pos.place=d.v;if(document.activeElement)document.activeElement.blur();render();break;
   case 'dfb-toggle':{const m=$('#dfbmenu');m.hidden=!m.hidden;$('#dfb').setAttribute('aria-expanded',String(!m.hidden));break}
@@ -1858,6 +1892,8 @@ Object.assign(AR,{'Delivery manager':'مدير التوصيل','Call center':'ك
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pos-lnt'){const l=ui.pos&&ui.pos.items.find(x=>x.id===Number(t.dataset.id));if(l)l.nt=t.value}});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='pl-q'){const v=t.value.trim().toLowerCase();let n=0;document.querySelectorAll('#plmenu .pl-opt').forEach(b=>{const ok=!v||b.dataset.v.toLowerCase().includes(v);b.hidden=!ok;if(ok)n++});const z=document.querySelector('#plmenu .pl-none');if(z)z.hidden=n>0}});
 Object.assign(AR,{'Search areas…':'ابحث عن منطقة','No matches':'لا توجد نتائج','Search areas':'ابحث عن منطقة'});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='hs-q'){ui.histQ=t.value;histApply()}});
+Object.assign(AR,{'Order history':'سجل الطلبات','Search by order number':'ابحث برقم الطلب','Open cash drawer':'فتح درج الكاش','Cash drawer opened':'تم فتح درج الكاش','Could not open the cash drawer':'تعذر فتح درج الكاش','The cash drawer opens from the Windows app':'درج الكاش يعمل من نسخة ويندوز','Close':'إغلاق'});
 /* ---- on-screen keyboard (tablet / PC only) ---- */
 (function(){
  const AR=['ضصثقفغعهخحجد','شسيبلاتنمكطذ','ئءؤرىةوزظ'],EN=['qwertyuiop','asdfghjkl','zxcvbnm'];

@@ -236,6 +236,7 @@ html[dir="rtl"] .hist-d button svg{transform:scaleX(-1)}
  .tf .pf-bar>b{font-size:16px}
 }
 .emp-row.ot{align-items:center}.otover{flex:none;background:#fde8e6;color:#b3261e;font-weight:800;font-size:14px;padding:6px 10px;border-radius:999px}.otbadge{display:inline-block;min-width:22px;padding:1px 7px;margin-inline-start:8px;border-radius:999px;background:#b3261e;color:#fff;font-size:13px;font-weight:800}
+.etm{flex:none;font-variant-numeric:tabular-nums;font-weight:800;font-size:16px;letter-spacing:.5px;padding:5px 10px;border-radius:10px;background:var(--chip);color:var(--ink2);direction:ltr}.etm.run{background:#e3f5ea;color:#17803f}.etm.over{background:#fde8e6;color:#b3261e}
 .tb-fixed{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:0 16px;border:1px solid var(--teal);background:var(--teal-soft);border-radius:14px;font-size:17px}.tb-fixed span{font-size:13px;color:var(--teal-ink);font-weight:700}
 .tcard.tfree{background:var(--teal-soft);border:1px solid var(--teal)}
 .tcard.tbusy{background:#fbe3e1;border:1px solid #e08a84}
@@ -924,12 +925,16 @@ SCR.employees=()=>topbar()+'<main class="content"><h1 class="big">Employees</h1>
  '<div class="grid2"><div class="selw"><select id="fs" aria-label="Status">'+['Active','Inactive','All'].map(v=>'<option value="'+v+'" '+(ui.fs===v?'selected':'')+'>Status: '+v+'</option>').join('')+'</select></div>'+
  '<div class="selw ddw"><button type="button" class="ddbtn" id="fb" data-act="fb-toggle" aria-haspopup="listbox" aria-expanded="false">Branch: '+esc(ui.fb)+'</button><div class="ddmenu" id="fbmenu" role="listbox" hidden>'+['All'].concat(BRANCHES).map(v=>'<button type="button" role="option" class="ddopt'+(ui.fb===v?' sel':'')+'" data-act="fb-pick" data-v="'+v+'">'+esc(v)+'</button>').join('')+'</div></div></div>'+
  '<div id="emplist"></div></main>';
+
+const etmFmt=ms=>{const s=Math.max(0,Math.floor(ms/1000));return pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60)};
+const etmSpan=e=>{const o=e.active?openRec(e.id):null;if(!o||!o.inD)return '<span class="etm" dir="ltr">00:00:00</span>';const t0=new Date(o.inD+'T'+(o.inT||'00:00:00')).getTime(),lim=(e.dh!=null&&e.dh!==''?Number(e.dh):8)*36e5;return '<span class="etm run" dir="ltr" data-t0="'+t0+'" data-lim="'+lim+'">'+etmFmt(Date.now()-t0)+'</span>'};
+setInterval(()=>{document.querySelectorAll('.etm[data-t0]').forEach(x=>{const d=Date.now()-Number(x.dataset.t0);x.textContent=etmFmt(d);x.classList.toggle('over',d>Number(x.dataset.lim))})},1000);
 function drawEmpList(){
   const q=ui.q.trim().toLowerCase();
   const list=emps.filter(e=>(ui.fs==='All'||(ui.fs==='Active')===e.active)&&(ui.fb==='All'||e.branch===ui.fb)&&(!q||e.name.toLowerCase().includes(q)||String(e.id).includes(q)));
   const wk=e=>e.active&&openRec(e.id)?0:e.active?1:2;
   list.sort((a,b)=>wk(a)-wk(b)||a.id-b.id);
-  $('#emplist').innerHTML=list.length?list.map(e=>'<button class="emp-row" data-act="emp-open" data-id="'+e.id+'"><div class="av sm">'+esc(ini(e.name))+'</div><div class="grow"><div class="nm">'+esc(e.name)+'</div><div class="sb">Employee #'+e.id+' · '+esc(e.branch)+'</div></div><span class="dot '+['in','out','off'][wk(e)]+'" role="img" aria-label="'+['Checked in','Checked out','Inactive'][wk(e)]+'"></span></button>').join(''):'<div class="empty">No employees match this filter.</div>';
+  $('#emplist').innerHTML=list.length?list.map(e=>'<button class="emp-row" data-act="emp-open" data-id="'+e.id+'"><div class="av sm">'+esc(ini(e.name))+'</div><div class="grow"><div class="nm">'+esc(e.name)+'</div><div class="sb">Employee #'+e.id+' · '+esc(e.branch)+'</div></div>'+etmSpan(e)+'<span class="dot '+['in','out','off'][wk(e)]+'" role="img" aria-label="'+['Checked in','Checked out','Inactive'][wk(e)]+'"></span></button>').join(''):'<div class="empty">No employees match this filter.</div>';
 }
 AFTER.employees=()=>{
   drawEmpList();

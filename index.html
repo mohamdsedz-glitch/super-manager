@@ -590,6 +590,7 @@ trend:'<path d="M3 17l6-6 4 4 8-9"/>',
 bars:'<path d="M6 20V10M12 20V4M18 20v-7"/>',
 id:'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.6 1.7-2.2 3-2.2s2.4.6 3 2.2M14.5 10H18M14.5 13H18"/>',
 pencil:'<path d="M4 20l1-4L16 5l3 3L8 19l-4 1zM14 7l3 3"/>',
+printer:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>',
 swap:'<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
 trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
 cal:'<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>',
@@ -792,7 +793,7 @@ const subhead=(t,r='')=>'<header class="top sub"><div class="in"><button class="
 const empCard=(e,sub,extra='')=>'<div class="card emp-card"><div class="av">'+esc(ini(e.name))+'</div><div class="grow"><div class="nm">'+esc(e.name)+'</div><div class="sb">'+(sub==null?'Employee #'+e.id:sub)+'</div></div>'+extra+'</div>';
 
 /* drawer */
-const NAV=[['pending','Driver orders','truck'],['orders','Orders','orders'],['calls','Call log','phone'],['employees','Employees','users'],['delivery','Delivery places','pin'],['sales','Sales calculator','calc'],['cashier','Cashier','calc'],['tables','Tables','table'],['menu','Menu','orders']];
+const NAV=[['pending','Driver orders','truck'],['orders','Orders','orders'],['calls','Call log','phone'],['employees','Employees','users'],['delivery','Delivery places','pin'],['sales','Sales calculator','calc'],['cashier','Cashier','calc'],['tables','Tables','table'],['menu','Menu','orders'],['printers','Printers','printer']];
 function openDrawer(){
   const cur0=['pending','way','done','tbl'].includes(stack[0].id)?'pending':stack[0].id;
   $('#overlay').innerHTML='<div class="scrim" data-act="close"></div><aside class="drawer" aria-label="Menu"><div class="brand"><div class="brand-mark" role="img" aria-label="Super Manager logo"></div><div class="grow" style="min-width:0"><div class="nm">'+({super:'Manager',delivery:'Delivery manager',driver:'Driver',employee:'Employee',cashier:'Cashier',callcenter:'Call center',captain:'Hall captain'}[ROLE]||'Manager')+'</div><div class="ddw selw" style="margin-top:6px"><button type="button" class="ddbtn" id="dfb" data-act="dfb-toggle" aria-haspopup="listbox" aria-expanded="false" style="min-height:40px;text-align:left;font-size:14px;padding:0 30px 0 12px;border-radius:12px">Branch: '+esc(ui.fb)+'</button><div class="ddmenu" id="dfbmenu" role="listbox" hidden>'+['All'].concat(BRANCHES).map(v=>'<button type="button" role="option" class="ddopt'+(ui.fb===v?' sel':'')+'" data-act="dfb-pick" data-v="'+v+'">'+esc(v)+'</button>').join('')+'</div></div></div></div>'+
@@ -1183,10 +1184,11 @@ SCR.menu=()=>{
    '<div class="fl">Sections</div><div class="mchips">'+chip(0,T('All'),mitems.length,false)+topCats().map(c=>chip(c.id,c.name,itemsIn(c.id).length,true)).join('')+'</div>'+
    (subs.length?'<div class="fl">Sub-sections</div><div class="mchips sm"><span class="mchip'+(!m.sub?' on':'')+'"><button class="mc-b" data-act="menu-sub" data-id="0">'+T('All')+'</button></span>'+subs.map(c=>'<span class="mchip'+(m.sub===c.id?' on':'')+'"><button class="mc-b" data-act="menu-sub" data-id="'+c.id+'" dir="auto">'+esc(c.name)+' ('+mitems.filter(i=>i.sub===c.id).length+')</button><button class="mc-i" data-act="cat-edit" data-id="'+c.id+'" aria-label="Edit '+esc(c.name)+'">'+ic('pencil',17)+'</button><button class="mc-i red" data-act="cat-del" data-id="'+c.id+'" aria-label="Delete '+esc(c.name)+'">'+ic('trash',17)+'</button></span>').join('')+'</div>':'')+
    '</div><div class="menu-main"><input class="field" id="mq" type="search" placeholder="Search items…" value="'+esc(m.q||'')+'" data-bind="menu.q" aria-label="Search items" style="margin:12px 0">'+
-   '<div id="mlist">'+(list.length?list.map(i=>'<div class="li"><div class="grow" style="min-width:0"><div class="nm" dir="auto" style="font-size:17px;overflow-wrap:anywhere">'+esc(i.name)+'</div><div class="sb" dir="auto">'+esc(catName(i.cat)||'—')+(i.sub?' · '+esc(catName(i.sub)):'')+'</div></div><span class="price">JD'+Number(i.price).toFixed(2)+'</span><button class="sq-btn" data-act="item-edit" data-id="'+i.id+'" aria-label="Edit '+esc(i.name)+'">'+ic('pencil',19)+'</button><button class="sq-btn red" data-act="item-del" data-id="'+i.id+'" aria-label="Delete '+esc(i.name)+'">'+ic('trash',19)+'</button></div>').join(''):'<div class="empty">'+(mitems.length?'No items match.':'No menu items yet. Add your first item.')+'</div>')+'</div></div></div></main>';
+   '<div id="mlist">'+(list.length?list.map(i=>'<div class="li"><div class="grow" style="min-width:0"><div class="nm" dir="auto" style="font-size:17px;overflow-wrap:anywhere">'+esc(i.name)+'</div><div class="sb" dir="auto">'+esc(catName(i.cat)||'—')+(i.sub?' · '+esc(catName(i.sub)):'')+(printers.length&&!i.route?' · <span style="color:#b3261e">'+T('Printer not set')+'</span>':'')+'</div></div><span class="price">JD'+Number(i.price).toFixed(2)+'</span><button class="sq-btn" data-act="item-edit" data-id="'+i.id+'" aria-label="Edit '+esc(i.name)+'">'+ic('pencil',19)+'</button><button class="sq-btn red" data-act="item-del" data-id="'+i.id+'" aria-label="Delete '+esc(i.name)+'">'+ic('trash',19)+'</button></div>').join(''):'<div class="empty">'+(mitems.length?'No items match.':'No menu items yet. Add your first item.')+'</div>')+'</div></div></div></main>';
 };
 const catOpts=(sel,withNone)=>(withNone?'<option value="0">—</option>':'')+topCats().map(c=>'<option value="'+c.id+'" '+(sel===c.id?'selected':'')+'>'+esc(c.name)+'</option>').join('');
 const subOpts=(cat,sel)=>'<option value="0">—</option>'+subsOf(cat).map(c=>'<option value="'+c.id+'" '+(sel===c.id?'selected':'')+'>'+esc(c.name)+'</option>').join('');
+const routeOpts=sel=>'<option value="cash"'+(!sel||sel==='cash'?' selected':'')+'>Cash invoice only (no kitchen copy)</option><option value="dep"'+(sel==='dep'?' selected':'')+'>Dependent (prints with another item)</option>'+printers.filter(p=>p.kind==='kitchen').map(p=>'<option value="'+p.id+'"'+(String(sel)===String(p.id)?' selected':'')+'>'+esc(p.name)+'</option>').join('');
 function itemSheet(id){
   if(!topCats().length){toast('Add a section first');return}
   const it=id?mitems.find(x=>x.id===id):null,cat=it?it.cat:(ui.menu&&ui.menu.cat)||topCats()[0].id;
@@ -1195,6 +1197,7 @@ function itemSheet(id){
    '<div class="fl" style="margin:0">Section</div><div class="selw"><select id="mi-c" aria-label="Section" style="text-align:left;text-align-last:left">'+catOpts(cat,false)+'</select></div>'+
    '<div class="fl" style="margin:0">Sub-section</div><div class="selw"><select id="mi-s" aria-label="Sub-section" style="text-align:left;text-align-last:left">'+subOpts(cat,it?it.sub:0)+'</select></div>'+
    '<div class="fl" style="margin:0">Price (JD)</div><input class="field" id="mi-p" type="number" min="0" step="0.05" inputmode="decimal" placeholder="0.00" value="'+(it?it.price:'')+'">'+
+   '<div class="fl" style="margin:0">Print routing</div><div class="selw"><select id="mi-r" aria-label="Print routing" style="text-align:left;text-align-last:left">'+routeOpts(it?it.route:ui.lastRoute)+'</select></div>'+(printers.some(p=>p.kind==='kitchen')?'':'<div class="small" style="margin:0">Add kitchen printers from the Printers page to send items to a kitchen.</div>')+
    '<div class="dlg-actions"><button class="btn ghost" data-act="close">Cancel</button><button class="btn dark" style="min-height:50px;font-size:16px" data-act="item-save" data-id="'+(it?it.id:0)+'">Save</button></div></div>');
 }
 function catSheet(id,sub){
@@ -1208,6 +1211,7 @@ function catSheet(id,sub){
 document.addEventListener('change',ev=>{const t=ev.target;if(t&&t.id==='mi-c'){const sel=document.getElementById('mi-s');if(sel)sel.innerHTML=subOpts(Number(t.value),0)}});
 
 /* ---------- cashier and tables ---------- */
+let printers=[];
 let tables=[1,2,3,4,5].map(i=>({id:i,name:'Table '+i,area:'in',st:'free',items:[],notes:'',res:null,since:''}));
 const areaOf=t=>t.area==='out'?'out':'in';
 const typeArea=ty=>ty==='outdoor'?'out':'in';
@@ -1305,7 +1309,7 @@ function histApply(){
 function saveEdit(){
   const p=ui.pos,o=orders.find(x=>x.no===p.edit);
   if(!o||o.del){ui.pos=POS0();render();return}
-  const tot=posTot(p.items),items=p.items.map(i=>({n:i.n,q:i.q,p:i.p,nt:i.nt||''})),nm=(p.cn||'').trim(),ph=(p.cp||'').trim();
+  const tot=posTot(p.items),items=p.items.map(i=>({id:i.id,n:i.n,q:i.q,p:i.p,nt:i.nt||''})),nm=(p.cn||'').trim(),ph=(p.cp||'').trim();
   const nt=p.type,od=dord.find(x=>x.no===o.no);
   if(nt==='pickup'||nt==='delivery'){if(!nm){toast('Enter the customer name');return}if(!ph){toast('Enter the customer phone number');return}}
   if(nt==='delivery'&&!p.place){toast('Select a delivery place');return}
@@ -1318,7 +1322,7 @@ function saveEdit(){
     if(od){od.items=items;od.amt=tot;od.place=p.place;od.cn=nm;od.cp=ph}else dord.unshift({no:o.no,place:p.place,date:o.date||today(),time:o.time,amt:tot,st:'pending',drv:'',cn:nm,cp:ph,items})}
   if(nt!=='pickup')delete o.pickup;if(nt!=='delivery'){delete o.cust;delete o.place;if(od)dord.splice(dord.indexOf(od),1)}
   ui.pos=Object.assign(POS0(),{cat:p.cat,sub:p.sub});closeOverlay();render();toast('Order updated');
-  if(nt==='branch')printTicket({no:o.no,typeLabel:'Inside branch',items,notes:o.notes,total:tot,edited:true});
+  printOrder({no:o.no,type:nt,typeLabel:TYPES.find(x=>x[0]===nt)[1],items,notes:o.notes,total:o.amt,fee:nt==='delivery'?delFee(p):0,cn:nm,cp:ph,place:p.place,edited:true});
 }
 function printTicket(o){
   try{
@@ -1329,6 +1333,62 @@ function printTicket(o){
     const d=f.contentWindow.document;d.open();d.write(html);d.close();
     setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),3000)},200);
   }catch(e){}
+}
+/* ---------- printing: routing, ticket image, sending ---------- */
+function itemRoute(i){const m=(i.id&&mitems.find(x=>x.id===i.id))||mitems.find(x=>x.name===i.n);return(m&&m.route)||'cash'}
+// Who prints what: full copies by order type, kitchen copies by item. A dependent item follows the last independent item added before it
+// (or the first independent item if none came before). Edited orders reprint only the full copies.
+function printJobs(o){
+  const jobs=[],t=o.type;
+  printers.forEach(p=>{if(p.kind==='kitchen'||p.kind==='hallcash')return;if(prTypesOf(p).includes(t))jobs.push({p,mode:'full',items:o.items})});
+  if(o.edited)return jobs;
+  const groups=new Map();let last=null,wait=[];
+  (o.items||[]).forEach(i=>{const r=itemRoute(i);if(r==='cash')return;
+    if(r==='dep'){if(last!==null)groups.get(last).push(i);else wait.push(i);return}
+    const p=printers.find(x=>x.id===r&&x.kind==='kitchen');if(!p)return;
+    if(!groups.has(p.id))groups.set(p.id,[]);const g=groups.get(p.id);if(wait.length){g.push(...wait);wait=[]}g.push(i);last=p.id});
+  groups.forEach((its,pid)=>{const p=printers.find(x=>x.id===pid);if(prTypesOf(p).includes(t))jobs.push({p,mode:'kitchen',items:its})});
+  return jobs;
+}
+function ticketRaster(job,o){
+  const W=576,pad=10,rtl=lang==='ar',L=x=>T(x),c=document.createElement('canvas');c.width=W;c.height=2600;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,2600);x.fillStyle='#000';x.direction=rtl?'rtl':'ltr';
+  const fnt=(sz,b)=>(b?'bold ':'')+sz+'px Tahoma,Arial,sans-serif',S=rtl?W-pad:pad,E=rtl?pad:W-pad;let y=8;
+  const put=(txt,sz,b,al)=>{x.font=fnt(sz,b);const mw=W-2*pad,ws=String(txt).split(' '),ls=[];let cur='';
+    ws.forEach(w=>{const tr=cur?cur+' '+w:w;if(x.measureText(tr).width>mw&&cur){ls.push(cur);cur=w}else cur=tr});if(cur)ls.push(cur);
+    ls.forEach(l=>{x.textAlign=al==='c'?'center':rtl?'right':'left';x.fillText(l,al==='c'?W/2:S,y+sz);y+=Math.round(sz*1.3)})};
+  const row=(a,b,sz,bold)=>{x.font=fnt(sz,bold);const bw=b?x.measureText(b).width+14:0,mw=W-2*pad-bw,ws=String(a).split(' '),ls=[];let cur='';
+    ws.forEach(w=>{const tr=cur?cur+' '+w:w;if(x.measureText(tr).width>mw&&cur){ls.push(cur);cur=w}else cur=tr});if(cur)ls.push(cur);
+    ls.forEach((l,i)=>{x.textAlign=rtl?'right':'left';x.fillText(l,S,y+sz);if(i===0&&b){x.textAlign=rtl?'left':'right';x.fillText(b,E,y+sz)}y+=Math.round(sz*1.3)})};
+  const dash=()=>{x.fillRect(pad,y+4,W-2*pad,2);y+=12};
+  const k=job.mode==='kitchen',inv=job.p.kind==='hallcash';
+  put(k?job.p.name:inv?L('Invoice'):'Super Manager',k?40:32,true,'c');
+  put((o.no?'#'+dn(o.no)+' · ':'')+L(o.typeLabel||'')+(o.edited?' · '+L('Edited'):''),k?34:28,true,'c');
+  put(today()+' '+hm(),22,false,'c');dash();
+  [o.table?L('Table')+': '+o.table:'',o.cn?L('Customer name')+': '+o.cn:'',o.cp?L('Phone')+': '+o.cp:'',o.place?L('Delivery place')+': '+o.place:''].filter(Boolean).forEach(l=>put(l,k?28:24,k,'s'));
+  if(o.table||o.cn||o.cp||o.place)dash();
+  (job.items||[]).forEach(i=>{
+    if(k){row(i.n,'× '+i.q,34,true)}
+    else row(i.n+(i.q!==1?'  × '+i.q:''),(i.p*i.q).toFixed(2),26,false);
+    if(i.nt)put(i.nt,22,false,'s')});
+  dash();
+  if(o.notes)put(L('Notes')+': '+o.notes,k?28:24,k,'s');
+  if(!k){if(o.fee)row(L('Delivery fee'),Number(o.fee).toFixed(2),24,false);row(L('Total'),(o.total!=null?o.total:posTot(job.items)).toFixed(2),32,true)}
+  y+=24;const H=Math.ceil(y/8)*8,id=x.getImageData(0,0,W,H).data,bw=W/8,out=new Uint8Array(bw*H);
+  for(let r=0;r<H;r++)for(let b=0;b<bw;b++){let v=0;for(let q=0;q<8;q++){const p=(r*W+b*8+q)*4;if((id[p]*299+id[p+1]*587+id[p+2]*114)/1000<150)v|=0x80>>q}out[r*bw+b]=v}
+  let bin='';for(let i=0;i<out.length;i+=8192)bin+=String.fromCharCode.apply(null,out.subarray(i,i+8192));
+  return{w:bw,h:H,data:btoa(bin)};
+}
+async function sendJobs(jobs,o){
+  for(const j of jobs){
+    try{const r=ticketRaster(j,o),p=j.p,res=await smDesktop.print({type:p.conn||'win',win:p.win||'',ip:p.ip||'',port:p.port||9100,w:r.w,h:r.h,data:r.data});
+      if(!res||!res.ok)toast(T('Printer error')+': '+p.name)}catch(e){toast(T('Printer error')+': '+j.p.name)}
+  }
+}
+function printOrder(o){
+  if(!printers.length){if(o.type==='branch')printTicket(o);return}
+  const jobs=printJobs(o);if(!jobs.length)return;
+  if(window.smDesktop&&smDesktop.print)sendJobs(jobs,o);
 }
 setInterval(()=>{const c=document.getElementById('pf-clock');if(c){const d=new Date();c.textContent=today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())}},1000);
 let _w=window.innerWidth>=820;window.addEventListener('resize',()=>{const n=window.innerWidth>=820;if(n!==_w){_w=n;if(cur().id==='cashier')render()}});
@@ -1370,7 +1430,7 @@ function tbDetails(id){
   openSheet('<div class="grab"></div><div class="fpad"><h2 dir="auto">'+esc(t.name)+'</h2><div class="pos-lines">'+t.items.map(i=>'<div class="pos-line"><div class="grow" style="min-width:0"><div class="nm" dir="auto" style="font-size:16px">'+esc(i.n)+'</div><div class="sb">'+i.q+' × JD '+Number(i.p).toFixed(2)+'</div></div><b>JD '+(i.p*i.q).toFixed(2)+'</b></div>').join('')+'</div>'+
    (t.notes?'<div class="small" style="margin:0" dir="auto">'+esc(t.notes)+'</div>':'')+
    '<div class="orow" style="border-top:1px solid var(--line);padding-top:12px"><span class="sb" style="font-size:17px">Total</span><span class="amt" style="font-size:28px">'+money(posTot(t.items))+'</span></div>'+
-   '<div class="dlg-actions"><button class="btn ghost" data-act="tb-print" data-id="'+id+'">Print order details</button><button class="btn dark" style="min-height:52px;font-size:16px" data-act="tb-pay" data-id="'+id+'">Close and pay</button></div></div>');
+   '<div class="dlg-actions"><button class="btn ghost" data-act="tb-print" data-id="'+id+'">Issue invoice</button><button class="btn dark" style="min-height:52px;font-size:16px" data-act="tb-pay" data-id="'+id+'">Close and pay</button></div></div>');
 }
 function tbForm(title,body,act,id){openSheet('<div class="grab"></div><div class="fpad"><h2>'+title+'</h2>'+body+'<div class="dlg-actions"><button class="btn ghost" data-act="close">Cancel</button><button class="btn dark" style="min-height:50px;font-size:16px" data-act="'+act+'" data-id="'+id+'">Save</button></div></div>')}
 
@@ -1380,6 +1440,32 @@ SCR.delivery=()=>{
    '<div class="card addbox"><div class="full"><label for="pn">Place name</label><input class="in" id="pn" placeholder="e.g. Downtown" value="'+esc(ed?ed.name:'')+'" dir="auto"></div><div><label for="pp">Delivery price</label><input class="in" id="pp" type="number" step="0.25" min="0" inputmode="decimal" placeholder="0.00" value="'+(ed?ed.price:'')+'"></div><button class="btn deep" style="min-height:52px;border-radius:14px;font-size:16px;padding:0 26px" data-act="pl-save">'+(ed?'Save':'+ Add')+'</button></div>'+
    '<div id="pl">'+places.map((p,i)=>'<div class="li"><div class="nm grow" dir="auto" style="font-size:16px">'+esc(p.name)+'</div><span class="price">JD'+Number(p.price).toFixed(2)+'</span><button class="sq-btn" data-act="pl-edit" data-i="'+i+'" aria-label="Edit '+esc(p.name)+'">'+ic('pencil',19)+'</button><button class="sq-btn red" data-act="pl-del" data-i="'+i+'" aria-label="Delete '+esc(p.name)+'">'+ic('trash',19)+'</button></div>').join('')+'</div></main>';
 };
+
+/* ---------- screens: printers ---------- */
+const PR_KINDS=[['cashier','Cashier printer'],['callcenter','Call-center printer'],['control','Control printer'],['hallcash','Hall cashier printer'],['kitchen','Kitchen printer']];
+const PR_TYPES=[['branch','Inside branch'],['outdoor','Outdoor hall'],['hall','Hall'],['pickup','Pickup'],['delivery','Delivery']];
+const prKind=k=>(PR_KINDS.find(x=>x[0]===k)||[k,k])[1];
+const prDef=k=>({cashier:['branch','outdoor'],callcenter:['pickup'],control:['delivery','hall'],hallcash:[],kitchen:['branch','outdoor','hall','pickup','delivery']})[k]||[];
+const prTypesOf=p=>Array.isArray(p.types)?p.types:prDef(p.kind);
+const prConn=p=>p.conn==='ip'?(p.ip||'?')+':'+(p.port||9100):(p.win||T('Default Windows printer'));
+SCR.printers=()=>topbar()+'<main class="content"><h1 class="big" style="font-size:28px">Printers</h1><p class="lead">Each printer prints the order types you choose. Printing works from the Windows app.</p>'+
+ '<button class="btn deep" style="min-height:52px;border-radius:14px;font-size:16px;margin-bottom:12px" data-act="pr-add">+ Add printer</button>'+
+ '<div id="prl">'+(printers.length?printers.map(p=>'<div class="li"><div class="grow" style="min-width:0"><div class="nm" dir="auto" style="font-size:17px">'+esc(p.name)+'</div><div class="sb" dir="auto">'+T(prKind(p.kind))+' · '+esc(prConn(p))+(p.kind==='hallcash'?' · '+T('On request'):(prTypesOf(p).length?' · '+prTypesOf(p).map(t=>T(PR_TYPES.find(x=>x[0]===t)[1])).join('، '):''))+'</div></div><button class="sq-btn" data-act="pr-test" data-id="'+p.id+'" aria-label="Test print">'+ic('printer',19)+'</button><button class="sq-btn" data-act="pr-edit" data-id="'+p.id+'" aria-label="Edit '+esc(p.name)+'">'+ic('pencil',19)+'</button><button class="sq-btn red" data-act="pr-del" data-id="'+p.id+'" aria-label="Delete '+esc(p.name)+'">'+ic('trash',19)+'</button></div>').join(''):'<div class="empty">No printers yet. Add your first printer.</div>')+'</div></main>';
+function prSheet(id){
+  const p=id?printers.find(x=>x.id===id):null,k=p?p.kind:'kitchen',ts=p?prTypesOf(p):prDef(k),cn=p?p.conn||'win':'win';
+  openSheet('<div class="grab"></div><div class="fpad"><h2>'+(p?'Edit printer':'Add printer')+'</h2>'+
+   '<div class="fl" style="margin:0">Printer name</div><input class="field" id="pr-n" dir="auto" placeholder="e.g. Grills kitchen" value="'+esc(p?p.name:'')+'">'+
+   '<div class="fl" style="margin:0">Role</div><div class="selw"><select id="pr-k" aria-label="Role" style="text-align:left;text-align-last:left">'+PR_KINDS.map(([v,l])=>'<option value="'+v+'"'+(k===v?' selected':'')+'>'+l+'</option>').join('')+'</select></div>'+
+   '<div class="fl" style="margin:0">Connection</div><div class="selw"><select id="pr-c" aria-label="Connection" style="text-align:left;text-align-last:left"><option value="win"'+(cn==='win'?' selected':'')+'>Windows printer (USB or Bluetooth)</option><option value="ip"'+(cn==='ip'?' selected':'')+'>Network (IP address)</option></select></div>'+
+   '<div id="pr-wbox"'+(cn==='win'?'':' hidden')+'><div class="fl" style="margin:0">Windows printer name</div><input class="field" id="pr-w" list="pr-wl" dir="ltr" placeholder="Leave empty for the default printer" value="'+esc(p&&p.win||'')+'"><datalist id="pr-wl"></datalist></div>'+
+   '<div id="pr-ibox"'+(cn==='ip'?'':' hidden')+'><div class="grid2"><div><div class="fl" style="margin:0">IP address</div><input class="field" id="pr-i" dir="ltr" inputmode="decimal" placeholder="192.168.1.50" value="'+esc(p&&p.ip||'')+'"></div><div><div class="fl" style="margin:0">Port</div><input class="field" id="pr-o" dir="ltr" inputmode="numeric" placeholder="9100" value="'+esc(p&&p.port||'')+'"></div></div></div>'+
+   '<div id="pr-tbox"'+(k==='hallcash'?' hidden':'')+'><div class="fl" style="margin:0">Prints these order types</div>'+PR_TYPES.map(([v,l])=>'<label style="display:flex;gap:10px;align-items:center;min-height:36px"><input type="checkbox" id="pr-t-'+v+'"'+(ts.includes(v)?' checked':'')+'><span>'+l+'</span></label>').join('')+'</div>'+
+   '<div class="dlg-actions"><button class="btn ghost" data-act="close">Cancel</button><button class="btn dark" style="min-height:50px;font-size:16px" data-act="pr-save" data-id="'+(p?p.id:0)+'">Save</button></div></div>');
+  if(window.smDesktop&&smDesktop.listPrinters)smDesktop.listPrinters().then(l=>{const dl=document.getElementById('pr-wl');if(dl)dl.innerHTML=l.map(n=>'<option value="'+esc(n)+'">').join('')}).catch(()=>{});
+}
+document.addEventListener('change',ev=>{const t=ev.target;if(!t)return;
+  if(t.id==='pr-c'){const w=document.getElementById('pr-wbox'),i=document.getElementById('pr-ibox');if(w&&i){w.hidden=t.value!=='win';i.hidden=t.value!=='ip'}}
+  if(t.id==='pr-k'){const b=document.getElementById('pr-tbox');if(b){b.hidden=t.value==='hallcash';PR_TYPES.forEach(([v])=>{const c=document.getElementById('pr-t-'+v);if(c)c.checked=prDef(t.value).includes(v)})}}});
 
 /* ---------- screens: call center ---------- */
 function callsOn(d){
@@ -1689,7 +1775,19 @@ function act(a,d,el){
   case 'nav':root(d.to);break;
   case 'fb-toggle':{const m=$('#fbmenu');m.hidden=!m.hidden;$('#fb').setAttribute('aria-expanded',String(!m.hidden));break}
   case 'fb-pick':ui.fb=d.v;$('#fb').textContent='Branch: '+ui.fb;$('#fbmenu').hidden=true;$('#fb').setAttribute('aria-expanded','false');$('#fbmenu').querySelectorAll('.ddopt').forEach(b=>b.classList.toggle('sel',b.dataset.v===ui.fb));drawEmpList();break;
-  case 'tb-print':{const t=tables.find(x=>x.id===Number(d.id));if(!t||!t.items.length)break;printTicket({no:0,typeLabel:'Hall',table:t.name,items:t.items,notes:t.notes,total:posTot(t.items)});break}
+  case 'tb-print':{const t=tables.find(x=>x.id===Number(d.id));if(!t||!t.items.length)break;const o={no:0,type:'hall',typeLabel:'Hall',table:t.name,items:t.items,notes:t.notes,total:posTot(t.items)},hc=printers.filter(x=>x.kind==='hallcash');
+    if(hc.length){if(window.smDesktop&&smDesktop.print)sendJobs(hc.map(p=>({p,mode:'full',items:o.items})),o);else toast('Printing works from the Windows app')}else printTicket(o);break}
+  case 'pr-add':prSheet(0);break;
+  case 'pr-edit':prSheet(Number(d.id));break;
+  case 'pr-save':{const n=$('#pr-n').value.trim();if(!n){toast('Enter the printer name');break}
+    const cn=$('#pr-c').value,ip=$('#pr-i').value.trim();if(cn==='ip'&&!/^[\d.]{7,15}$/.test(ip)){toast('Enter a valid IP address');break}
+    const k=$('#pr-k').value,o={name:n,kind:k,conn:cn,win:$('#pr-w').value.trim(),ip,port:parseInt($('#pr-o').value)||9100,types:k==='hallcash'?[]:PR_TYPES.map(x=>x[0]).filter(v=>$('#pr-t-'+v).checked)},id=Number(d.id);
+    if(id)Object.assign(printers.find(x=>x.id===id),o);else printers.push(Object.assign({id:Math.max(0,...printers.map(x=>x.id))+1},o));
+    closeOverlay();render();toast(id?'Printer updated':'Printer added');break}
+  case 'pr-del':{const p=printers.find(x=>x.id===Number(d.id));confirmDlg('Delete printer','You are about to delete <b dir="auto">'+esc(p.name)+'</b>. Items routed to it will no longer print in a kitchen.','pr-del-do','Delete','data-id="'+p.id+'"',true);break}
+  case 'pr-del-do':printers=printers.filter(x=>x.id!==Number(d.id));closeOverlay();render();toast('Printer deleted');break;
+  case 'pr-test':{const p=printers.find(x=>x.id===Number(d.id));if(!(window.smDesktop&&smDesktop.print)){toast('Printing works from the Windows app');break}
+    const o={no:0,type:'branch',typeLabel:'Test print',items:[{n:'Test item',q:1,p:1,nt:''},{n:'اختبار الطباعة',q:2,p:1.5,nt:''}],total:4};sendJobs([{p,mode:p.kind==='kitchen'?'kitchen':'full',items:o.items}],o);break}
   case 'pos-drawer':{const b=window.smDesktop;if(b&&b.openDrawer){b.openDrawer().then(r=>toast(r&&r.ok?'Cash drawer opened':'Could not open the cash drawer')).catch(()=>toast('Could not open the cash drawer'))}else toast('The cash drawer opens from the Windows app');break}
   case 'hist-edit':{const o=orders.find(x=>x.no===Number(d.no));if(!o)break;
     if(o.del){toast('This order was deleted');break}
@@ -1825,11 +1923,11 @@ function act(a,d,el){
   case 'pos-inc':case 'pos-dec':{const l=ui.pos.items.find(x=>x.id===Number(d.id));l.q+=a==='pos-inc'?1:-1;if(l.l0&&l.q<l.l0){l.q=l.l0;toast('Items already sent cannot be removed')}else if(l.q<1)ui.pos.items=ui.pos.items.filter(x=>x!==l);posSheet();render();break}
   case 'pos-clear':ui.pos.items=ui.pos.items.filter(x=>x.l0).map(x=>(x.q=x.l0,x));ui.pos.notes='';closeOverlay();render();break;
   case 'pos-send':{const p=ui.pos,tot=posTot(p.items);if(!p.items.length)break;if(p.edit){saveEdit();break}
-    const items=p.items.map(i=>({n:i.n,q:i.q,p:i.p,nt:i.nt||''})),tl=TYPES.find(x=>x[0]===p.type)[1];let pt=null;
-    if(p.type==='branch'){const no=nextNo();orders.unshift({no,type:'branch',date:today(),time:hm(),amt:tot,det:'Inside branch',ok:true,notes:p.notes||'',items});pt={no,typeLabel:tl,items,notes:p.notes,total:tot};toast('Order sent to the branch')}
+    const items=p.items.map(i=>({id:i.id,n:i.n,q:i.q,p:i.p,nt:i.nt||''})),tl=TYPES.find(x=>x[0]===p.type)[1];let hallAdd=null;
+    if(p.type==='branch'){const no=nextNo();orders.unshift({no,type:'branch',date:today(),time:hm(),amt:tot,det:'Inside branch',ok:true,notes:p.notes||'',items});toast('Order sent to the branch')}
     else if(p.type==='outdoor'){orders.unshift({no:nextNo(),type:'outdoor',date:today(),time:hm(),amt:tot,det:'Outdoor hall',ok:true,notes:p.notes||'',items});toast('Order sent to the outdoor hall')}
     else if(p.type==='hall'){if(!p.table){toast(tables.length?'Select a table':'Add a table first');break}
-      const t=tables.find(x=>x.id===p.table),add=p.items.map(i=>({id:i.id,n:i.n,p:i.p,q:i.q-(i.l0||0),nt:i.nt||''})).filter(i=>i.q>0);if(!add.length){toast('No new items to send');break}addLines(t.items,add);if(p.notes)t.notes=(t.notes?t.notes+' · ':'')+p.notes;if(!tbBusy(t))t.since=hm();t.st='busy';t.res=null;
+      const t=tables.find(x=>x.id===p.table),add=p.items.map(i=>({id:i.id,n:i.n,p:i.p,q:i.q-(i.l0||0),nt:i.nt||''})).filter(i=>i.q>0);if(!add.length){toast('No new items to send');break}hallAdd=add;addLines(t.items,add);if(p.notes)t.notes=(t.notes?t.notes+' · ':'')+p.notes;if(!tbBusy(t))t.since=hm();t.st='busy';t.res=null;
       toast('Order sent to '+t.name)}
     else if(p.type==='pickup'){const nm=(p.cn||'').trim(),ph=(p.cp||'').trim();if(!nm){toast('Enter the customer name');break}if(!ph){toast('Enter the customer phone number');break}
       orders.unshift({no:nextNo(),type:'pickup',date:today(),time:hm(),amt:tot,det:nm+' · '+ph,ok:true,notes:p.notes||'',pickup:{name:nm,phone:ph,time:''},items});toast('Pickup order saved')}
@@ -1837,7 +1935,9 @@ function act(a,d,el){
       const no=nextNo(),amt=Math.round((tot+delFee(p))*100)/100;
       dord.unshift({no,place:p.place,date:today(),time:hm(),amt:tot,st:'pending',drv:'',cn:nm,cp:ph,items});
       orders.unshift({no,type:'delivery',date:today(),time:hm(),amt,det:p.place+' · '+nm,ok:true,notes:p.notes||'',place:p.place,cust:{name:nm,phone:ph},items});toast('Delivery order sent to Pending')}
-    const wasHall=p.type==='hall';ui.pos=Object.assign(POS0(),{cat:p.cat,sub:p.sub});closeOverlay();if(wasHall&&stack.length>1)back();else render();if(pt)printTicket(pt);break}
+    const wasHall=p.type==='hall';ui.pos=Object.assign(POS0(),{cat:p.cat,sub:p.sub});closeOverlay();if(wasHall&&stack.length>1)back();else render();
+    {const hb=wasHall?tables.find(x=>x.id===p.table):null,od=wasHall?null:orders[0];printOrder({no:od?od.no:0,type:p.type,typeLabel:tl,items:wasHall?hallAdd.map(i=>({id:i.id,n:i.n,q:i.q,p:i.p,nt:i.nt})):items,notes:p.notes,total:wasHall?posTot(hallAdd):Math.round((tot+delFee(p))*100)/100,fee:wasHall?0:delFee(p),table:hb?hb.name:'',cn:p.cn,cp:p.cp,place:p.place})}
+    break}
   case 'tb-add':{const n=Math.max(0,...tables.map(t=>t.id))+1;tables.push({id:n,name:'Table '+n,st:'free',items:[],notes:'',res:null,since:''});render();toast('Table added');break}
   case 'tb-take':{const id=Number(d.id),tt=tables.find(x=>x.id===id),sent=(tt&&tbBusy(tt)?tt.items:[]).map(i=>({id:i.id,n:i.n,p:i.p,q:i.q,nt:i.nt||'',l0:i.q}));ui.pos=Object.assign(POS0(),{type:'hall',table:id,items:sent});closeOverlay();go('cashier');break}
   case 'tb-details':tbDetails(Number(d.id));break;
@@ -1858,7 +1958,7 @@ function act(a,d,el){
   case 'item-add':itemSheet(0);break;
   case 'item-edit':itemSheet(Number(d.id));break;
   case 'item-save':{const n=$('#mi-n').value.trim(),pr=parseFloat($('#mi-p').value);if(!n){toast('Enter the item name');break}if(!isFinite(pr)||pr<0){toast('Enter a valid price');break}
-    const o={name:n,cat:Number($('#mi-c').value),sub:Number($('#mi-s').value)||0,price:Math.round(pr*100)/100},id=Number(d.id);
+    const o={name:n,cat:Number($('#mi-c').value),sub:Number($('#mi-s').value)||0,price:Math.round(pr*100)/100,route:(rv=>rv==='cash'||rv==='dep'?rv:Number(rv))($('#mi-r').value)},id=Number(d.id);ui.lastRoute=o.route;
     if(id)Object.assign(mitems.find(x=>x.id===id),o);else mitems.push(Object.assign({id:mid++},o));
     closeOverlay();render();toast(id?'Item updated':'Item added');break}
   case 'item-del':{const i=mitems.find(x=>x.id===Number(d.id));confirmDlg('Delete menu item','You are about to delete <b dir="auto">'+esc(i.name)+'</b> from the menu.','item-del-do','Delete','data-id="'+i.id+'"',true);break}
@@ -1904,6 +2004,7 @@ const COLL=[
  {t:'menu_cats',items:()=>mcats.map(c=>({id:c.id,data:c})),load:rows=>{mcats=rows.map(r=>Object.assign({},r.data,{id:r.id}))}},
  {t:'menu_items',items:()=>mitems.map(i=>({id:i.id,data:i})),load:rows=>{mitems=rows.map(r=>Object.assign({},r.data,{id:r.id}));mid=Math.max(10,...mcats.map(c=>c.id+1),...mitems.map(i=>i.id+1))}},
  {t:'places',items:()=>places.map((p,i)=>({id:i+1,data:p})),load:rows=>{places=rows.sort((a,b)=>a.id-b.id).map(r=>r.data)}},
+ {t:'printers',items:()=>printers.map(p=>({id:p.id,data:p})),load:rows=>{printers=rows.sort((a,b)=>a.id-b.id).map(r=>Object.assign({},r.data,{id:r.id}))}},
  {t:'driver_orders',items:()=>dord.map(o=>({id:o.no,data:o})),load:rows=>{dord=rows.map(r=>Object.assign({},r.data,{no:r.id}))}},
  {t:'calls',items:()=>calls.map((c,i)=>({id:i+1,data:c})),load:rows=>{calls.splice(0,calls.length,...rows.sort((a,b)=>a.id-b.id).map(r=>r.data))}},
  {t:'orders',items:()=>orders.map(o=>({id:o.no,data:o})),load:rows=>{orders.splice(0,orders.length,...rows.sort((a,b)=>b.id-a.id).map(r=>Object.assign({},r.data,{no:r.id})))}}
@@ -1978,7 +2079,7 @@ if(LIVE){
 }else{applyLang();render()}
 if(LIVE)applyLang();
 
-Object.assign(AR,{'Delivery manager':'مدير التوصيل','Call center':'كول سنتر','Hall captain':'كابتن صالة','Control':'كنترول','Creating the login account…':'جارٍ إنشاء حساب الدخول…','Could not create the account. Check your internet and try again.':'تعذّر إنشاء الحساب. تحقق من الإنترنت وحاول مرة أخرى.','This phone number is already used':'رقم الهاتف مستخدم لحساب آخر','Enter a password (at least 6 characters)':'أدخل كلمة مرور (6 أحرف على الأقل)','Only the manager can add accounts':'المدير فقط يستطيع إضافة حسابات','Enter a valid phone number':'أدخل رقم هاتف صحيح','Item note':'ملاحظة على الصنف','Order sent to the outdoor hall':'تم إرسال الطلب إلى الصالة الخارجية'});
+Object.assign(AR,{'Delivery manager':'مدير التوصيل','Call center':'كول سنتر','Hall captain':'كابتن صالة','Control':'كنترول','Printers':'الطابعات','Printer':'طابعة','Add printer':'إضافة طابعة','+ Add printer':'+ إضافة طابعة','Edit printer':'تعديل الطابعة','Printer name':'اسم الطابعة','Role':'الدور','Connection':'الاتصال','Windows printer (USB or Bluetooth)':'طابعة ويندوز (USB أو بلوتوث)','Network (IP address)':'شبكة (عنوان IP)','Windows printer name':'اسم الطابعة في ويندوز','Leave empty for the default printer':'اتركه فارغاً لطابعة ويندوز الافتراضية','IP address':'عنوان IP','Port':'المنفذ','Prints these order types':'تطبع أنواع الطلبات التالية','Cashier printer':'طابعة الكاش','Call-center printer':'طابعة الكول سنتر','Control printer':'طابعة الكنترول','Hall cashier printer':'طابعة كاش الصالة','Kitchen printer':'طابعة مطبخ','On request':'عند الطلب','Default Windows printer':'طابعة ويندوز الافتراضية','Each printer prints the order types you choose. Printing works from the Windows app.':'كل طابعة تطبع أنواع الطلبات التي تختارها. الطباعة تعمل من تطبيق ويندوز.','No printers yet. Add your first printer.':'لا توجد طابعات بعد. أضف أول طابعة.','Enter the printer name':'أدخل اسم الطابعة','Enter a valid IP address':'أدخل عنوان IP صحيحاً','Printer updated':'تم تحديث الطابعة','Printer added':'تمت إضافة الطابعة','Delete printer':'حذف الطابعة','Printer deleted':'تم حذف الطابعة','Printer error':'خطأ في الطابعة','Printing works from the Windows app':'الطباعة تعمل من تطبيق ويندوز','Print routing':'توجيه الطباعة','Cash invoice only (no kitchen copy)':'فاتورة الكاش فقط (بدون نسخة مطبخ)','Dependent (prints with another item)':'تابع (يطبع مع صنف آخر في الطلب)','Printer not set':'الطابعة غير محددة','Add kitchen printers from the Printers page to send items to a kitchen.':'أضف طابعات المطبخ من صفحة الطابعات لتوجيه الأصناف إلى المطابخ.','Invoice':'فاتورة','Issue invoice':'إصدار فاتورة','Test print':'اختبار الطباعة','Test item':'صنف تجريبي','Creating the login account…':'جارٍ إنشاء حساب الدخول…','Could not create the account. Check your internet and try again.':'تعذّر إنشاء الحساب. تحقق من الإنترنت وحاول مرة أخرى.','This phone number is already used':'رقم الهاتف مستخدم لحساب آخر','Enter a password (at least 6 characters)':'أدخل كلمة مرور (6 أحرف على الأقل)','Only the manager can add accounts':'المدير فقط يستطيع إضافة حسابات','Enter a valid phone number':'أدخل رقم هاتف صحيح','Item note':'ملاحظة على الصنف','Order sent to the outdoor hall':'تم إرسال الطلب إلى الصالة الخارجية'});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pos-lnt'){const l=ui.pos&&ui.pos.items.find(x=>x.id===Number(t.dataset.id));if(l)l.nt=t.value}});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='pl-q'){const v=t.value.trim().toLowerCase();let n=0;document.querySelectorAll('#plmenu .pl-opt').forEach(b=>{const ok=!v||b.dataset.v.toLowerCase().includes(v);b.hidden=!ok;if(ok)n++});const z=document.querySelector('#plmenu .pl-none');if(z)z.hidden=n>0}});
 Object.assign(AR,{'Search areas…':'ابحث عن منطقة','No matches':'لا توجد نتائج','Search areas':'ابحث عن منطقة'});

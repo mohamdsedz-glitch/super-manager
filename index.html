@@ -218,6 +218,9 @@ html[dir="rtl"] .hist-d button svg{transform:scaleX(-1)}
  .tf .tbtn{min-height:50px;font-size:16px}
 }
 .tb-fixed{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:0 16px;border:1px solid var(--teal);background:var(--teal-soft);border-radius:14px;font-size:17px}.tb-fixed span{font-size:13px;color:var(--teal-ink);font-weight:700}
+.tcard.tfree{background:var(--teal-soft);border:1px solid var(--teal)}
+.tcard.tbusy{background:#fbe3e1;border:1px solid #e08a84}
+.tcard.tres{background:#fdf2cc;border:1px solid #e3be4a}
 .hrow{cursor:pointer}.hrow.dl{opacity:.6}
 .pf-bar.edit{background:#e04848}
 .pf-bar.edit .warn{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700}
@@ -1342,7 +1345,7 @@ function posSheet(){if(isWide()){render();return}openSheet('<div class="grab"></
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!ui.pos)return;if(t.id==='pos-tb')ui.pos.table=Number(t.value);else if(t.id==='pos-pl')ui.pos.place=t.value;else return;render()});
 document.addEventListener('input',ev=>{const t=ev.target;if(!t||!ui.pos)return;if(t.id==='pos-nt')ui.pos.notes=t.value;else if(t.id==='pos-cn')ui.pos.cn=t.value;else if(t.id==='pos-cp')ui.pos.cp=t.value;else if(t.id==='pos-pt')ui.pos.pt=t.value});
 const tcardHtml=t=>{const tot=posTot(t.items),b=tbBusy(t),r=t.st==='res';
-    return '<div class="card tcard"><div class="orow"><div class="nm" dir="auto" style="font-size:20px">'+esc(t.name)+'</div><span class="tg '+(b?'wait':r?'way':'ok')+'">'+(b?'Occupied':r?'Reserved':'Available')+'</span><button class="sq-btn" data-act="tb-edit" data-id="'+t.id+'" aria-label="Edit '+esc(t.name)+'">'+ic('pencil',19)+'</button></div>'+
+    return '<div class="card tcard '+(b?'tbusy':r?'tres':'tfree')+'"><div class="orow"><div class="nm" dir="auto" style="font-size:20px">'+esc(t.name)+'</div><span class="tg '+(b?'wait':r?'way':'ok')+'">'+(b?'Occupied':r?'Reserved':'Available')+'</span><button class="sq-btn" data-act="tb-edit" data-id="'+t.id+'" aria-label="Edit '+esc(t.name)+'">'+ic('pencil',19)+'</button></div>'+
      (b?'<div class="sb">'+posCnt(t.items)+(posCnt(t.items)===1?' item':' items')+' · '+money(tot)+(t.since?' · since '+t.since:'')+'</div>':r&&t.res?'<div class="sb" dir="auto">'+esc(t.res.name)+(t.res.time?' · '+esc(t.res.time):'')+(t.res.phone?' · '+esc(t.res.phone):'')+'</div>':'')+
      '<button class="btn deep wide tbtn" data-act="tb-take" data-id="'+t.id+'">'+ic('orders',20)+' '+(b?'Add to order':'Take order')+'</button>'+
      '<button class="btn ghost wide tbtn" data-act="tb-details" data-id="'+t.id+'"'+(b?'':' disabled')+'>Order details</button>'+

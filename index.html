@@ -183,8 +183,11 @@ svg.ic{display:block;flex:none}
 .ddmenu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(10,30,28,.16);padding:6px;display:flex;flex-direction:column;gap:2px}
 .ddopt{min-height:46px;border:0;background:transparent;border-radius:12px;font:inherit;font-weight:500;color:inherit;text-align:left;padding:0 14px;cursor:pointer}
 .ddopt.sel{background:#e3f1ee;color:var(--teal);font-weight:600}
-.pf-kx{flex:1.1 1 0;min-height:44px;display:flex;direction:rtl;gap:6px}
-.pf-keys .pf-kx .pf-key{flex:1 1 0;min-width:0;min-height:0;padding:0}
+.pf-bar{position:relative}
+.pf-bx{position:absolute;left:calc(470px - 214px);top:50%;transform:translateY(-50%);display:flex;direction:rtl;gap:10px}
+html[dir="ltr"] .pf-bx{left:auto;right:calc(470px - 214px)}
+.pf-bar .bx{display:flex;align-items:center;gap:8px;height:42px;width:102px;justify-content:center;border:0;border-radius:10px;background:rgba(255,255,255,.2);color:var(--on-teal);font-weight:700;font-size:15px;padding:0 8px;white-space:nowrap}
+.pf-bar .bx:active{background:rgba(255,255,255,.35)}
 .hscrim{z-index:44}
 .hist{position:fixed;left:0;top:0;bottom:0;z-index:45;width:clamp(340px,30vw,440px);background:var(--bg);box-shadow:8px 0 30px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:10px;padding:14px;animation:slidel .2s ease-out}
 .hist-h{display:flex;align-items:center;justify-content:space-between;font-size:18px}
@@ -1235,7 +1238,7 @@ function wideCashier(){
   return '<div class="pf"><section class="pf-main"><div class="pf-body">'+
    '<div class="pf-tiles">'+tiles+'</div></div>'+
    '<div class="pf-secs">'+sec+'</div></section>'+
-   '<div class="pf-keys">'+keys+'<button class="pf-key ok" data-act="pos-key" data-v="ok">Done</button><div class="pf-kx"><button class="pf-key" data-act="hist-open" aria-label="Order history"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></button><button class="pf-key" data-act="pos-drawer" aria-label="Open cash drawer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18l-1.5 9h-15z"/><path d="M5 10l1.5-5h11L19 10"/><path d="M9 14.5h6"/></svg></button></div></div>'+
+   '<div class="pf-keys">'+keys+'<button class="pf-key ok" data-act="pos-key" data-v="ok">Done</button></div>'+
    '<aside class="pf-order"><div class="pf-head"><span id="pf-clock" dir="ltr">'+today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+'</span><span>'+T('Business day')+' · '+fmtDate(bizDay())+'</span></div>'+
    '<div class="seg" role="group" aria-label="Order type">'+segTypes(p).map(([v,l])=>'<button data-act="pos-type" data-v="'+v+'" aria-pressed="'+(p.type===v)+'">'+l+'</button>').join('')+'</div>'+
    '<div class="pf-extra">'+posExtra(p)+'</div>'+
@@ -1243,7 +1246,7 @@ function wideCashier(){
    (p.notes?'<div class="pf-note" dir="auto"><b>'+T('Notes')+':</b> '+esc(p.notes)+'</div>':'')+
    '<div class="pf-tots">'+(fee?'<div><span>Subtotal</span><b>'+money(tot)+'</b></div><div><span>Delivery fee</span><b>'+money(fee)+'</b></div>':'')+'<div class="big"><span>Total</span><b>'+money(tot+fee)+'</b></div></div>'+
    '<div class="pf-acts"><button class="pf-ib del" data-act="pos-clear" aria-label="Clear">'+ic('trash',22)+'</button><button class="pf-ib'+(p.notes?' on':'')+'" data-act="pos-note" aria-label="Add order notes"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="btn dark pf-send" data-act="pos-send"'+(p.items.length?'':' disabled')+'>Send order</button></div></aside>'+
-   '<div class="pf-bar"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',24)+'</button><b>'+esc(BRANCHES[0]===undefined?'':(ui.fb==='All'?BRANCHES[0]:ui.fb))+'</b><span class="grow"></span></div>'+histPanel()+'</div>';
+   '<div class="pf-bar"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',24)+'</button><b>'+esc(BRANCHES[0]===undefined?'':(ui.fb==='All'?BRANCHES[0]:ui.fb))+'</b><span class="grow"></span><div class="pf-bx"><button class="bx" data-act="hist-open" aria-label="Order history"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Orders log</span></button><button class="bx" data-act="pos-drawer" aria-label="Open cash drawer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18l-1.5 9h-15z"/><path d="M5 10l1.5-5h11L19 10"/><path d="M9 14.5h6"/></svg><span>Cash drawer</span></button></div></div>'+histPanel()+'</div>';
 }
 function histPanel(){
   if(!ui.histOpen)return '';
@@ -1893,7 +1896,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='pos-lnt'){cons
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='pl-q'){const v=t.value.trim().toLowerCase();let n=0;document.querySelectorAll('#plmenu .pl-opt').forEach(b=>{const ok=!v||b.dataset.v.toLowerCase().includes(v);b.hidden=!ok;if(ok)n++});const z=document.querySelector('#plmenu .pl-none');if(z)z.hidden=n>0}});
 Object.assign(AR,{'Search areas…':'ابحث عن منطقة','No matches':'لا توجد نتائج','Search areas':'ابحث عن منطقة'});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='hs-q'){ui.histQ=t.value;histApply()}});
-Object.assign(AR,{'Order history':'سجل الطلبات','Search by order number':'ابحث برقم الطلب','Open cash drawer':'فتح درج الكاش','Cash drawer opened':'تم فتح درج الكاش','Could not open the cash drawer':'تعذر فتح درج الكاش','The cash drawer opens from the Windows app':'درج الكاش يعمل من نسخة ويندوز','Close':'إغلاق'});
+Object.assign(AR,{'Order history':'سجل الطلبات','Search by order number':'ابحث برقم الطلب','Open cash drawer':'فتح درج الكاش','Cash drawer opened':'تم فتح درج الكاش','Could not open the cash drawer':'تعذر فتح درج الكاش','The cash drawer opens from the Windows app':'درج الكاش يعمل من نسخة ويندوز','Close':'إغلاق','Orders log':'السجل','Cash drawer':'الدرج'});
 /* ---- on-screen keyboard (tablet / PC only) ---- */
 (function(){
  const AR=['ضصثقفغعهخحجد','شسيبلاتنمكطذ','ئءؤرىةوزظ'],EN=['qwertyuiop','asdfghjkl','zxcvbnm'];

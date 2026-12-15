@@ -1329,7 +1329,7 @@ function wideCashier(){
   const NOTE_IC='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>';
   const rows=p.items.length?p.items.map(i=>'<div class="pf-rw"><div class="pf-row'+(p.sel===i.id?' sel':'')+'" data-act="pos-sel" data-id="'+i.id+'"><span class="nm" dir="auto">'+esc(i.n)+'</span><span class="qty"><b>'+i.q+'</b></span><span class="num">'+Number(i.p).toFixed(2)+'</span><span class="num">'+(i.p*i.q).toFixed(2)+'</span><button class="pf-ico'+(i.nt?' on':'')+'" data-act="pos-lnote" data-id="'+i.id+'" aria-label="Item note">'+NOTE_IC+'</button><button class="pf-ico del" data-act="pos-ldel" data-id="'+i.id+'" aria-label="Remove"'+(i.l0?' disabled':'')+'>'+ic('trash',18)+'</button></div>'+(i.nt?'<div class="pf-ln" dir="auto">'+esc(i.nt)+'</div>':'')+'</div>').join(''):'<div class="empty">No items in the order. Tap items to add them.</div>';
   const d=new Date();
-  const nokeys=ROLE==='super'&&!window.smDesktop;
+  const nokeys=false;
   return '<div class="pf'+(nokeys?' nokeys':'')+'"><section class="pf-main"><div class="pf-body">'+
    '<div class="pf-tiles">'+tiles+'</div>'+subPanel+'</div>'+
    '<div class="pf-secs">'+sec+'</div></section>'+

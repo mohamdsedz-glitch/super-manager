@@ -43,6 +43,34 @@ svg.ic{display:block;flex:none}
 .icon-btn{width:44px;height:44px;border-radius:14px;background:var(--chip);display:grid;place-items:center;flex:none}
 .icon-btn.plain{background:none}
 .pos{padding-bottom:24px}
+.pos-wrap{display:block}
+.pos-side{display:none}
+.menu-wrap,.menu-side,.menu-main{display:flex;flex-direction:column;gap:0}
+.tgrid{display:block}
+@media (min-width:820px){
+ body.wide .app{max-width:1280px}
+ body.wide .content{padding-inline:max(28px,env(safe-area-inset-left,0px))}
+ body.wide .sheet{width:min(100%,560px)}
+ body.wide .drawer{left:max(0px,calc(50% - 640px))}
+ .menu-wrap{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:start}
+ .menu-side{position:sticky;top:84px;gap:0}
+ .menu-side .mchips{flex-direction:column;overflow:visible;gap:8px}
+ .menu-side .mchip{width:100%}
+ .menu-side .mc-b{flex:1;text-align:start}
+ .menu-main{gap:0}
+ .menu-main #mq{margin-top:0}
+ #mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+ #mlist .li{margin:0}
+ .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;margin-top:12px}
+ .tgrid .tcard{margin-top:0}
+ .pos-wrap{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:24px;align-items:start}
+ .pos-main{min-width:0}
+ .pos-side{display:flex;flex-direction:column;gap:12px;position:sticky;top:84px;max-height:calc(100dvh - 100px);overflow:auto;padding:18px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
+ .pos-bar{display:none}
+ .pos-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+ .pos-item{min-height:110px}
+ .pos-lines{max-height:none;flex:1}
+}
 .pos-mode{min-height:40px;padding:0 14px;border-radius:999px;background:var(--teal-soft);color:var(--teal-ink);font-weight:700;font-size:14px;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pos-secs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
 .pos-sec{flex:none;min-width:92px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:6px;min-height:64px;padding:10px 12px;border-radius:14px;background:var(--chip);text-align:start;font-weight:700;font-size:15px}
@@ -947,7 +975,7 @@ async function startScanner(dir){
 let lastBiz=bizDay();
 function bizRoll(){const b=bizDay();if(b===lastBiz)return;lastBiz=b;ui.of=ui.cf=ui.df=ui.earn=null;ui.lf=null;ui.lfOn=false;ui.lfAuto=true;ui.orderTab='all';ui.callTab='all';try{closeOverlay()}catch(e){}render();toast(T('New work day started'))}
 setInterval(bizRoll,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)bizRoll()});
-function render(){const c=cur();$('#screen').innerHTML=SCR[c.id](c.p||{});if(AFTER[c.id])AFTER[c.id](c.p||{})}
+function render(){const c=cur();document.body.classList.toggle('wide',['menu','tables','tbl','cashier'].includes(c.id));$('#screen').innerHTML=SCR[c.id](c.p||{});if(AFTER[c.id])AFTER[c.id](c.p||{})}
 function go(id,p={}){stack.push({id,p});render();window.scrollTo(0,0)}
 function back(){if(stack.length>1){stack.pop();render();window.scrollTo(0,0)}}
 function root(id){stack=[{id,p:{}}];closeOverlay();render();window.scrollTo(0,0)}
@@ -1345,13 +1373,13 @@ SCR.menu=()=>{
   const list=mitems.filter(i=>(!m.cat||i.cat===m.cat)&&(!m.sub||i.sub===m.sub)&&(!q||i.name.toLowerCase().includes(q)||catName(i.cat).toLowerCase().includes(q)));
   const chip=(id,name,n,edit)=>'<span class="mchip'+(m.cat===id?' on':'')+'"><button data-act="menu-cat" data-id="'+id+'" class="mc-b" dir="auto">'+esc(name)+' ('+n+')</button>'+(edit?'<button class="mc-i" data-act="cat-edit" data-id="'+id+'" aria-label="Edit '+esc(name)+'">'+ic('pencil',17)+'</button><button class="mc-i red" data-act="cat-del" data-id="'+id+'" aria-label="Delete '+esc(name)+'">'+ic('trash',17)+'</button>':'')+'</span>';
   const subs=m.cat?subsOf(m.cat):[];
-  return topbar()+'<main class="content"><h1 class="big" style="font-size:28px">Menu management</h1>'+
+  return topbar()+'<main class="content"><h1 class="big" style="font-size:28px">Menu management</h1><div class="menu-wrap"><div class="menu-side">'+
    '<button class="btn deep wide" data-act="item-add">+ Add menu item</button>'+
    '<div class="grid2" style="margin-top:10px"><button class="btn ghost" data-act="cat-add">+ Add section</button><button class="btn ghost" data-act="sub-add">+ Add sub-section</button></div>'+
    '<div class="fl">Sections</div><div class="mchips">'+chip(0,T('All'),mitems.length,false)+topCats().map(c=>chip(c.id,c.name,itemsIn(c.id).length,true)).join('')+'</div>'+
    (subs.length?'<div class="fl">Sub-sections</div><div class="mchips sm"><span class="mchip'+(!m.sub?' on':'')+'"><button class="mc-b" data-act="menu-sub" data-id="0">'+T('All')+'</button></span>'+subs.map(c=>'<span class="mchip'+(m.sub===c.id?' on':'')+'"><button class="mc-b" data-act="menu-sub" data-id="'+c.id+'" dir="auto">'+esc(c.name)+' ('+mitems.filter(i=>i.sub===c.id).length+')</button><button class="mc-i" data-act="cat-edit" data-id="'+c.id+'" aria-label="Edit '+esc(c.name)+'">'+ic('pencil',17)+'</button><button class="mc-i red" data-act="cat-del" data-id="'+c.id+'" aria-label="Delete '+esc(c.name)+'">'+ic('trash',17)+'</button></span>').join('')+'</div>':'')+
-   '<input class="field" id="mq" type="search" placeholder="Search items…" value="'+esc(m.q||'')+'" data-bind="menu.q" aria-label="Search items" style="margin:12px 0">'+
-   '<div id="mlist">'+(list.length?list.map(i=>'<div class="li"><div class="grow" style="min-width:0"><div class="nm" dir="auto" style="font-size:17px;overflow-wrap:anywhere">'+esc(i.name)+'</div><div class="sb" dir="auto">'+esc(catName(i.cat)||'—')+(i.sub?' · '+esc(catName(i.sub)):'')+'</div></div><span class="price">JD'+Number(i.price).toFixed(2)+'</span><button class="sq-btn" data-act="item-edit" data-id="'+i.id+'" aria-label="Edit '+esc(i.name)+'">'+ic('pencil',19)+'</button><button class="sq-btn red" data-act="item-del" data-id="'+i.id+'" aria-label="Delete '+esc(i.name)+'">'+ic('trash',19)+'</button></div>').join(''):'<div class="empty">'+(mitems.length?'No items match.':'No menu items yet. Add your first item.')+'</div>')+'</div></main>';
+   '</div><div class="menu-main"><input class="field" id="mq" type="search" placeholder="Search items…" value="'+esc(m.q||'')+'" data-bind="menu.q" aria-label="Search items" style="margin:12px 0">'+
+   '<div id="mlist">'+(list.length?list.map(i=>'<div class="li"><div class="grow" style="min-width:0"><div class="nm" dir="auto" style="font-size:17px;overflow-wrap:anywhere">'+esc(i.name)+'</div><div class="sb" dir="auto">'+esc(catName(i.cat)||'—')+(i.sub?' · '+esc(catName(i.sub)):'')+'</div></div><span class="price">JD'+Number(i.price).toFixed(2)+'</span><button class="sq-btn" data-act="item-edit" data-id="'+i.id+'" aria-label="Edit '+esc(i.name)+'">'+ic('pencil',19)+'</button><button class="sq-btn red" data-act="item-del" data-id="'+i.id+'" aria-label="Delete '+esc(i.name)+'">'+ic('trash',19)+'</button></div>').join(''):'<div class="empty">'+(mitems.length?'No items match.':'No menu items yet. Add your first item.')+'</div>')+'</div></div></div></main>';
 };
 const catOpts=(sel,withNone)=>(withNone?'<option value="0">—</option>':'')+topCats().map(c=>'<option value="'+c.id+'" '+(sel===c.id?'selected':'')+'>'+esc(c.name)+'</option>').join('');
 const subOpts=(cat,sel)=>'<option value="0">—</option>'+subsOf(cat).map(c=>'<option value="'+c.id+'" '+(sel===c.id?'selected':'')+'>'+esc(c.name)+'</option>').join('');
@@ -1384,6 +1412,7 @@ const POS0=()=>({type:'hall',table:0,place:'',cn:'',cp:'',pt:'',items:[],notes:'
 const posTot=l=>Math.round(l.reduce((a,i)=>a+i.p*i.q,0)*100)/100;
 const posCnt=l=>l.reduce((a,i)=>a+i.q,0);
 const TYPES=[['hall','Dine In'],['outdoor','Outdoor hall'],['pickup','Customer pickup'],['delivery','Delivery']];
+const isWide=()=>window.matchMedia&&window.matchMedia('(min-width:820px)').matches&&document.body.classList.contains('wide');
 const hm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 const clearTb=t=>{t.st='free';t.items=[];t.notes='';t.res=null;t.since=''};
 const addLines=(dst,src)=>{src.forEach(i=>{const l=dst.find(x=>x.id===i.id);if(l)l.q+=i.q;else dst.push({id:i.id,n:i.n,p:i.p,q:i.q})})};
@@ -1397,37 +1426,38 @@ SCR.cashier=()=>{
   const modeLbl=TYPES.find(x=>x[0]===p.type)[1]+(tb?' · '+tb.name:p.type==='delivery'&&p.place?' · '+p.place:'');
   const sec=(id,name,n,act,on)=>'<button class="pos-sec'+(on?' on':'')+'" data-act="'+act+'" data-id="'+id+'"><span dir="auto">'+esc(name)+'</span><small>'+n+'</small></button>';
   const cnt=posCnt(p.items);
-  return topbar()+'<main class="content pos"><div class="orow"><h1 class="big" style="font-size:28px;margin:0">Cashier</h1><button class="pos-mode" data-act="pos-open" aria-label="Order settings">'+esc(modeLbl)+'</button></div>'+
+  return topbar()+'<main class="content pos"><div class="pos-wrap"><div class="pos-main"><div class="orow"><h1 class="big" style="font-size:28px;margin:0">Cashier</h1><button class="pos-mode" data-act="pos-open" aria-label="Order settings">'+esc(modeLbl)+'</button></div>'+
    '<input class="field" id="pq" type="search" placeholder="Search items…" value="'+esc(p.q||'')+'" data-bind="pos.q" aria-label="Search items" style="margin:12px 0 10px">'+
    (secs.length?'<div class="pos-secs">'+sec(0,T('All'),mitems.length,'pos-cat',!p.cat)+secs.map(c=>sec(c.id,c.name,itemsIn(c.id).length,'pos-cat',p.cat===c.id)).join('')+'</div>':'')+
    (subs.length?'<div class="pos-secs sm">'+sec(0,T('All'),itemsIn(p.cat).length,'pos-sub',!p.sub)+subs.map(c=>sec(c.id,c.name,mitems.filter(i=>i.sub===c.id).length,'pos-sub',p.sub===c.id)).join('')+'</div>':'')+
    (list.length?'<div class="pos-grid">'+list.map(i=>{const n=qty(i.id);return '<button class="pos-item'+(n?' on':'')+'" data-act="pos-add" data-id="'+i.id+'"><span class="pn" dir="auto">'+esc(i.name)+'</span><span class="pp">JD '+Number(i.price).toFixed(2)+'</span>'+(n?'<span class="pq">'+n+'</span>':'')+'</button>'}).join('')+'</div>':'<div class="empty">'+(mitems.length?'No items match.':'The menu is empty. Add items from Menu first.')+'</div>')+
-   (cnt?'<div class="bottom-bar"><button class="btn deep wide" data-act="pos-open"><span>View order</span><span class="pos-cnt">'+cnt+'</span><span style="margin-inline-start:auto">'+money(posTot(p.items))+'</span></button></div>':'')+'</main>';
+   '</div><aside class="pos-side">'+posPanel()+'</aside></div>'+(cnt?'<div class="bottom-bar pos-bar"><button class="btn deep wide" data-act="pos-open"><span>View order</span><span class="pos-cnt">'+cnt+'</span><span style="margin-inline-start:auto">'+money(posTot(p.items))+'</span></button></div>':'')+'</main>';
 };
-function posSheet(){
+function posPanel(){
   const p=ui.pos,t=posTot(p.items);
   const seg=TYPES.map(([v,l])=>'<button data-act="pos-type" data-v="'+v+'" aria-pressed="'+(p.type===v)+'">'+l+'</button>').join('');
   let extra='';
   if(p.type==='hall')extra=tables.length?'<div class="fl" style="margin:0">Table</div><div class="selw"><select id="pos-tb" aria-label="Table" style="text-align:left;text-align-last:left"><option value="0">Select a table</option>'+tables.map(x=>'<option value="'+x.id+'" '+(p.table===x.id?'selected':'')+'>'+esc(x.name)+(x.st==='busy'?' · Occupied':x.st==='res'?' · Reserved':'')+'</option>').join('')+'</select></div>':'<div class="small" style="margin:0">No tables yet. Add tables from the Tables page.</div>';
   if(p.type==='pickup')extra='<div class="fl" style="margin:0">Customer name</div><input class="field" id="pos-cn" dir="auto" placeholder="Customer name" value="'+esc(p.cn||'')+'"><div class="two-in"><div><div class="fl" style="margin-bottom:8px">Phone</div><input class="field" id="pos-cp" type="tel" inputmode="tel" placeholder="07…" value="'+esc(p.cp||'')+'"></div><div><div class="fl" style="margin-bottom:8px">Pickup time</div><input class="field plain" id="pos-pt" type="time" value="'+esc(p.pt||'')+'"></div></div>';
   if(p.type==='delivery')extra=places.length?'<div class="fl" style="margin:0">Delivery place</div><div class="selw"><select id="pos-pl" aria-label="Delivery place" style="text-align:left;text-align-last:left"><option value="">Select a place</option>'+places.map(x=>'<option '+(p.place===x.name?'selected':'')+' value="'+esc(x.name)+'">'+esc(x.name)+' · JD '+Number(x.price).toFixed(2)+'</option>').join('')+'</select></div>':'<div class="small" style="margin:0">No delivery places yet. Add them from Delivery places.</div>';
-  openSheet('<div class="grab"></div><div class="fpad"><h2>Current order</h2><div class="seg" role="group" aria-label="Order type">'+seg+'</div>'+extra+
+  return ('<h2 style="margin:0">Current order</h2><div class="seg" role="group" aria-label="Order type">'+seg+'</div>'+extra+
    (p.items.length?'<div class="pos-lines">'+p.items.map(i=>'<div class="pos-line"><div class="grow" style="min-width:0"><div class="nm" dir="auto" style="font-size:16px;overflow-wrap:anywhere">'+esc(i.n)+'</div><div class="sb">JD '+(i.p*i.q).toFixed(2)+'</div></div><div class="qty"><button data-act="pos-dec" data-id="'+i.id+'" aria-label="Less">−</button><b>'+i.q+'</b><button data-act="pos-inc" data-id="'+i.id+'" aria-label="More">+</button></div></div>').join('')+'</div>':'<div class="empty">No items in the order. Tap items to add them.</div>')+
    '<textarea class="field" id="pos-nt" placeholder="Add notes (optional)" aria-label="Order notes" style="min-height:70px">'+esc(p.notes||'')+'</textarea>'+
    '<div class="orow" style="border-top:1px solid var(--line);padding-top:12px"><span class="sb" style="font-size:17px">Total</span><span class="amt" style="font-size:28px">'+money(t)+'</span></div>'+
-   '<div class="dlg-actions"><button class="btn ghost" data-act="pos-clear">Clear</button><button class="btn dark" style="min-height:52px;font-size:16px" data-act="pos-send"'+(p.items.length?'':' disabled')+'>Send order</button></div></div>');
+   '<div class="dlg-actions"><button class="btn ghost" data-act="pos-clear">Clear</button><button class="btn dark" style="min-height:52px;font-size:16px" data-act="pos-send"'+(p.items.length?'':' disabled')+'>Send order</button></div>');
 }
+function posSheet(){if(isWide()){render();return}openSheet('<div class="grab"></div><div class="fpad">'+posPanel()+'</div>')}
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!ui.pos)return;if(t.id==='pos-tb')ui.pos.table=Number(t.value);else if(t.id==='pos-pl')ui.pos.place=t.value;else return;render()});
 document.addEventListener('input',ev=>{const t=ev.target;if(!t||!ui.pos)return;if(t.id==='pos-nt')ui.pos.notes=t.value;else if(t.id==='pos-cn')ui.pos.cn=t.value;else if(t.id==='pos-cp')ui.pos.cp=t.value;else if(t.id==='pos-pt')ui.pos.pt=t.value});
 function tablesBody(tab){
   const vis=tables,occ=vis.filter(tbBusy).length;
   return topbar()+'<main class="content'+(tab?' tabpage':'')+'"><div class="orow" style="align-items:flex-start"><div><h1 class="big" style="font-size:28px;margin:0">Tables</h1><p class="lead" style="margin:4px 0 0">'+occ+' of '+vis.length+' tables occupied</p></div><button class="btn deep" style="min-height:46px;font-size:15px;padding:0 18px" data-act="tb-add">+ Add table</button></div>'+
-   (vis.length?vis.map(t=>{const tot=posTot(t.items),b=tbBusy(t),r=t.st==='res';
+   (vis.length?'<div class="tgrid">'+vis.map(t=>{const tot=posTot(t.items),b=tbBusy(t),r=t.st==='res';
     return '<div class="card tcard"><div class="orow"><div class="nm" dir="auto" style="font-size:20px">'+esc(t.name)+'</div><span class="tg '+(b?'wait':r?'way':'ok')+'">'+(b?'Occupied':r?'Reserved':'Available')+'</span><button class="sq-btn" data-act="tb-edit" data-id="'+t.id+'" aria-label="Edit '+esc(t.name)+'">'+ic('pencil',19)+'</button></div>'+
      (b?'<div class="sb">'+posCnt(t.items)+(posCnt(t.items)===1?' item':' items')+' · '+money(tot)+(t.since?' · since '+t.since:'')+'</div>':r&&t.res?'<div class="sb" dir="auto">'+esc(t.res.name)+(t.res.time?' · '+esc(t.res.time):'')+(t.res.phone?' · '+esc(t.res.phone):'')+'</div>':'')+
      '<button class="btn deep wide tbtn" data-act="tb-take" data-id="'+t.id+'">'+ic('orders',20)+' '+(b?'Add to order':'Take order')+'</button>'+
      '<button class="btn ghost wide tbtn" data-act="tb-details" data-id="'+t.id+'"'+(b?'':' disabled')+'>Order details</button>'+
-     '<div class="grid2"><button class="btn ghost tbtn" data-act="tb-move" data-id="'+t.id+'"'+(b?'':' disabled')+'>Move</button>'+(r?'<button class="btn ghost tbtn" data-act="tb-res-cancel" data-id="'+t.id+'">Cancel reservation</button>':'<button class="btn ghost tbtn" data-act="tb-res" data-id="'+t.id+'"'+(b?' disabled':'')+'>Reserve</button>')+'</div></div>'}).join(''):'<div class="empty">No tables yet. Add your first table.</div>')+'</main>'+(tab?tabbar('tbl'):'');
+     '<div class="grid2"><button class="btn ghost tbtn" data-act="tb-move" data-id="'+t.id+'"'+(b?'':' disabled')+'>Move</button>'+(r?'<button class="btn ghost tbtn" data-act="tb-res-cancel" data-id="'+t.id+'">Cancel reservation</button>':'<button class="btn ghost tbtn" data-act="tb-res" data-id="'+t.id+'"'+(b?' disabled':'')+'>Reserve</button>')+'</div></div>'}).join('')+'</div>':'<div class="empty">No tables yet. Add your first table.</div>')+'</main>'+(tab?tabbar('tbl'):'');
 }
 SCR.tables=()=>tablesBody(false);
 SCR.tbl=()=>tablesBody(true);

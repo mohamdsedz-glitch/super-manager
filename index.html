@@ -101,7 +101,8 @@ svg.ic{display:block;flex:none}
 .tags{display:flex;gap:8px;flex-wrap:wrap}
 .tg{font-size:13px;font-weight:600;padding:4px 12px;border-radius:999px;background:var(--chip);color:var(--ink2)}
 .tg.wait{background:#fdf0c9;color:#7a4a08}.tg.way{background:#e0eafe;color:#2447b8}.tg.ok{background:var(--ok-bg);color:var(--ok-ink)}
-.obtns{display:flex;gap:10px}
+.obtns{display:flex;gap:10px;flex-wrap:wrap}
+.obtn.done{flex:1 0 100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#e3f3ef;color:#0b6157;font-weight:700;font-size:16px}
 .obtn{flex:1;min-height:52px;border-radius:16px;background:var(--chip);display:grid;place-items:center}
 .obtn.pri{background:var(--teal);color:#fff}
 .tabs.q4{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}
@@ -1402,7 +1403,7 @@ SCR.pending=()=>{const l=dord.filter(o=>o.st==='pending');
   (l.length?l.map(o=>ocard(o,eyeB(o)+'<button class="obtn pri" data-act="drv-assign" data-no="'+o.no+'" aria-label="Assign a driver to #'+o.no+'">'+ic('userplus',24)+'</button>')).join(''):'<div class="empty">No orders are waiting.</div>')+'</main>'+tabbar('pending')};
 SCR.way=()=>{const l=dord.filter(o=>o.st==='way');
   return topbar()+'<main class="content tabpage"><h1 class="big">In delivery</h1><p class="lead">'+l.length+(l.length===1?' order':' orders')+' on the way</p>'+
-  (l.length?l.map(o=>ocard(o,eyeB(o)+(ROLE==='driver'?'':'<button class="obtn" data-act="drv-swap" data-no="'+o.no+'" aria-label="Change driver">'+ic('swap',24)+'</button>')+'<button class="obtn pri" data-act="drv-call" data-no="'+o.no+'" aria-label="Call customer">'+ic('phone',24)+'</button>')).join(''):'<div class="empty">No orders are on the way.</div>')+'</main>'+tabbar('way')};
+  (l.length?l.map(o=>ocard(o,eyeB(o)+(ROLE==='driver'?'':'<button class="obtn" data-act="drv-swap" data-no="'+o.no+'" aria-label="Change driver">'+ic('swap',24)+'</button>')+'<button class="obtn pri" data-act="drv-call" data-no="'+o.no+'" aria-label="Call customer">'+ic('phone',24)+'</button><button class="obtn done" data-act="drv-done-ask" data-no="'+o.no+'">'+ic('check',22)+'<span>Mark as delivered</span></button>')).join(''):'<div class="empty">No orders are on the way.</div>')+'</main>'+tabbar('way')};
 SCR.done=()=>{const l=dord.filter(o=>o.st==='done').sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
   return topbar()+'<main class="content tabpage"><div class="orow" style="align-items:flex-start"><div><h1 class="big">Delivered</h1><p class="lead" style="margin-top:2px">'+l.length+' orders completed</p></div><button class="btn teal" style="min-height:44px;padding:0 20px" data-act="earn-open">Earnings</button></div>'+
   l.map(o=>ocard(o,eyeB(o))).join('')+'</main>'+tabbar('done')};
@@ -1501,6 +1502,7 @@ const MON_AR=['يناير','فبراير','مارس','أبريل','مايو','ي
 const MONF_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const trT=(m)=>AR[m]!=null?AR[m]:T(m);
 const PAT=[
+ [/^Order #(\d+) was received by the customer\.$/,m=>'تم استلام الطلب #'+m[1]+' من قبل الزبون.'],
  [/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})(?:, (\d{4}|\d\d:\d\d(?::\d\d)?))?$/,m=>m[2]+' '+MON_AR[MON_EN.indexOf(m[1])]+(m[3]?(m[3].includes(':')?'، '+m[3]:' '+m[3]):'')],
  [/^(January|February|March|April|May|June|July|August|September|October|November|December)(?: (\d{4}))?$/,m=>MON_AR[MONF_EN.indexOf(m[1])]+(m[2]?' '+m[2]:'')],
  [/^(.+) – (.+)$/,m=>{const a=T(m[1]),b=T(m[2]);return(a!==m[1]||b!==m[2])?a+' – '+b:null}],
@@ -1601,6 +1603,7 @@ function act(a,d,el){
   case 'drv-swap':driverSheet(ordNo(d.no),true);break;
   case 'drv-pick':{const o=ordNo(d.no);o.drv=d.v;o.st='way';closeOverlay();render();toast('Order #'+o.no+' → '+d.v);break}
   case 'drv-call':toast('Calling Ahmad Alodat · 0775745698');break;
+  case 'drv-done-ask':{const o=ordNo(d.no);confirmDlg('Mark as delivered','Order #'+o.no+' was received by the customer.','drv-done','Delivered','data-no="'+o.no+'"');break}
   case 'drv-done':{const o=ordNo(d.no),n=new Date();o.st='done';o.date=today();o.time=pad(n.getHours())+':'+pad(n.getMinutes());closeOverlay();render();toast('Order #'+o.no+' delivered');break}
   case 'earn-open':earnSheet();break;
   case 'earn-q':{const e=ui.earn,t=today();e.q=d.v;e.to=t;e.from=d.v==='today'?t:d.v==='7'?addDays(t,-6):d.v==='30'?addDays(t,-29):'2000-01-01';earnSheet();break}

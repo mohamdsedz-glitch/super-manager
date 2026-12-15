@@ -558,7 +558,8 @@ html[dir="rtl"] .li>div[style*="text-align:right"]{text-align:left!important}
 
 .pf-body{position:relative}
 .pf-subbg{position:fixed;top:0;left:0;right:0;bottom:54px;z-index:19;background:rgba(0,0,0,.12)}
-.pf-sub{position:fixed;top:0;right:0;bottom:54px;width:min(560px,62vw);z-index:20;border-radius:0 0 0 14px;border-top:0;border-right:0;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;box-shadow:-10px 0 30px rgba(0,0,0,.18);display:flex;flex-direction:column;overflow:hidden;animation:pfsub .22s ease-out;direction:rtl}
+.pf-main{position:relative}
+.pf-sub{position:absolute;top:0;right:0;bottom:0;width:clamp(300px,27vw,460px);z-index:20;border-radius:12px;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;box-shadow:-10px 0 30px rgba(0,0,0,.18);display:flex;flex-direction:column;overflow:hidden;animation:pfsub .22s ease-out;direction:rtl}
 @keyframes pfsub{from{transform:translateX(105%)}to{transform:none}}
 .pf-sub .sh{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--chip)}
 .pf-sub .sh b{flex:1;font-size:18px;text-align:start}
@@ -1332,8 +1333,8 @@ function wideCashier(){
   const d=new Date();
   const nokeys=false;
   return '<div class="pf'+(nokeys?' nokeys':'')+'"><section class="pf-main"><div class="pf-body">'+
-   '<div class="pf-tiles">'+tiles+'</div>'+subPanel+'</div>'+
-   '<div class="pf-secs">'+sec+'</div></section>'+
+   '<div class="pf-tiles">'+tiles+'</div></div>'+
+   '<div class="pf-secs">'+sec+'</div>'+subPanel+'</section>'+
    (nokeys?'':'<div class="pf-keys">'+keys+'<button class="pf-key ok" data-act="pos-key" data-v="ok">Done</button></div>')+
    '<aside class="pf-order"><div class="pf-head"><span id="pf-clock" dir="ltr">'+today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+'</span><span>'+T('Business day')+' · '+fmtDate(bizDay())+'</span></div>'+
    '<div class="seg" role="group" aria-label="Order type">'+segTypes(p).map(([v,l])=>'<button data-act="pos-type" data-v="'+v+'" aria-pressed="'+(p.type===v)+'">'+l+'</button>').join('')+'</div>'+

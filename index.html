@@ -582,7 +582,7 @@ html[dir="rtl"] .li>div[style*="text-align:right"]{text-align:left!important}
 .pf-ops{display:flex;gap:10px;flex:0 0 auto}.pf-opb{text-align:center;flex:1;min-height:44px;border-radius:12px;border:2px solid var(--teal);background:var(--teal-soft);color:var(--teal-ink);font-weight:700;font-size:15px;cursor:pointer}
 .pf-opb.close{border-color:#e0a0a0;background:#fde8e8;color:#a02020}
 @media (hover:hover){.pf-opb:hover{filter:brightness(.95)}}
-.pos-ops .pf-ops{margin:0 0 10px}
+.pf-ops.sp{padding:10px 10px 0}.pf-ops.sp .pf-opb{min-height:40px;font-size:14px}
 </style>
 </head><body>
 <title>Super Manager</title>
@@ -1314,7 +1314,7 @@ function mobileCashier(){
   const sec=(id,name,n,act,on)=>{const mc=id?mcats.find(x=>x.id===id):null,o=isOutCat(mc);return '<button class="pos-sec'+(on?' on':'')+(o?' out':'')+'" data-act="'+act+'" data-id="'+id+'"'+(id?' data-lp="c:'+id+'"':'')+'><span dir="auto">'+(o?'🚫 ':'')+esc(name)+'</span><small>'+n+'</small></button>'};
   const cnt=posCnt(p.items);
   return topbar()+'<main class="content pos"><div class="pos-wrap"><div class="pos-main"><div class="orow"><h1 class="big" style="font-size:28px;margin:0">Cashier</h1><button class="pos-mode" data-act="pos-open" aria-label="Order settings">'+esc(modeLbl)+'</button></div>'+
-   '<div class="pos-ops">'+opsBar()+'</div><input class="field" id="pq" type="search" placeholder="Search items…" value="'+esc(p.q||'')+'" data-bind="pos.q" aria-label="Search items" style="margin:12px 0 10px">'+
+   '<input class="field" id="pq" type="search" placeholder="Search items…" value="'+esc(p.q||'')+'" data-bind="pos.q" aria-label="Search items" style="margin:12px 0 10px">'+
    (secs.length?'<div class="pos-secs">'+sec(0,T('All'),mitems.length,'pos-cat',!p.cat)+secs.map(c=>sec(c.id,c.name,itemsIn(c.id).length,'pos-cat',p.cat===c.id)).join('')+'</div>':'')+
    (subs.length?'<div class="pos-secs sm">'+sec(0,T('All'),itemsIn(p.cat).length,'pos-sub',!p.sub)+subs.map(c=>sec(c.id,c.name,mitems.filter(i=>i.sub===c.id).length,'pos-sub',p.sub===c.id)).join('')+'</div>':'')+
    (list.length?'<div class="pos-grid">'+list.map(i=>{const n=qty(i.id),o=isOutItem(i);return '<button class="pos-item'+(n?' on':'')+(o?' out':'')+'" data-act="pos-add" data-id="'+i.id+'" data-lp="i:'+i.id+'"><span class="pn" dir="auto">'+(o?'🚫 ':'')+esc(i.name)+'</span><span class="pp">JD '+Number(i.price).toFixed(2)+'</span>'+(n?'<span class="pq">'+n+'</span>':'')+'</button>'}).join('')+'</div>':'<div class="empty">'+(mitems.length?'No items match.':'The menu is empty. Add items from Menu first.')+'</div>')+
@@ -1343,7 +1343,7 @@ function wideCashier(){
   if(q){tiles=mitems.filter(i=>i.name.toLowerCase().includes(q)).map(itile).join('')}
   else{tiles=(p.cat?subsOf(p.cat):[]).map(ftile).join('')+mitems.filter(i=>i.cat===p.cat&&!i.sub).map(itile).join('');crumb=cc?esc(cc.name):''}
   let subPanel='';
-  if(p.sub&&!q){const sc=mcats.find(c=>c.id===p.sub);if(sc)subPanel='<div class="pf-subbg" data-act="pos-sub" data-id="0"></div><div class="pf-sub"><div class="sh"><b dir="auto">'+esc(sc.name)+'</b><button data-act="pos-sub" data-id="0" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button></div><div class="sl">'+mitems.filter(i=>i.sub===p.sub).map(i=>{const n=qty(i.id),o=isOutItem(i);return '<button class="sr'+(n?' on':'')+(o?' out':'')+'" data-act="pos-add" data-id="'+i.id+'" data-lp="i:'+i.id+'"><span class="nm" dir="auto">'+(o?'🚫 ':'')+esc(i.name)+'</span><span class="pr">'+Number(i.price).toFixed(2)+'</span><span class="pl">+'+(n?'<span class="pq">'+n+'</span>':'')+'</span></button>'}).join('')+'</div></div>'}
+  if(p.sub&&!q){const sc=mcats.find(c=>c.id===p.sub);if(sc)subPanel='<div class="pf-subbg" data-act="pos-sub" data-id="0"></div><div class="pf-sub"><div class="sh"><b dir="auto">'+esc(sc.name)+'</b><button data-act="pos-sub" data-id="0" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button></div>'+(opCanEdit()?'<div class="pf-ops sp"><button class="pf-opb open" data-act="op-sub" data-v="open" data-id="'+p.sub+'">'+T('Open all')+'</button><button class="pf-opb close" data-act="op-sub" data-v="close" data-id="'+p.sub+'">'+T('Close all')+'</button></div>':'')+'<div class="sl">'+mitems.filter(i=>i.sub===p.sub).map(i=>{const n=qty(i.id),o=isOutItem(i);return '<button class="sr'+(n?' on':'')+(o?' out':'')+'" data-act="pos-add" data-id="'+i.id+'" data-lp="i:'+i.id+'"><span class="nm" dir="auto">'+(o?'🚫 ':'')+esc(i.name)+'</span><span class="pr">'+Number(i.price).toFixed(2)+'</span><span class="pl">+'+(n?'<span class="pq">'+n+'</span>':'')+'</span></button>'}).join('')+'</div></div>'}
   const tot=posTot(p.items),fee=delFee(p),sec=secs.map(c=>'<button class="pf-sec'+(p.cat===c.id&&!q?' on':'')+(isOutCat(c)?' out':'')+'" data-act="pos-cat" data-id="'+c.id+'" data-lp="c:'+c.id+'" dir="auto">'+(isOutCat(c)?'🚫 ':'')+esc(c.name)+'</button>').join('');
   const keys=['1','2','3','4','5','6','7','8','9','0','.','C'].map(k=>'<button class="pf-key'+(k==='C'?' c':'')+'" data-act="pos-key" data-v="'+k+'">'+k+'</button>').join('');
   const NOTE_IC='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>';
@@ -1351,7 +1351,7 @@ function wideCashier(){
   const d=new Date();
   const nokeys=false;
   return '<div class="pf'+(nokeys?' nokeys':'')+'"><section class="pf-main"><div class="pf-body">'+
-   opsBar()+'<div class="pf-tiles">'+tiles+'</div></div>'+
+   '<div class="pf-tiles">'+tiles+'</div></div>'+
    '<div class="pf-secs">'+sec+'</div>'+subPanel+'</section>'+
    (nokeys?'':'<div class="pf-keys">'+keys+'<button class="pf-key ok" data-act="pos-key" data-v="ok">Done</button></div>')+
    '<aside class="pf-order"><div class="pf-head"><span id="pf-clock" dir="ltr">'+today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+'</span><span>'+T('Business day')+' · '+fmtDate(bizDay())+'</span></div>'+
@@ -2062,6 +2062,8 @@ function act(a,d,el){
   case 'iv-nologo':ivRead();invs.logo='';invLogoImg=null;render();setTimeout(ivPreview,50);break;
   case 'op-all':{const c=d.v==='close';confirmDlg(c?'Close all products':'Open all products',c?'All products of this branch will show as sold out today.':'All products of this branch will be available again.','op-all-do',c?'Close all':'Open all','data-v="'+d.v+'"',c)}break;
   case 'op-all-do':{const n=opsCopy(),b=opsBr();if(n.day!==bizDay()){n.day=bizDay();n.out={}}n.out[b]=d.v==='close'?{i:mitems.map(x=>x.id),c:[]}:{i:[],c:[]};ops=n;closeOverlay();render();toast(d.v==='close'?'All products closed':'All products opened')}break;
+  case 'op-sub':{const id=Number(d.id),on=d.v==='close',n=opsCopy(),b=opsBr();if(n.day!==bizDay()){n.day=bizDay();n.out={}}const l=n.out[b]||(n.out[b]={i:[],c:[]}),ids=mitems.filter(x=>x.sub===id).map(x=>x.id);
+    l.i=l.i.filter(x=>!ids.includes(x));if(on)l.i=l.i.concat(ids);else l.c=l.c.filter(x=>x!==id);ops=n;render();toast(on?'All products closed':'All products opened')}break;
   case 'op-close':opSetOut(d.key,true);closeOverlay();render();toast(opKey(d.key).k==='i'?'Product closed':'Section closed');break;
   case 'op-open':{opSetOut(d.key,false);const{k,id}=opKey(d.key),t=opTarget(k,id);closeOverlay();render();toast(k==='i'&&isOutItem(t)?'The section is closed. Open the section first.':'Opened');break}
   case 'op-print':opPrintDlg(d.key);break;

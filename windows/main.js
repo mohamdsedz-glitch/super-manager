@@ -11,6 +11,12 @@ function create(){
   win.maximize();
   win.once('ready-to-show',()=>win.show());
   win.loadFile(path.join(__dirname,'app','index.html'));
+  // F11 = toggle full screen, Ctrl+R = reload (only while this window is focused)
+  win.webContents.on('before-input-event',(ev,input)=>{
+    if(input.type!=='keyDown')return;
+    if(input.key==='F11'){win.setFullScreen(!win.isFullScreen());ev.preventDefault()}
+    else if(input.control&&(input.key==='r'||input.key==='R')){win.reload();ev.preventDefault()}
+  });
   // external links open in the browser
   win.webContents.setWindowOpenHandler(({url})=>{ if(/^https?:/.test(url)) shell.openExternal(url); return {action:'deny'}; });
   // Camera (QR scanner) permission
@@ -19,11 +25,15 @@ function create(){
 app.on('second-instance',()=>{ if(win){ if(win.isMinimized()) win.restore(); win.focus(); } });
 app.whenReady().then(()=>{
   create();
-  // F11 = full screen (kiosk-like), Ctrl+R = reload
-  globalShortcut.register('F11',()=>win&&win.setFullScreen(!win.isFullScreen()));
-  globalShortcut.register('CommandOrControl+R',()=>win&&win.reload());
 });
 app.on('will-quit',()=>globalShortcut.unregisterAll());
+// Signed in = full screen (no title bar, no taskbar). Signed out = normal window with minimize / maximize / close.
+ipcMain.handle('set-fs',(ev,on)=>{
+  if(!win)return false;
+  if(on){win.setFullScreen(true)}
+  else{win.setFullScreen(false);win.maximize()}
+  return true;
+});
 app.on('window-all-closed',()=>app.quit());
 
 // ---- Cash drawer: sends the ESC/POS "open drawer" pulse to the receipt printer (Windows only) ----

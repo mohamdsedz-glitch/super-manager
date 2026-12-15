@@ -2440,6 +2440,7 @@ function normPhone(v){let d=String(v||'').replace(/\D/g,'');if(d.startsWith('00'
 function authEmail(v){v=String(v||'').trim();if(v.includes('@'))return v.toLowerCase();const d=normPhone(v);return d?d+'@supermanager.app':''}
 function authBox(msg,ok){const b=$('#auth-msg');if(b){b.textContent=T(msg||'');b.className='auth-msg'+(ok?' ok':'')}}
 function showAuth(){
+  try{window.smDesktop&&smDesktop.setFullscreen&&smDesktop.setFullscreen(false)}catch(e){}
   $('#auth').hidden=false;
   $('#auth').innerHTML='<div class="auth-card"><img class="auth-logo" src="icons/icon-192.png" alt="" width="72" height="72"><h1>Super Manager</h1>'+
    '<label class="auth-l" for="a-email">Phone number</label><input id="a-email" type="tel" autocomplete="username" inputmode="tel" placeholder="07X XXX XXXX" dir="ltr">'+
@@ -2476,7 +2477,7 @@ async function loadAll(){
   if(ROLE==='cashier'||ROLE==='captain'){const b=(emp(EMP_ID)||{}).branch;ui.fb=BRANCHES.includes(b)?b:BRANCHES[0]}
 }
 async function enter(session){
-  ME=session.user;try{lang=localStorage.getItem('sm-lang-'+ME.id)==='en'?'en':'ar';localStorage.setItem('sm-lang',lang)}catch(e){lang='ar'}applyLang();$('#auth').hidden=true;$('#screen').innerHTML='<div class="auth-load">'+T('Loading your data…')+'</div>';
+  ME=session.user;try{lang=localStorage.getItem('sm-lang-'+ME.id)==='en'?'en':'ar';localStorage.setItem('sm-lang',lang)}catch(e){lang='ar'}applyLang();try{window.smDesktop&&smDesktop.setFullscreen&&smDesktop.setFullscreen(true)}catch(e){}$('#auth').hidden=true;$('#screen').innerHTML='<div class="auth-load">'+T('Loading your data…')+'</div>';
   try{await loadAll();loaded=true;ui.earn=null;pqStart();dsStart();brStart();opsStart();jfStart();stack=[ROLE==='employee'||(ROLE==='cashier'&&EMP_ID&&isMobileDev())?{id:'mylog',p:{id:EMP_ID}}:{id:ROLE==='master'?'master':ROLE==='driver'?'way':ROLE==='captain'?'tables':ROLE==='cashier'?'cashier':ROLE==='super'?firstNav():'pending',p:{}}];render();schedSave();if(ROLE==='master')mrefresh()}
   catch(e){loaded=false;try{await sb.auth.signOut()}catch(_){}showAuth();authBox(e&&e.suspended?'Your subscription is suspended. Contact the administrator.':e&&e.noaccess?'This account has no access. Ask the administrator.':'Could not connect. Check your internet and try again.')}
 }

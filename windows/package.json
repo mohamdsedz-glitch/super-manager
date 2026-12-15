@@ -12,7 +12,7 @@
   "build": {
     "appId": "app.supermanager.windows",
     "productName": "Super Manager",
-    "files": ["main.js", "app/**/*"],
+    "files": ["main.js", "preload.js", "app/**/*"],
     "win": { "target": ["nsis", "portable"], "icon": "app/icons/icon-512.png" },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true }
   },

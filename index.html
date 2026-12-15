@@ -1486,9 +1486,9 @@ function editDiff(oldI,newI){
   const key=i=>i.id!=null?'i'+i.id:'n'+i.n,om=new Map(oldI.map(i=>[key(i),i])),out=[];
   newI.forEach(i=>{const w=om.get(key(i));om.delete(key(i));
     if(!w)out.push(Object.assign({},i,{ch:1,n:T('Item added')+' ** '+i.n}));
-    else if(Number(w.q)!==Number(i.q))out.push(Object.assign({},i,{ch:1,n:i.n+' ('+T('Item modified')+' **)'}));
+    else if(Number(w.q)!==Number(i.q))out.push(Object.assign({},i,{ch:1,n:T('Item modified')+' ** '+i.n}));
     else out.push(i)});
-  om.forEach(w=>out.push(Object.assign({},w,{ch:1,n:w.n+' ('+T('Item removed')+' **)',p:0})));
+  om.forEach(w=>out.push(Object.assign({},w,{ch:1,n:T('Item removed')+' ** '+w.n,p:0})));
   return out}
 function saveEdit(){
   const p=ui.pos,o=orders.find(x=>x.no===p.edit);

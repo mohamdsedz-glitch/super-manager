@@ -1594,7 +1594,7 @@ function act(a,d,el){
   case 'nav':root(d.to);break;
   case 'fb-toggle':{const m=$('#fbmenu');m.hidden=!m.hidden;$('#fb').setAttribute('aria-expanded',String(!m.hidden));break}
   case 'fb-pick':ui.fb=d.v;$('#fb').textContent='Branch: '+ui.fb;$('#fbmenu').hidden=true;$('#fb').setAttribute('aria-expanded','false');$('#fbmenu').querySelectorAll('.ddopt').forEach(b=>b.classList.toggle('sel',b.dataset.v===ui.fb));drawEmpList();break;
-  case 'pl-toggle':{const m=$('#plmenu');m.hidden=!m.hidden;$('#plbtn').setAttribute('aria-expanded',String(!m.hidden));if(!m.hidden){const q=$('#pl-q');if(q){q.value='';m.querySelectorAll('.pl-opt').forEach(b=>b.hidden=false);setTimeout(()=>q.focus(),30)}}break}
+  case 'pl-toggle':{const m=$('#plmenu');m.hidden=!m.hidden;$('#plbtn').setAttribute('aria-expanded',String(!m.hidden));if(!m.hidden){const q=$('#pl-q');if(q){q.value='';m.querySelectorAll('.pl-opt').forEach(b=>b.hidden=false);if(document.activeElement)document.activeElement.blur()}}break}
   case 'pl-pick':ui.pos.place=d.v;if(document.activeElement)document.activeElement.blur();render();break;
   case 'dfb-toggle':{const m=$('#dfbmenu');m.hidden=!m.hidden;$('#dfb').setAttribute('aria-expanded',String(!m.hidden));break}
   case 'dfb-pick':ui.fb=d.v;closeOverlay();render();toast('Branch: '+ui.fb);break;

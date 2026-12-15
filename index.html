@@ -708,6 +708,8 @@ const sod=t=>{const[a,b,c=0]=t.split(':').map(Number);return a*3600+b*60+c};
 const hms=s=>pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60);
 const span=(a,b)=>((sod(b)-sod(a))%86400+86400)%86400;
 const money=n=>'JD '+n.toFixed(2);
+const bizDay=()=>{const d=new Date(Date.now()-6*36e5);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const bizOf=(d,t)=>{if(t&&t<'06:00'){const x=new Date(d+'T00:00:00');x.setDate(x.getDate()-1);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())}return d};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const nowT=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())+':00'};
 const ini=n=>(String(n).replace(/[^A-Za-z]/g,'').slice(0,2)||String(n).trim().slice(0,1)).toUpperCase();
@@ -813,7 +815,7 @@ const orders=[
 const emp=id=>emps.find(e=>e.id==id);
 
 /* ---------- state + router ---------- */
-const ui={q:'',fs:'Active',fb:'main',month:'2026-12',callTab:'all',orderTab:'all',io:null,adj:null,sal:null,edit:null,tr:null,pl:{edit:-1},sales:null,del:null,of:null,cf:null};
+const ui={q:'',fs:'Active',fb:'main',month:'2026-12',callTab:'all',orderTab:'all',io:null,adj:null,sal:null,edit:null,tr:null,pl:{edit:-1},sales:null,del:null,of:null,cf:null,df:null,lfAuto:true};
 let stack=[{id:'pending',p:{}}];
 const SCR={},AFTER={};
 const cur=()=>stack[stack.length-1];
@@ -904,6 +906,9 @@ async function startScanner(dir){
   };
   camRaf=requestAnimationFrame(loop);
 }
+let lastBiz=bizDay();
+function bizRoll(){const b=bizDay();if(b===lastBiz)return;lastBiz=b;ui.of=ui.cf=ui.df=ui.earn=null;ui.lf=null;ui.lfOn=false;ui.lfAuto=true;ui.orderTab='all';ui.callTab='all';try{closeOverlay()}catch(e){}render();toast(T('New work day started'))}
+setInterval(bizRoll,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)bizRoll()});
 function render(){const c=cur();$('#screen').innerHTML=SCR[c.id](c.p||{});if(AFTER[c.id])AFTER[c.id](c.p||{})}
 function go(id,p={}){stack.push({id,p});render();window.scrollTo(0,0)}
 function back(){if(stack.length>1){stack.pop();render();window.scrollTo(0,0)}}
@@ -1037,7 +1042,7 @@ function logExport(){
   const ty=ar?{shift:'دوام',addition:'إضافة',deduction:'خصم',leave:'إجازة'}:{shift:'Shift',addition:'Addition',deduction:'Deduction',leave:'Leave'};
   const by=r=>r.type==='shift'?'':(r.amt?(ar?'بالمبلغ':'By amount'):(ar?'بالساعات':'By hours'));
   const rows=logList(e.id).map(r=>r.type==='shift'?[r.id,ty.shift,'',r.inD,r.inT,r.outT||(ar?'مفتوح':'Open'),r.inSrc||'',r.outSrc||'',r.outT?hh(span(r.inT,r.outT)):'','',r.note||'']:[r.id,ty[r.type],by(r),rdate(r),'','','','',r.amt?'':hh(r.secs),r.amt?(r.type==='deduction'?-r.amt:r.amt):'',r.note||'']);
-  return{nm:'attendance-'+safeNm(e.name)+'-'+(ui.lfOn&&ui.lf?ui.lf.from+'_to_'+ui.lf.to:ui.month)+'.xlsx',blob:buildXlsx(LOG_HEAD[ar?'ar':'en'],rows,ar?'سجل الدوام':'Attendance log')};
+  return{nm:'attendance-'+safeNm(e.name)+'-'+(ui.lfAuto?bizDay():ui.lfOn&&ui.lf?ui.lf.from+'_to_'+ui.lf.to:ui.month)+'.xlsx',blob:buildXlsx(LOG_HEAD[ar?'ar':'en'],rows,ar?'سجل الدوام':'Attendance log')};
 }
 function salesExport(){
   const ar=lang==='ar',{branch,ids,from,to}=ui.salesres,r2=v=>Math.round(v*100)/100;
@@ -1156,13 +1161,14 @@ function recCard(r){
   return '<div class="card rec"><div class="rec-top"><span class="chip '+r.type+'">'+chip+'</span>'+(r.type==='shift'?'':'<span class="chip by">'+(r.amt?'By amount':'By hours')+'</span>')+'<span class="no grow">#'+r.id+'</span><button class="del-btn" data-act="rec-del" data-rid="'+r.id+'" aria-label="Delete record #'+r.id+'">'+ic('trash',22)+'</button></div>'+body+'</div>';
 }
 const monthLabel=m=>{const[y,mm]=m.split('-').map(Number);return MONL[mm-1]+' '+y};
-const inLog=r=>ui.lfOn&&ui.lf?(rdate(r)>=ui.lf.from&&rdate(r)<=ui.lf.to):rdate(r).startsWith(ui.month);
-const logLabel=()=>ui.lfOn&&ui.lf?rangeLabel(ui.lf):monthLabel(ui.month);
+const recBiz=r=>r.type==='shift'?bizOf(r.inD,r.inT):rdate(r);
+const inLog=r=>ui.lfAuto?recBiz(r)===bizDay():ui.lfOn&&ui.lf?(rdate(r)>=ui.lf.from&&rdate(r)<=ui.lf.to):rdate(r).startsWith(ui.month);
+const logLabel=()=>ui.lfAuto?fmtDate(bizDay()):ui.lfOn&&ui.lf?rangeLabel(ui.lf):monthLabel(ui.month);
 const logList=id=>recs.filter(r=>r.emp==id&&inLog(r)).sort((a,b)=>(rdate(b)+(b.inT||'00:00:00')).localeCompare(rdate(a)+(a.inT||'00:00:00')));
 SCR.log=p=>{
   const e=emp(p.id);ui.logId=p.id;
   const list=logList(p.id);
-  return subhead('Attendance Log','<button class="icon-btn'+(ui.lfOn?' on':'')+'" data-act="f-open" data-k="lf" aria-label="Filter by date">'+ic('cal')+'</button><button class="icon-btn" data-act="log-export" aria-label="Export to Excel">'+ic('dl')+'</button>')+
+  return subhead('Attendance Log','<button class="icon-btn'+(ui.lfOn&&!ui.lfAuto?' on':'')+'" data-act="f-open" data-k="lf" aria-label="Filter by date">'+ic('cal')+'</button><button class="icon-btn" data-act="log-export" aria-label="Export to Excel">'+ic('dl')+'</button>')+
    '<main class="content">'+empCard(e,'Employee #'+e.id+' · '+logLabel(),'<div class="stepper"><button data-act="log-prev" aria-label="Previous month">'+ic('back',18)+'</button><button data-act="log-next" aria-label="Next month">'+ic('fwd',18)+'</button></div>')+
    '<button class="btn ghost wide" data-act="adjust" data-id="'+e.id+'">'+ic('plus',20)+' Leave / Deduction / Addition</button>'+
    (list.length?list.map(recCard).join(''):'<div class="empty">No records in '+logLabel()+'.</div>')+'</main>';
@@ -1299,7 +1305,7 @@ SCR.delivery=()=>{
 
 /* ---------- screens: call center ---------- */
 function callsOn(d){
-  const t=today();
+  const t=bizDay();
   if(d===t||d===addDays(t,-1)){const tag=d===t?'Today':'Yesterday';return calls.filter(c=>c.when.startsWith(tag)).map(c=>({num:c.num,dir:c.dir,len:c.len,date:d,time:c.when.split(' ')[1]}))}
   const r=lcg(hash('c'+d)),n=6+Math.floor(r()*7),keys=Object.keys(contacts),out=[];
   for(let i=0;i<n;i++){
@@ -1315,13 +1321,13 @@ function callsInRange(f,t){
   return out.sort((x,y)=>(y.date+y.time).localeCompare(x.date+x.time));
 }
 SCR.calls=()=>{
-  if(!ui.cf)ui.cf={from:today(),to:today()};
+  if(!ui.cf)ui.cf={from:bizDay(),to:bizDay()};
   const o=ui.cf,all=callsInRange(o.from,o.to),t=ui.callTab,cnt=k=>k==='all'?all.length:all.filter(c=>c.dir===k).length;
   const list=all.filter(c=>t==='all'||c.dir===t);
   const tab=(k,l)=>'<button data-act="call-tab" data-v="'+k+'" aria-pressed="'+(t===k)+'">'+l+' · '+cnt(k)+'</button>';
   const lab={in:'Incoming',out:'Outgoing',miss:'Missed'};
-  const isToday=o.from===today()&&o.to===today();
-  return topbar()+'<main class="content"><h1 class="big">Call center</h1><p class="lead">'+(isToday?'Today’s calls · '+fmtDate(today()):'Past calls · '+rangeLabel(o))+'</p>'+
+  const isToday=o.from===bizDay()&&o.to===bizDay();
+  return topbar()+'<main class="content"><h1 class="big">Call center</h1><p class="lead">'+(isToday?'Today’s calls · '+fmtDate(bizDay()):'Past calls · '+rangeLabel(o))+'</p>'+
    '<button class="btn ghost wide filter-btn" data-act="f-open" data-k="cf" aria-label="Filter calls by date"><span style="display:flex;align-items:center;gap:10px;color:var(--ink)">'+ic('filter',20)+'Filter by date</span><span>'+rangeLabel(o)+'</span></button>'+
    '<div class="tabs">'+tab('all','All')+tab('out','Outgoing')+tab('in','Incoming')+tab('miss','Missed')+'</div>'+
    '<div>'+(list.length?list.map(c=>{const nm=contacts[c.num];return '<div class="li"><div class="call-ic '+c.dir+'">'+ic(c.dir==='out'?'cout':'cin',20)+'</div><div class="grow"><div class="nm" style="font-size:16px">'+(nm?esc(nm):'<span class="new">New</span>')+'</div><div class="sb mono" style="font-size:14px">'+c.num+'</div></div><div style="text-align:right"><div class="sb">'+(c.date===today()?'Today '+c.time:fmtShort(c.date,c.time))+'</div><div class="sb" style="'+(c.dir==='miss'?'color:var(--danger);font-weight:600':'')+'">'+(c.dir==='miss'?'Missed':lab[c.dir]+(c.len?' · '+c.len:''))+'</div></div></div>'}).join(''):'<div class="empty">No calls in this period.</div>')+'</div></main>';
@@ -1331,7 +1337,7 @@ SCR.calls=()=>{
 const addDays=(str,n)=>{const d=new Date(str+'T00:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const daysBetween=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);
 function ordersOn(d){
-  if(d===today())return orders.map(o=>({...o,date:d}));
+  if(d===bizDay())return orders.map(o=>({...o,date:d}));
   const r=lcg(hash('o'+d)),n=7+Math.floor(r()*7),types=['delivery','hall','takeaway'],out=[],base=100+hash(d)%800;
   for(let i=0;i<n;i++){
     const type=types[Math.floor(r()*3)],mins=17*60+Math.floor(r()*5*60);
@@ -1347,32 +1353,33 @@ function ordersInRange(f,t){
   for(let d=f,k=0;d<=t&&k<63;d=addDays(d,1),k++)out.push(...ordersOn(d));
   return out.sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
 }
-const rangeLabel=o=>{const t=today();
+const rangeLabel=o=>{const t=bizDay();
   if(o.from===o.to)return o.from===t?'Today':o.from===addDays(t,-1)?'Yesterday':fmtDate(o.from);
   return fmtDate(o.from)+' – '+fmtDate(o.to)};
 SCR.orders=()=>{
-  if(!ui.of)ui.of={from:today(),to:today()};
+  if(!ui.of)ui.of={from:bizDay(),to:bizDay()};
   const o=ui.of,multi=o.from!==o.to,all=ordersInRange(o.from,o.to);
   const t=ui.orderTab,cnt=k=>k==='all'?all.length:all.filter(x=>x.type===k).length;
   const list=all.filter(x=>t==='all'||x.type===t);
   const done=list.filter(x=>x.ok),sum=done.reduce((a,x)=>a+x.amt,0);
   const tab=(k,l)=>'<button data-act="order-tab" data-v="'+k+'" aria-pressed="'+(t===k)+'">'+l+' · '+cnt(k)+'</button>';
   const lab={delivery:'Delivery',hall:'Hall',takeaway:'Takeaway'};
-  const isToday=o.from===today()&&o.to===today();
-  return topbar()+'<main class="content"><h1 class="big">Orders</h1><p class="lead">'+(isToday?'Everything executed today · '+fmtDate(today()):'Past orders · '+rangeLabel(o))+'</p>'+
+  const isToday=o.from===bizDay()&&o.to===bizDay();
+  return topbar()+'<main class="content"><h1 class="big">Orders</h1><p class="lead">'+(isToday?'Everything executed today · '+fmtDate(bizDay()):'Past orders · '+rangeLabel(o))+'</p>'+
    '<button class="btn ghost wide filter-btn" data-act="f-open" data-k="of" aria-label="Filter orders by date">'+'<span style="display:flex;align-items:center;gap:10px;color:var(--ink)">'+ic('filter',20)+'Filter by date</span><span>'+rangeLabel(o)+'</span></button>'+
    '<div class="sumrow"><div class="card"><div class="k">Orders</div><div class="v">'+done.length+'</div></div><div class="card"><div class="k">Sales</div><div class="v">'+money(sum)+'</div></div></div>'+
    '<div class="tabs">'+tab('all','All')+tab('delivery','Delivery')+tab('hall','Hall')+tab('takeaway','Takeaway')+'</div>'+
    '<div>'+(list.length?list.map(x=>'<div class="li"><span class="otype '+x.type+'">'+lab[x.type]+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+x.no+'</div><div class="sb">'+(multi||x.date!==today()?fmtShort(x.date,x.time).replace(/, (\d\d:\d\d)$/,' · $1'):x.time)+' · '+esc(x.det)+'</div></div><div style="text-align:right"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.ok?'':'<div class="cancelled">Cancelled</div>')+'</div></div>').join(''):'<div class="empty">No orders in this period.</div>')+'</div></main>';
 };
 function filterSheet(k){
-  if(k==='lf'&&!ui.lfOn){const[y,m]=ui.month.split('-').map(Number);ui.lf={from:ui.month+'-01',to:ui.month+'-'+pad(new Date(y,m,0).getDate())}}
-  const o=ui[k],title=k==='of'?'Filter orders':k==='lf'?'Filter attendance':'Filter calls',what=k==='of'?'older orders':k==='lf'?'records':'older calls',mx=k==='lf'?'':' max="'+today()+'"';
+  if(k==='lf'&&!ui.lfOn){ui.lf={from:bizDay(),to:bizDay()}}
+  if(k==='df'&&!ui.df)ui.df={from:bizDay(),to:bizDay()};
+  const o=ui[k],title=k==='of'?'Filter orders':k==='lf'?'Filter attendance':k==='df'?'Filter delivered orders':'Filter calls',what=k==='of'?'older orders':k==='lf'?'records':k==='df'?'older orders':'older calls',mx=k==='lf'?'':' max="'+today()+'"';
   openSheet('<div class="grab"></div><div class="fpad"><h2>'+title+'</h2><div class="tabs wrap">'+
    [['today','Today'],['yesterday','Yesterday'],['7','Last 7 days'],['month','This month']].map(([v,l])=>'<button data-act="f-quick" data-k="'+k+'" data-v="'+v+'" aria-pressed="false">'+l+'</button>').join('')+'</div>'+
    '<div class="two-in"><div><div class="fl" style="margin-bottom:8px">From date</div><input class="field plain" type="date" value="'+o.from+'"'+mx+' data-bind="'+k+'.from" aria-label="From date"></div><div><div class="fl" style="margin-bottom:8px">To date</div><input class="field plain" type="date" value="'+o.to+'"'+mx+' data-bind="'+k+'.to" aria-label="To date"></div></div>'+
    '<p class="small" style="margin:0">Pick up to 62 days to bring back '+what+'.</p>'+
-   '<div class="dlg-actions"><button class="btn ghost" data-act="f-reset" data-k="'+k+'">'+(k==='lf'?'This month':'Back to today')+'</button><button class="btn dark" style="min-height:50px;font-size:16px" data-act="f-apply" data-k="'+k+'">'+(k==='of'?'Show orders':k==='lf'?'Show records':'Show calls')+'</button></div></div>');
+   '<div class="dlg-actions"><button class="btn ghost" data-act="f-reset" data-k="'+k+'">'+(k==='lf'?'Today':'Back to today')+'</button><button class="btn dark" style="min-height:50px;font-size:16px" data-act="f-apply" data-k="'+k+'">'+(k==='of'||k==='df'?'Show orders':k==='lf'?'Show records':'Show calls')+'</button></div></div>');
 }
 
 /* ---------- driver orders (opens first) ---------- */
@@ -1382,7 +1389,7 @@ const DRIVERS=['driver 1','driver 2'];
 const DITEMS=[['سلطه عربيه',4],['شاورما دجاج',3],['برجر لحم',5],['بيبسي',1],['فلافل',2]];
 const mkItems=amt=>{const it=DITEMS.find(x=>x[1]===amt)||['سلطه عربيه',amt];return[{n:it[0],q:1,p:amt}]};
 let dord=(()=>{
-  const t=today(),out=[];
+  const t=bizDay(),out=[];
   [[184,4,'17:14'],[183,3,'17:14'],[182,2,'17:13']].forEach(([no,a,tm])=>out.push({no,place:'alatlal',date:t,time:tm,amt:a,st:'pending',drv:'',items:mkItems(a)}));
   out.push({no:185,place:'alatlal',date:t,time:'18:02',amt:4,st:'way',drv:'driver 1',items:mkItems(4)});
   const amts=[4,7,3,5,2,6],places=['alatlal - السوق','السوق','alatlal - المخيم','المخيم'];
@@ -1404,9 +1411,11 @@ SCR.pending=()=>{const l=dord.filter(o=>o.st==='pending');
 SCR.way=()=>{const l=dord.filter(o=>o.st==='way');
   return topbar()+'<main class="content tabpage"><h1 class="big">In delivery</h1><p class="lead">'+l.length+(l.length===1?' order':' orders')+' on the way</p>'+
   (l.length?l.map(o=>ocard(o,eyeB(o)+(ROLE==='driver'?'':'<button class="obtn" data-act="drv-swap" data-no="'+o.no+'" aria-label="Change driver">'+ic('swap',24)+'</button>')+'<button class="obtn pri" data-act="drv-call" data-no="'+o.no+'" aria-label="Call customer">'+ic('phone',24)+'</button><button class="obtn done" data-act="drv-done-ask" data-no="'+o.no+'">'+ic('check',22)+'<span>Mark as delivered</span></button>')).join(''):'<div class="empty">No orders are on the way.</div>')+'</main>'+tabbar('way')};
-SCR.done=()=>{const l=dord.filter(o=>o.st==='done').sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+SCR.done=()=>{if(!ui.df)ui.df={from:bizDay(),to:bizDay()};const f=ui.df;
+  const l=dord.filter(o=>{const b=bizOf(o.date,o.time);return o.st==='done'&&b>=f.from&&b<=f.to}).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
   return topbar()+'<main class="content tabpage"><div class="orow" style="align-items:flex-start"><div><h1 class="big">Delivered</h1><p class="lead" style="margin-top:2px">'+l.length+' orders completed</p></div><button class="btn teal" style="min-height:44px;padding:0 20px" data-act="earn-open">Earnings</button></div>'+
-  l.map(o=>ocard(o,eyeB(o))).join('')+'</main>'+tabbar('done')};
+  '<button class="btn ghost wide filter-btn" data-act="f-open" data-k="df" aria-label="Filter delivered orders by date"><span style="display:flex;align-items:center;gap:10px;color:var(--ink)">'+ic('filter',20)+'Filter by date</span><span>'+rangeLabel(f)+'</span></button>'+
+  (l.length?l.map(o=>ocard(o,eyeB(o))).join(''):'<div class="empty">No delivered orders in this period.</div>')+'</main>'+tabbar('done')};
 const TBLS=[[1,'Free',0],[2,'Occupied',12.5],[3,'Occupied',8],[4,'Free',0],[5,'Occupied',21],[6,'Free',0]];
 SCR.tbl=()=>topbar()+'<main class="content tabpage"><h1 class="big">Tables</h1><p class="lead">'+TBLS.filter(t=>t[1]==='Occupied').length+' of '+TBLS.length+' tables occupied</p><div class="grid2">'+
   TBLS.map(([n,s,a])=>'<div class="card" style="padding:16px"><div class="sb">Table</div><div class="nm" style="font-size:26px">'+n+'</div><div class="tags"><span class="tg '+(s==='Free'?'ok':'wait')+'">'+s+'</span></div>'+(a?'<div class="amt" style="margin-top:8px">'+usd(a)+'</div>':'')+'</div>').join('')+'</div></main>'+tabbar('tbl');
@@ -1424,8 +1433,8 @@ function driverSheet(o,swap){
    '<button class="btn ghost wide" data-act="close">Cancel</button></div>');
 }
 function earnSheet(){
-  if(!ui.earn)ui.earn={q:'today',from:today(),to:today(),drv:'driver 1'};if(ROLE==='driver')ui.earn.drv=DRV_NAME;
-  const e=ui.earn,l=dord.filter(o=>o.st==='done'&&o.drv===e.drv&&o.date>=e.from&&o.date<=e.to).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+  if(!ui.earn)ui.earn={q:'today',from:bizDay(),to:bizDay(),drv:'driver 1'};if(ROLE==='driver')ui.earn.drv=DRV_NAME;
+  const e=ui.earn,l=dord.filter(o=>o.st==='done'&&o.drv===e.drv&&bizOf(o.date,o.time)>=e.from&&bizOf(o.date,o.time)<=e.to).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
   const ord=l.reduce((a,o)=>a+o.amt,0),fees=l.length;
   const qb=[['today','Today'],['7','7d'],['30','30d'],['all','All']].map(([v,t])=>'<button data-act="earn-q" data-v="'+v+'" aria-pressed="'+(e.q===v)+'">'+t+'</button>').join('');
   openSheet('<div class="grab"></div><div class="fpad"><div class="orow"><h2 style="margin:0">Driver earnings</h2><button class="icon-btn" data-act="close" aria-label="Close">'+ic('x',22)+'</button></div><div class="tabs q4">'+qb+'</div>'+
@@ -1606,7 +1615,7 @@ function act(a,d,el){
   case 'drv-done-ask':{const o=ordNo(d.no);confirmDlg('Mark as delivered','Order #'+o.no+' was received by the customer.','drv-done','Delivered','data-no="'+o.no+'"');break}
   case 'drv-done':{const o=ordNo(d.no),n=new Date();o.st='done';o.date=today();o.time=pad(n.getHours())+':'+pad(n.getMinutes());closeOverlay();render();toast('Order #'+o.no+' delivered');break}
   case 'earn-open':earnSheet();break;
-  case 'earn-q':{const e=ui.earn,t=today();e.q=d.v;e.to=t;e.from=d.v==='today'?t:d.v==='7'?addDays(t,-6):d.v==='30'?addDays(t,-29):'2000-01-01';earnSheet();break}
+  case 'earn-q':{const e=ui.earn,t=bizDay();e.q=d.v;e.to=t;e.from=d.v==='today'?t:d.v==='7'?addDays(t,-6):d.v==='30'?addDays(t,-29):'2000-01-01';earnSheet();break}
   case 'idsave':saveIdCard(d.id);break;
   case 'lang':setLang(d.v);break;
   case 'signout':signOut();break;
@@ -1653,8 +1662,8 @@ function act(a,d,el){
     }
     backTo('employees');break}
   case 'log':closeOverlay();go('log',{id:d.id});break;
-  case 'log-prev':case 'log-next':{ui.lfOn=false;const[y,m]=ui.month.split('-').map(Number);const n=new Date(y,m-1+(a==='log-next'?1:-1),1);ui.month=n.getFullYear()+'-'+pad(n.getMonth()+1);render();break}
-  case 'log-today':ui.month=today().slice(0,7);ui.lfOn=false;render();break;
+  case 'log-prev':case 'log-next':{if(ui.lfAuto){ui.month=bizDay().slice(0,7)}ui.lfAuto=false;ui.lfOn=false;const[y,m]=ui.month.split('-').map(Number);const n=new Date(y,m-1+(a==='log-next'?1:-1),1);ui.month=n.getFullYear()+'-'+pad(n.getMonth()+1);render();break}
+  case 'log-today':ui.lfAuto=true;ui.lfOn=false;render();break;
   case 'rec-del':{const r=recs.find(x=>x.id==d.rid);confirmDlg('Delete this record?','You are about to delete record <b>#'+r.id+'</b> ('+r.type+') from <b>'+esc(emp(r.emp).name)+'</b>’s attendance log.','rec-del-do','Delete','data-rid="'+r.id+'"',true);break}
   case 'rec-del-do':recs=recs.filter(x=>x.id!=d.rid);closeOverlay();render();toast('Record deleted');break;
   case 'adjust':closeOverlay();ui.adj={id:d.id,type:'addition',mode:'hours',date:today(),h:'1',m:'0',amt:'',note:''};go('adjust',{id:d.id});break;
@@ -1690,9 +1699,9 @@ function act(a,d,el){
   case 'call-tab':ui.callTab=d.v;render();break;
   case 'order-tab':ui.orderTab=d.v;render();break;
   case 'f-open':filterSheet(d.k);break;
-  case 'f-quick':{const t=today();let f=t,to=t;if(d.v==='yesterday'){f=to=addDays(t,-1)}else if(d.v==='7'){f=addDays(t,-6)}else if(d.v==='month'){f=t.slice(0,8)+'01'}ui[d.k]={from:f,to:to};filterSheet(d.k);break}
-  case 'f-apply':{const o=ui[d.k];if(!o.from||!o.to||o.from>o.to){toast('Pick a valid date range');break}if(daysBetween(o.from,o.to)>61){toast('Pick a range of up to 62 days');break}closeOverlay();if(d.k==='of')ui.orderTab='all';else if(d.k==='lf')ui.lfOn=true;else ui.callTab='all';render();break}
-  case 'f-reset':if(d.k==='lf'){ui.lfOn=false;ui.month=today().slice(0,7);closeOverlay();render();break}ui[d.k]={from:today(),to:today()};if(d.k==='of')ui.orderTab='all';else ui.callTab='all';closeOverlay();render();break;
+  case 'f-quick':{const t=bizDay();let f=t,to=t;if(d.v==='yesterday'){f=to=addDays(t,-1)}else if(d.v==='7'){f=addDays(t,-6)}else if(d.v==='month'){f=t.slice(0,8)+'01'}ui[d.k]={from:f,to:to};filterSheet(d.k);break}
+  case 'f-apply':{const o=ui[d.k];if(!o.from||!o.to||o.from>o.to){toast('Pick a valid date range');break}if(daysBetween(o.from,o.to)>61){toast('Pick a range of up to 62 days');break}closeOverlay();if(d.k==='of')ui.orderTab='all';else if(d.k==='lf'){ui.lfOn=true;ui.lfAuto=false}else if(d.k==='df'){}else ui.callTab='all';render();break}
+  case 'f-reset':if(d.k==='lf'){ui.lfOn=false;ui.lfAuto=true;closeOverlay();render();break}ui[d.k]={from:bizDay(),to:bizDay()};if(d.k==='of')ui.orderTab='all';else ui.callTab='all';closeOverlay();render();break;
   case 'sales-run':{const s=ui.sales;if(!s.sel.size){toast('Select at least one cashier');break}if(!s.from||!s.to||s.from>s.to){toast('Pick a valid date range');break}go('salesres',{branch:s.branch,ids:[...s.sel],from:s.from,to:s.to});break}
   }
 }
@@ -1700,7 +1709,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#overlay').inn
 /* ---- Live mode: Supabase sign-in and saving (only when SM_CONFIG is present) ---- */
 let sb=null,LIVE=false,ME=null,ROLE='super',DRV_NAME='';
 try{if(window.SM_CONFIG&&window.supabase){sb=window.supabase.createClient(window.SM_CONFIG.url,window.SM_CONFIG.key,{auth:{persistSession:true,autoRefreshToken:true}});LIVE=true}}catch(e){LIVE=false}
-Object.assign(AR,{'Filter attendance':'تصفية سجل الدوام','Show records':'عرض السجلات','Pick up to 62 days to bring back records.':'اختر حتى 62 يومًا لعرض السجلات.','Excel file ready':'ملف الإكسل جاهز','Could not create the file':'تعذّر إنشاء الملف','You are already checked in':'أنت مسجّل دخول بالفعل','You are already checked out':'أنت مسجّل خروج بالفعل','You can’t check in before 10 minutes':'لا يمكنك تسجيل الدخول قبل ١٠ دقائق','You can’t check out before 10 minutes':'لا يمكنك تسجيل الخروج قبل ١٠ دقائق','Checked in successfully':'تم تسجيل الدخول بنجاح','Welcome back':'أهلًا بعودتك','Checked out successfully':'تم تسجيل الخروج بنجاح','See you soon':'نراك قريبًا','OK':'تم','Too soon':'مبكر جدًا','Too soon. Try again in':'مبكر جدًا. حاول بعد','Try again in':'حاول مرة أخرى بعد','Already checked in':'مسجّل دخول بالفعل','No open check-in to close':'لا يوجد تسجيل دخول مفتوح لإغلاقه','Employee is inactive':'الموظف غير فعّال','Scan employee QR code':'مسح رمز QR للموظف','Choose what to record, then point the camera at the employee’s ID card.':'اختر ما تريد تسجيله ثم وجّه الكاميرا إلى بطاقة الموظف.','Checked in':'تم تسجيل الدخول','Checked out':'تم تسجيل الخروج','is already checked in':'مسجّل دخول بالفعل','No open check-in to close for':'لا يوجد تسجيل دخول مفتوح لإغلاقه لـ','worked':'عمل','is inactive':'غير فعّال','Employee not found':'الموظف غير موجود','The camera is not available. Allow camera access for this app and try again.':'الكاميرا غير متاحة. اسمح للتطبيق باستخدام الكاميرا وحاول مرة أخرى.','QR scanning is not available in this browser.':'مسح QR غير مدعوم في هذا المتصفح.','This is not an employee QR code.':'هذا ليس رمز QR لموظف.','Please wait…':'يرجى الانتظار…','Point the camera at the employee’s QR code':'وجّه الكاميرا إلى رمز QR للموظف','Done':'تم','Sign in':'تسجيل الدخول','Create account':'إنشاء حساب','Email':'البريد الإلكتروني','Password':'كلمة المرور','Sign out':'تسجيل الخروج','Signed in as':'مسجّل الدخول باسم','Enter your email and password':'أدخل البريد الإلكتروني وكلمة المرور','Password must be at least 8 characters':'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل','Wrong email or password':'البريد الإلكتروني أو كلمة المرور غير صحيحة','Account created. Check your email to confirm it, then sign in.':'تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.','Could not connect. Check your internet and try again.':'تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.','This account has no access. Ask the administrator.':'هذا الحساب لا يملك صلاحية. تواصل مع المسؤول.','Loading your data…':'جارٍ تحميل بياناتك…','Could not save. Your last change may be lost.':'تعذّر الحفظ. قد يضيع آخر تعديل.','Your restaurant data is private to your account':'بيانات مطعمك خاصة بحسابك'});
+Object.assign(AR,{'New work day started':'بدأ يوم عمل جديد','Filter delivered orders':'تصفية الطلبات المسلّمة','No delivered orders in this period.':'لا توجد طلبات مسلّمة في هذه الفترة.','Filter attendance':'تصفية سجل الدوام','Show records':'عرض السجلات','Pick up to 62 days to bring back records.':'اختر حتى 62 يومًا لعرض السجلات.','Excel file ready':'ملف الإكسل جاهز','Could not create the file':'تعذّر إنشاء الملف','You are already checked in':'أنت مسجّل دخول بالفعل','You are already checked out':'أنت مسجّل خروج بالفعل','You can’t check in before 10 minutes':'لا يمكنك تسجيل الدخول قبل ١٠ دقائق','You can’t check out before 10 minutes':'لا يمكنك تسجيل الخروج قبل ١٠ دقائق','Checked in successfully':'تم تسجيل الدخول بنجاح','Welcome back':'أهلًا بعودتك','Checked out successfully':'تم تسجيل الخروج بنجاح','See you soon':'نراك قريبًا','OK':'تم','Too soon':'مبكر جدًا','Too soon. Try again in':'مبكر جدًا. حاول بعد','Try again in':'حاول مرة أخرى بعد','Already checked in':'مسجّل دخول بالفعل','No open check-in to close':'لا يوجد تسجيل دخول مفتوح لإغلاقه','Employee is inactive':'الموظف غير فعّال','Scan employee QR code':'مسح رمز QR للموظف','Choose what to record, then point the camera at the employee’s ID card.':'اختر ما تريد تسجيله ثم وجّه الكاميرا إلى بطاقة الموظف.','Checked in':'تم تسجيل الدخول','Checked out':'تم تسجيل الخروج','is already checked in':'مسجّل دخول بالفعل','No open check-in to close for':'لا يوجد تسجيل دخول مفتوح لإغلاقه لـ','worked':'عمل','is inactive':'غير فعّال','Employee not found':'الموظف غير موجود','The camera is not available. Allow camera access for this app and try again.':'الكاميرا غير متاحة. اسمح للتطبيق باستخدام الكاميرا وحاول مرة أخرى.','QR scanning is not available in this browser.':'مسح QR غير مدعوم في هذا المتصفح.','This is not an employee QR code.':'هذا ليس رمز QR لموظف.','Please wait…':'يرجى الانتظار…','Point the camera at the employee’s QR code':'وجّه الكاميرا إلى رمز QR للموظف','Done':'تم','Sign in':'تسجيل الدخول','Create account':'إنشاء حساب','Email':'البريد الإلكتروني','Password':'كلمة المرور','Sign out':'تسجيل الخروج','Signed in as':'مسجّل الدخول باسم','Enter your email and password':'أدخل البريد الإلكتروني وكلمة المرور','Password must be at least 8 characters':'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل','Wrong email or password':'البريد الإلكتروني أو كلمة المرور غير صحيحة','Account created. Check your email to confirm it, then sign in.':'تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.','Could not connect. Check your internet and try again.':'تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.','This account has no access. Ask the administrator.':'هذا الحساب لا يملك صلاحية. تواصل مع المسؤول.','Loading your data…':'جارٍ تحميل بياناتك…','Could not save. Your last change may be lost.':'تعذّر الحفظ. قد يضيع آخر تعديل.','Your restaurant data is private to your account':'بيانات مطعمك خاصة بحسابك'});
 const COLL=[
  {t:'branches',items:()=>BRANCHES.map((n,i)=>({id:i+1,data:{name:n}})),load:rows=>{BRANCHES.splice(0,BRANCHES.length,...rows.sort((a,b)=>a.id-b.id).map(r=>r.data.name))}},
  {t:'employees',items:()=>emps.map(e=>({id:e.id,data:e})),load:rows=>{emps=rows.map(r=>Object.assign({},r.data,{id:r.id}))}},

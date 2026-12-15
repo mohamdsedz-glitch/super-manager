@@ -91,6 +91,11 @@ svg.ic{display:block;flex:none}
  .pf-send{flex:1;min-height:54px;font-size:17px}
  .pf-bar{grid-column:1/-1;grid-row:2;display:flex;align-items:center;gap:14px;padding:0 12px;background:var(--teal);color:var(--on-teal);border-radius:0;margin:0 -10px;padding:0 22px;font-weight:600}
  .pf-bar .icon-btn{color:var(--on-teal);background:rgba(255,255,255,.15)}
+ .pf-bar{padding:0 8px 0 22px}
+ .pf-bar>.icon-btn.plain{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 2px 6px rgba(0,0,0,.18);display:grid;place-items:center;transition:background .15s,transform .1s}
+ .pf-bar>.icon-btn.plain:hover{background:rgba(255,255,255,.32)}
+ .pf-bar>.icon-btn.plain:active{background:rgba(255,255,255,.4);transform:scale(.94)}
+ .pf-bar>b{font-size:16px;letter-spacing:.2px}
 }
 .pos-wrap{display:block}
 .pos-side{display:none}

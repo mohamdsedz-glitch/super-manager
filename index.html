@@ -47,7 +47,9 @@ svg.ic{display:block;flex:none}
 .pf{display:none}
 @media (min-width:820px){
  body.wide .pf{display:grid;position:fixed;inset:0;z-index:15;background:var(--page);grid-template-columns:minmax(0,1fr) 84px 410px;grid-template-rows:minmax(0,1fr) 54px;gap:10px;padding:10px 10px 0}
- .pf-main{grid-row:1;display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+ .pf-main{grid-row:1;display:flex;flex-direction:row;gap:10px;min-width:0;min-height:0}
+ html[dir="ltr"] .pf-main{flex-direction:row-reverse}
+ .pf-body{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px}
  .pf-search{display:flex;align-items:center;gap:12px}.pf-search .field{max-width:340px;min-height:44px}
  .pf-crumb{font-weight:700;color:var(--teal-ink)}
  .pf-tiles{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));grid-auto-rows:minmax(112px,max-content);gap:10px;align-content:start}
@@ -57,8 +59,8 @@ svg.ic{display:block;flex:none}
  .pf-tile.folder{background:#e8f0fb;border-color:#b9cdea;color:#27528c}.pf-tile.folder .pp{color:#27528c}
  .pf-tile.folder.up{background:var(--chip);border-color:var(--line);color:var(--ink2)}
  .pf-tile .pq{position:absolute;top:8px;inset-inline-end:8px;min-width:26px;height:26px;border-radius:13px;background:var(--teal);color:var(--on-teal);font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px}
- .pf-secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:34vh;overflow:auto;padding-bottom:8px}
- .pf-sec{min-height:50px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:600;padding:0 10px}
+ .pf-secs{flex:0 0 270px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:56px;gap:8px;align-content:start;overflow:auto}
+ .pf-sec{text-align:center;min-height:50px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:600;padding:0 10px}
  .pf-sec.on{background:var(--teal);border-color:var(--teal);color:var(--on-teal)}
  .pf-keys{grid-row:1;display:grid;grid-template-columns:1fr;grid-auto-rows:minmax(48px,1fr);gap:8px;align-content:start}
  .pf-key{display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:700;font-size:20px;min-height:48px}.pf-key.c{color:#b3261e}.pf-key.ok{background:var(--teal);color:var(--on-teal);border-color:var(--teal)}
@@ -1181,8 +1183,8 @@ function wideCashier(){
   const keys=['7','8','9','4','5','6','1','2','3','.','0','C'].map(k=>'<button class="pf-key'+(k==='C'?' c':'')+'" data-act="pos-key" data-v="'+k+'">'+k+'</button>').join('');
   const rows=p.items.length?p.items.map(i=>'<div class="pf-row'+(p.sel===i.id?' sel':'')+'" data-act="pos-sel" data-id="'+i.id+'"><span class="nm" dir="auto">'+esc(i.n)+'</span><span class="num">'+Number(i.p).toFixed(2)+'</span><span class="qty"><button data-act="pos-dec" data-id="'+i.id+'" aria-label="Less">−</button><b>'+i.q+'</b><button data-act="pos-inc" data-id="'+i.id+'" aria-label="More">+</button></span><span class="num">'+(i.p*i.q).toFixed(2)+'</span></div>').join(''):'<div class="empty">No items in the order. Tap items to add them.</div>';
   const d=new Date();
-  return '<div class="pf"><section class="pf-main">'+(crumb?'<div class="pf-search"><span class="pf-crumb" dir="auto">'+crumb+'</span></div>':'')+
-   '<div class="pf-tiles">'+(tiles||'<div class="empty">'+(mitems.length?'No items here.':'The menu is empty. Add items from Menu first.')+'</div>')+'</div>'+
+  return '<div class="pf"><section class="pf-main"><div class="pf-body">'+(crumb?'<div class="pf-search"><span class="pf-crumb" dir="auto">'+crumb+'</span></div>':'')+
+   '<div class="pf-tiles">'+(tiles||'<div class="empty">'+(mitems.length?'No items here.':'The menu is empty. Add items from Menu first.')+'</div>')+'</div></div>'+
    '<div class="pf-secs">'+sec+'</div></section>'+
    '<div class="pf-keys">'+keys+'<button class="pf-key ok" data-act="pos-key" data-v="ok">✓</button></div>'+
    '<aside class="pf-order"><div class="pf-head"><span id="pf-clock" dir="ltr">'+today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+'</span><span>'+T('Business day')+' · '+fmtDate(bizDay())+'</span></div>'+

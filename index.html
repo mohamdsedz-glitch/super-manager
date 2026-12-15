@@ -237,6 +237,7 @@ html[dir="rtl"] .hist-d button svg{transform:scaleX(-1)}
 }
 .emp-row.ot{align-items:center}.otover{flex:none;background:#fde8e6;color:#b3261e;font-weight:800;font-size:14px;padding:6px 10px;border-radius:999px}.otbadge{display:inline-block;min-width:22px;padding:1px 7px;margin-inline-start:8px;border-radius:999px;background:#b3261e;color:#fff;font-size:13px;font-weight:800}
 .etm{flex:none;font-variant-numeric:tabular-nums;font-weight:800;font-size:16px;letter-spacing:.5px;padding:5px 10px;border-radius:10px;background:var(--chip);color:var(--ink2);direction:ltr}.etm.run{background:#e3f5ea;color:#17803f}.etm.over{background:#fde8e6;color:#b3261e}
+.jfst{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.jfst>div{flex:1;min-width:90px;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:center}.jfst b{display:block;font-size:22px}.jferr{color:#b3261e;font-size:13px;overflow-wrap:anywhere;margin:4px 0 10px}.jfhas{color:#1b7f3b;font-size:13px;margin:2px 0 8px}
 .tb-fixed{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:0 16px;border:1px solid var(--teal);background:var(--teal-soft);border-radius:14px;font-size:17px}.tb-fixed span{font-size:13px;color:var(--teal-ink);font-weight:700}
 .tcard.tfree{background:var(--teal-soft);border:1px solid var(--teal)}
 .tcard.tbusy{background:#fbe3e1;border:1px solid #e08a84}
@@ -860,7 +861,7 @@ const subhead=(t,r='')=>'<header class="top sub"><div class="in"><button class="
 const empCard=(e,sub,extra='')=>'<div class="card emp-card"><div class="av">'+esc(ini(e.name))+'</div><div class="grow"><div class="nm">'+esc(e.name)+'</div><div class="sb">'+(sub==null?'Employee #'+e.id:sub)+'</div></div>'+extra+'</div>';
 
 /* drawer */
-const NAV=[['pending','Driver orders','truck'],['orders','Orders','orders'],['calls','Call log','phone'],['employees','Employees','users'],['delivery','Delivery places','pin'],['sales','Sales calculator','calc'],['cashier','Cashier','calc'],['tables','Tables','table'],['menu','Menu','orders'],['printers','Printers','printer'],['invoice','Invoice design','printer'],['master','Clients','users']];
+const NAV=[['pending','Driver orders','truck'],['orders','Orders','orders'],['calls','Call log','phone'],['employees','Employees','users'],['delivery','Delivery places','pin'],['sales','Sales calculator','calc'],['cashier','Cashier','calc'],['tables','Tables','table'],['menu','Menu','orders'],['printers','Printers','printer'],['invoice','Invoice design','printer'],['jofotara','National invoice','printer'],['master','Clients','users']];
 /* ---------- services bought by the client ---------- */
 const SVCS=[['staff','Staff and attendance'],['delivery','Delivery service'],['cashier','Cashier service'],['hall','Hall and tables'],['callcenter','Call center service']];
 const APP_VER='16.0';
@@ -1323,6 +1324,58 @@ const isOutItem=i=>{const l=opsOutL();return !!i&&(l.i.includes(i.id)||l.c.inclu
 function effRoute(m){const r=(ops.rt||{})[opsBr()]||{},ri=r.i||{},rc=r.c||{};if(ri[m.id]!=null)return ri[m.id];if(m.sub&&rc[m.sub]!=null)return rc[m.sub];if(m.cat&&rc[m.cat]!=null)return rc[m.cat];return m.route||'cash'}
 const opsCopy=()=>JSON.parse(JSON.stringify(ops));
 let invs={name:'',logo:'',thanks:'',bph:{},baddr:{}},invLogoImg=null;
+let jf={on:false,name:'',tin:'',seq:'',kind:'sales',taxPct:16},jfHas=false,jfHint='';
+const jfCfg=()=>({on:!!jf.on,name:jf.name||'',tin:jf.tin||'',seq:jf.seq||'',kind:jf.kind==='income'?'income':'sales',taxPct:Number(jf.taxPct)||0});
+const jfUuid=()=>{try{if(crypto.randomUUID)return crypto.randomUUID()}catch(e){}return'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})};
+const jfNextIcv=()=>Math.max(0,...orders.map(o=>(o.jf&&o.jf.i)||0))+1;
+const jfBusy=new Set(),jfImgs={};
+function jfLoadImg(b){return new Promise(res=>{const im=new Image();im.onload=im.onerror=()=>res();im.src='data:image/png;base64,'+b;jfImgs[b]=im})}
+async function jfCall(body){try{const h=await authHdr();if(!h)return{error:'nosess'};const r=await sb.functions.invoke('jofotara',{headers:h,body});let d=r.data;if(r.error&&!d){try{d=await r.error.context.json()}catch(_){return{error:'net'}}}return d||{error:'net'}}catch(e){return{error:'net'}}}
+async function jfSend(o){
+  if(!jf.on||!LIVE||!o||!o.jf||o.jf.st==='ok'||o.jf.st==='err'||o.ok===false||jfBusy.has(o.jf.u))return;
+  const u=o.jf.u;jfBusy.add(u);
+  try{
+    const items=(o.items||[]).map(i=>({n:i.n,q:Number(i.q)||1,p:Number(i.p)||0})),sum=items.reduce((a,i)=>a+i.q*i.p,0),fee=Math.round((Number(o.amt)-sum)*1000)/1000,dt=/^\d{4}-\d{2}-\d{2}$/.test(o.date)?o.date:today();
+    const r=await jfCall({action:'submit',order:{id:dt.replace(/-/g,'')+'-'+(Math.max(0,BRANCHES.indexOf(o.br||BRANCHES[0]))+1)+'-'+o.no,uuid:u,icv:o.jf.i,date:dt,items,fee:fee>0.0005?fee:0,cn:(o.cust&&o.cust.name)||''}});
+    if(r.ok){const q=r.qr||'';if(/^iVBOR/.test(q))await jfLoadImg(q);o.jf={u,i:o.jf.i,st:'ok',qr:q,num:r.num||''}}
+    else if(r.retry||r.skipped||(r.error&&!r.errors)){/* stay pending, retried later */}
+    else o.jf=Object.assign({},o.jf,{st:'err',e:((r.errors&&r.errors.length?r.errors:['?']).join(' | ')).slice(0,400)});
+    schedSave()
+  }finally{jfBusy.delete(u)}
+}
+const jfEnsure=o=>Promise.race([jfSend(o),new Promise(r=>setTimeout(r,4000))]);
+function jfQrCanvas(t){try{if(/^iVBOR/.test(t)){const im=jfImgs[t];return im&&im.naturalWidth?im:null}
+  const d=document.createElement('div');d.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(d);new QRCode(d,{text:t,width:260,height:260,correctLevel:QRCode.CorrectLevel.L});const c=d.querySelector('canvas');document.body.removeChild(d);return c}catch(e){return null}}
+function jfStats(){const s={ok:0,pending:0,err:0,last:''};orders.forEach(o=>{if(!o.jf||o.ok===false)return;s[o.jf.st==='ok'?'ok':o.jf.st==='err'?'err':'pending']++;if(o.jf.st==='err'&&!s.last)s.last=o.jf.e||''});return s}
+function jfRead(){const g=i=>(document.getElementById(i)||{value:''}).value.trim();if(!document.getElementById('jf-n'))return{};jf.name=g('jf-n');jf.tin=g('jf-t').replace(/\D/g,'');jf.seq=g('jf-s').replace(/\D/g,'');jf.kind=g('jf-k')==='income'?'income':'sales';jf.taxPct=jf.kind==='income'?0:(Number(g('jf-x'))||0);return{ci:g('jf-ci'),sk:g('jf-sk')}}
+SCR.jofotara=()=>{const s=jfStats();return topbar()+'<main class="content"><h1 class="big" style="font-size:28px">'+T('National invoice (JoFotara)')+'</h1><p class="lead">'+T('Each invoice is sent to the Jordan tax system when it is issued, and the tax QR code is printed on it.')+'</p>'+
+ '<button class="btn '+(jf.on?'deep':'ghost')+' wide" data-act="jf-on" style="min-height:50px">'+(jf.on?T('Linking is ON'):T('Linking is OFF'))+'</button>'+
+ '<div class="fl" style="margin:10px 0 0">'+T('Business name (as registered)')+'</div><input class="field" id="jf-n" dir="auto" autocomplete="off" value="'+esc(jf.name)+'">'+
+ '<div class="fl" style="margin:0">'+T('Tax number')+'</div><input class="field" id="jf-t" dir="ltr" inputmode="numeric" autocomplete="off" value="'+esc(jf.tin)+'">'+
+ '<div class="fl" style="margin:0">'+T('Income source sequence')+'</div><input class="field" id="jf-s" dir="ltr" inputmode="numeric" autocomplete="off" value="'+esc(jf.seq)+'">'+
+ '<div class="fl" style="margin:0">'+T('Invoice type')+'</div><select class="field" id="jf-k"><option value="sales"'+(jf.kind==='sales'?' selected':'')+'>'+T('Sales (with sales tax)')+'</option><option value="income"'+(jf.kind==='income'?' selected':'')+'>'+T('Income (no sales tax)')+'</option></select>'+
+ '<div class="fl" style="margin:0">'+T('Sales tax %')+'</div><input class="field" id="jf-x" dir="ltr" inputmode="decimal" autocomplete="off" value="'+esc(String(jf.taxPct))+'">'+
+ '<h2 style="font-size:18px;margin:14px 0 4px">'+T('Portal keys')+'</h2><p class="lead" style="font-size:13px;margin:0 0 6px">'+T('From the tax portal, devices linking screen. They are stored on the server only and are never shown again.')+'</p>'+
+ (jfHas?'<div class="jfhas">✓ '+T('Keys saved')+(jfHint?' · '+esc(jfHint):'')+' — '+T('leave empty to keep them')+'</div>':'')+
+ '<div class="fl" style="margin:0">Client ID</div><input class="field" id="jf-ci" dir="ltr" autocomplete="off" value="">'+
+ '<div class="fl" style="margin:0">Secret Key</div><input class="field" id="jf-sk" type="password" dir="ltr" autocomplete="new-password" value="">'+
+ '<button class="btn dark" style="min-height:52px;font-size:16px;margin:10px 0 14px;width:100%" data-act="jf-save">'+T('Save')+'</button>'+
+ '<h2 style="font-size:18px;margin:6px 0 4px">'+T('Submission status')+'</h2><div class="jfst"><div><b>'+s.ok+'</b>'+T('Accepted')+'</div><div><b>'+s.pending+'</b>'+T('Waiting')+'</div><div><b>'+s.err+'</b>'+T('Rejected')+'</div></div>'+
+ (s.err?'<div class="jferr">'+esc(s.last)+'</div><button class="btn ghost wide" data-act="jf-retry">'+T('Retry rejected invoices')+'</button>':'')+
+ '</main>'};
+async function jfSaveAct(){
+  const k=jfRead();if(jf.on&&(!jf.name||!jf.tin||!jf.seq)){toast(T('Fill the name, tax number and income source sequence'));return}
+  if(k.ci||k.sk){const r=await jfCall({action:'save',client_id:k.ci,secret_key:k.sk});if(!r||!r.ok){toast((r&&r.error&&r.error!=='net'&&r.error!=='nosess')?r.error:T('Could not reach the server. Check your internet and try again.'));return}jfHas=true;jfHint=k.ci?k.ci.slice(0,4)+'…':jfHint}
+  if(jf.on&&!jfHas){toast(T('Enter the Client ID and Secret Key'));return}
+  render();toast(T('Saved'))}
+let jfT=null;
+function jfStart(){clearInterval(jfT);if(!LIVE||!['super','cashier','captain'].includes(ROLE))return;
+  if(ROLE==='super')jfCall({action:'status'}).then(r=>{if(r&&r.ok){jfHas=!!r.has;jfHint=r.client_hint||'';if(cur().id==='jofotara')render()}});
+  jfT=setInterval(async()=>{try{if(!loaded||saving||document.hidden)return;
+    if(ROLE!=='super'){const r=await sb.from('settings').select('id,data').eq('id',3).maybeSingle();if(r&&r.data&&r.data.data){const n=Object.assign({on:false,name:'',tin:'',seq:'',kind:'sales',taxPct:16},r.data.data);if(JSON.stringify(n)!==JSON.stringify(jfCfg())&&(!snap.settings||snap.settings.get(3)===JSON.stringify(jfCfg()))){jf=n;snap.settings&&snap.settings.set(3,JSON.stringify(jfCfg()))}}}
+    if(!jf.on)return;let n=0;for(const o of orders){if(o.jf&&o.jf.st==='pending'&&o.ok!==false){await jfSend(o);if(++n>=5)break}}}catch(e){}},45000)}
+function printHallInvoice(o){if(chromeLocalPrint()){browserPrint(o);return}const hc=printers.filter(x=>x.kind==='hallcash');if(!hc.length)return;if(window.smDesktop&&smDesktop.print)sendJobs(hc.map(p=>({p,mode:'full',items:o.items})),o);else if(LIVE&&ME)enqueuePrint('invoice',o)}
+
 function setInvLogo(){invLogoImg=null;if(invs.logo){const im=new Image();im.onload=()=>{invLogoImg=im;if(cur&&cur().id==='invoice')ivPreview()};im.src=invs.logo}}
 const curUserName=()=>(ROLE==='cashier'||ROLE==='captain')?((emp(EMP_ID)||{}).name||''):ROLE==='super'?T('Manager'):'';
 
@@ -1337,7 +1390,7 @@ const nextNo=()=>{const b=bizNum(bizDay()),base=b*1e4;let mx=0;[...orders,...dor
 const curBranch=()=>(ROLE==='cashier'||ROLE==='captain')?((typeof emp==='function'&&emp(EMP_ID)||{}).branch||BRANCHES[0]):(ui.fb==='All'?BRANCHES[0]:ui.fb);
 const brFilter=()=>(ROLE==='cashier'||ROLE==='captain')?curBranch():(ui.fb==='All'?null:ui.fb);
 const brOk=o=>{const b=brFilter();return !b||o.br===b};
-{const _u=orders.unshift.bind(orders);orders.unshift=function(...a){a.forEach(o=>{if(o&&o.no!=null){if(!o.br)o.br=curBranch();if(!o.by)o.by=curUserName()}});return _u(...a)}}
+{const _u=orders.unshift.bind(orders);orders.unshift=function(...a){a.forEach(o=>{if(o&&o.no!=null){if(!o.br)o.br=curBranch();if(!o.by)o.by=curUserName();if(jf.on&&!o.jf)o.jf={u:jfUuid(),i:jfNextIcv(),st:'pending'}}});return _u(...a)}}
 const histOrders=d=>orders.filter(o=>(o.date?bizOf(o.date,o.time):bizDay())===d&&brOk(o)).sort((a,b)=>b.no-a.no);
 const POS0=()=>({type:'branch',table:0,place:'',cn:'',cp:'',pt:'',items:[],notes:'',cat:0,sub:0,q:'',sel:0,kb:''});
 const posTot=l=>Math.round(l.reduce((a,i)=>a+i.p*i.q,0)*100)/100;
@@ -1597,6 +1650,7 @@ function ticketDraw(job,o){
     if(o.fee){y+=4;row(L('Delivery fee'),Number(o.fee).toFixed(2),24,false)}
     const tot=(o.total!=null?o.total:posTot(job.items)).toFixed(2);
     {const h=54;x.fillStyle='#e6e6e6';x.fillRect(pad,y,W-2*pad,h);x.fillStyle='#000';x.lineWidth=2;x.strokeRect(pad,y,W-2*pad,h);x.font=fnt(32,true);x.textAlign='center';x.fillText(L('Total')+'  '+tot,W/2,y+38);y+=h+10}
+    if(o.jf&&o.jf.qr){const q=jfQrCanvas(o.jf.qr);if(q){y+=8;const sz=Math.min(260,W-2*pad);x.drawImage(q,(W-sz)/2,y,sz,sz);y+=sz+6}if(o.jf.num)put(L('National invoice no')+': '+o.jf.num,22,false,'c')}
     if(invs.thanks){y+=6;put(invs.thanks,26,true,'c')}
   }
   if(k&&o.notes){y+=4;put(L('Notes')+': '+o.notes,28,true,'s')}
@@ -1668,7 +1722,7 @@ const chromeLocalPrint=()=>!window.smDesktop&&!isMobileDev()&&(ROLE==='cashier'|
 function browserPrint(o){
   try{
     const items=o.items||[],jobs=[{p:{kind:'cashier',name:''},mode:'full',items}];
-    if(!o.edited&&items.length)jobs.push({p:{kind:'kitchen',name:T('Kitchen')},mode:'kitchen',items});
+    if(!o.edited&&!o.noKitchen&&items.length)jobs.push({p:{kind:'kitchen',name:T('Kitchen')},mode:'kitchen',items});
     const imgs=jobs.map(j=>{const d=ticketDraw(j,o),c2=document.createElement('canvas');c2.width=d.W;c2.height=d.H;c2.getContext('2d').drawImage(d.c,0,0);return c2.toDataURL('image/png')});
     const html='<!doctype html><html><head><meta charset="utf-8"><style>@page{size:80mm auto;margin:0}html,body{margin:0;background:#fff}img{display:block;width:72mm;margin:0 auto;page-break-after:always;image-rendering:crisp-edges}img:last-child{page-break-after:auto}</style></head><body>'+imgs.map(s=>'<img src="'+s+'">').join('')+'</body></html>';
     const fr=document.createElement('iframe');fr.setAttribute('aria-hidden','true');fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';document.body.appendChild(fr);
@@ -1677,6 +1731,9 @@ function browserPrint(o){
   }catch(e){toast(T('Printer error'))}
 }
 function printOrder(o){
+  const ref=o.jfRef;if(ref){delete o.jfRef;if(jf.on&&ref.jf&&ref.jf.st!=='ok'){jfEnsure(ref).then(()=>{o.jf=ref.jf;printOrderNow(o)});return}o.jf=ref.jf}
+  printOrderNow(o)}
+function printOrderNow(o){
   if(chromeLocalPrint()){browserPrint(o);return}
   if(!printers.length){if(o.type==='branch')printTicket(o);return}
   const jobs=printJobs(o);if(!jobs.length)return;
@@ -2287,13 +2344,16 @@ function act(a,d,el){
       dord.unshift({no,place:p.place,date:today(),time:hm(),amt:tot,st:'pending',drv:'',cn:nm,cp:ph,items});
       orders.unshift({no,type:'delivery',date:today(),time:hm(),amt,det:p.place+' · '+nm,ok:true,notes:p.notes||'',place:p.place,cust:{name:nm,phone:ph},items});toast('Delivery order sent to Pending')}
     const wasHall=p.type==='hall';ui.pos=Object.assign(POS0(),{cat:p.cat,sub:p.sub});closeOverlay();if(wasHall&&stack.length>1)back();else render();
-    {const hb=wasHall?tables.find(x=>x.id===p.table):null,od=wasHall?null:orders[0];printOrder({no:od?od.no:0,type:p.type,typeLabel:tl,items:wasHall?hallAdd.map(i=>({id:i.id,n:i.n,q:i.q,p:i.p,nt:i.nt})):items,notes:p.notes,total:wasHall?posTot(hallAdd):Math.round((tot+delFee(p))*100)/100,fee:wasHall?0:delFee(p),table:hb?hb.name:'',cn:p.cn,cp:p.cp,place:p.place})}
+    {const hb=wasHall?tables.find(x=>x.id===p.table):null,od=wasHall?null:orders[0];printOrder({jfRef:od&&od.jf?od:null,no:od?od.no:0,type:p.type,typeLabel:tl,items:wasHall?hallAdd.map(i=>({id:i.id,n:i.n,q:i.q,p:i.p,nt:i.nt})):items,notes:p.notes,total:wasHall?posTot(hallAdd):Math.round((tot+delFee(p))*100)/100,fee:wasHall?0:delFee(p),table:hb?hb.name:'',cn:p.cn,cp:p.cp,place:p.place})}
     break}
   case 'tb-add':{const n=Math.max(0,...tables.map(t=>t.id))+1;tables.push({id:n,name:'Table '+n,st:'free',items:[],notes:'',res:null,since:''});render();toast('Table added');break}
   case 'tb-take':{const id=Number(d.id),tt=tables.find(x=>x.id===id),sent=(tt&&tbBusy(tt)?tt.items:[]).map(i=>({id:i.id,n:i.n,p:i.p,q:i.q,nt:i.nt||'',l0:i.q}));ui.pos=Object.assign(POS0(),{type:'hall',table:id,items:sent});closeOverlay();go('cashier');break}
   case 'tb-details':tbDetails(Number(d.id));break;
   case 'tb-pay':{const t=tables.find(x=>x.id===Number(d.id));confirmDlg('Close and pay',esc(t.name)+' · '+money(posTot(t.items))+' will be recorded as paid.','tb-pay-do','Paid','data-id="'+t.id+'"');break}
-  case 'tb-pay-do':{const t=tables.find(x=>x.id===Number(d.id));orders.unshift({no:nextNo(),type:'hall',date:today(),time:hm(),amt:posTot(t.items),det:t.name,ok:true,notes:t.notes||'',items:t.items.map(i=>({n:i.n,q:i.q,p:i.p}))});clearTb(t);closeOverlay();render();toast('Payment recorded');break}
+  case 'tb-pay-do':{const t=tables.find(x=>x.id===Number(d.id)),tnm=t.name;orders.unshift({no:nextNo(),type:'hall',date:today(),time:hm(),amt:posTot(t.items),det:t.name,ok:true,notes:t.notes||'',items:t.items.map(i=>({n:i.n,q:i.q,p:i.p}))});const hod=orders[0];clearTb(t);closeOverlay();render();toast('Payment recorded');if(jf.on&&hod.jf)jfEnsure(hod).then(()=>{if(hod.jf.st==='ok')printHallInvoice({no:hod.no,type:'hall',typeLabel:'Hall',table:tnm,items:hod.items,total:hod.amt,fee:0,jf:hod.jf,noKitchen:true})});break}
+  case 'jf-on':jfRead();jf.on=!jf.on;render();break;
+  case 'jf-save':jfSaveAct();break;
+  case 'jf-retry':{orders.forEach(o=>{if(o.jf&&o.jf.st==='err'){o.jf={u:o.jf.u,i:o.jf.i,st:'pending'}}});render();toast(T('Will retry shortly'));break}
   case 'tb-move':{const free=tables.filter(x=>x.st==='free');if(!free.length){toast('No free tables');break}tbForm('Move order','<div class="fl" style="margin:0">Move to</div><div class="selw"><select id="mv-t" aria-label="Move to" style="text-align:left;text-align-last:left">'+free.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')+'</select></div>','tb-move-do',d.id);break}
   case 'tb-move-do':{const s=tables.find(x=>x.id===Number(d.id)),t=tables.find(x=>x.id===Number($('#mv-t').value));t.items=s.items;t.notes=s.notes;t.since=s.since;t.st='busy';clearTb(s);closeOverlay();render();toast('Order moved to '+t.name);break}
   case 'tb-res':{const t=tables.find(x=>x.id===Number(d.id));tbForm('Reserve '+t.name,'<div class="fl" style="margin:0">Name</div><input class="field" id="rs-n" dir="auto" placeholder="Guest name"><div class="two-in"><div><div class="fl" style="margin-bottom:8px">Phone</div><input class="field" id="rs-p" type="tel" inputmode="tel" placeholder="07…"></div><div><div class="fl" style="margin-bottom:8px">Time</div><input class="field plain" id="rs-t" type="time"></div></div>','tb-res-do',t.id);break}
@@ -2355,7 +2415,7 @@ const COLL=[
  {t:'menu_cats',items:()=>mcats.map(c=>({id:c.id,data:c})),load:rows=>{mcats=rows.map(r=>Object.assign({},r.data,{id:r.id}))}},
  {t:'menu_items',items:()=>mitems.map(i=>({id:i.id,data:i})),load:rows=>{mitems=rows.map(r=>Object.assign({},r.data,{id:r.id}));mid=Math.max(10,...mcats.map(c=>c.id+1),...mitems.map(i=>i.id+1))}},
  {t:'places',items:()=>places.map((p,i)=>({id:i+1,data:p})),load:rows=>{places=rows.sort((a,b)=>a.id-b.id).map(r=>r.data)}},
- {t:'settings',items:()=>[{id:1,data:invs},{id:2,data:ops}],load:rows=>{const r1=rows.find(r=>r.id===1),r2=rows.find(r=>r.id===2);invs=Object.assign({name:'',logo:'',thanks:'',bph:{},baddr:{}},(r1&&r1.data)||{});ops=Object.assign({day:'',out:{},rt:{}},(r2&&r2.data)||{});setInvLogo()}},
+ {t:'settings',items:()=>[{id:1,data:invs},{id:2,data:ops},{id:3,data:jfCfg()}],load:rows=>{const r1=rows.find(r=>r.id===1),r2=rows.find(r=>r.id===2),r3=rows.find(r=>r.id===3);jf=Object.assign({on:false,name:'',tin:'',seq:'',kind:'sales',taxPct:16},(r3&&r3.data)||{});invs=Object.assign({name:'',logo:'',thanks:'',bph:{},baddr:{}},(r1&&r1.data)||{});ops=Object.assign({day:'',out:{},rt:{}},(r2&&r2.data)||{});setInvLogo()}},
  {t:'printers',items:()=>printers.map(p=>({id:p.id,data:p})),load:rows=>{printers=rows.sort((a,b)=>a.id-b.id).map(r=>Object.assign({},r.data,{id:r.id}))}},
  {t:'driver_orders',items:()=>dord.map(o=>({id:o.no,data:o})),load:rows=>{dord=rows.map(r=>Object.assign({},r.data,{no:r.id}))}},
  {t:'calls',items:()=>calls.map((c,i)=>({id:i+1,data:c})),load:rows=>{calls.splice(0,calls.length,...rows.sort((a,b)=>a.id-b.id).map(r=>r.data))}},
@@ -2404,7 +2464,7 @@ async function loadAll(){
 }
 async function enter(session){
   ME=session.user;try{lang=localStorage.getItem('sm-lang-'+ME.id)==='en'?'en':'ar';localStorage.setItem('sm-lang',lang)}catch(e){lang='ar'}applyLang();$('#auth').hidden=true;$('#screen').innerHTML='<div class="auth-load">'+T('Loading your data…')+'</div>';
-  try{await loadAll();loaded=true;ui.earn=null;pqStart();dsStart();brStart();opsStart();stack=[ROLE==='employee'||(ROLE==='cashier'&&EMP_ID&&isMobileDev())?{id:'mylog',p:{id:EMP_ID}}:{id:ROLE==='master'?'master':ROLE==='driver'?'way':ROLE==='captain'?'tables':ROLE==='cashier'?'cashier':ROLE==='super'?firstNav():'pending',p:{}}];render();schedSave();if(ROLE==='master')mrefresh()}
+  try{await loadAll();loaded=true;ui.earn=null;pqStart();dsStart();brStart();opsStart();jfStart();stack=[ROLE==='employee'||(ROLE==='cashier'&&EMP_ID&&isMobileDev())?{id:'mylog',p:{id:EMP_ID}}:{id:ROLE==='master'?'master':ROLE==='driver'?'way':ROLE==='captain'?'tables':ROLE==='cashier'?'cashier':ROLE==='super'?firstNav():'pending',p:{}}];render();schedSave();if(ROLE==='master')mrefresh()}
   catch(e){loaded=false;try{await sb.auth.signOut()}catch(_){}showAuth();authBox(e&&e.suspended?'Your subscription is suspended. Contact the administrator.':e&&e.noaccess?'This account has no access. Ask the administrator.':'Could not connect. Check your internet and try again.')}
 }
 async function flush(){
@@ -2434,6 +2494,7 @@ if(LIVE){
 }else{applyLang();render()}
 if(LIVE)applyLang();
 
+Object.assign(AR,{'National invoice':'الفاتورة الوطنية','National invoice (JoFotara)':'الفاتورة الوطنية (جو فوترة)','Each invoice is sent to the Jordan tax system when it is issued, and the tax QR code is printed on it.':'تُرسل كل فاتورة إلى نظام الضريبة الأردني عند إصدارها ويُطبع رمز QR الضريبي عليها.','Linking is ON':'الربط مفعّل','Linking is OFF':'الربط متوقف','Business name (as registered)':'اسم المنشأة (كما هو مسجل)','Tax number':'الرقم الضريبي','Income source sequence':'تسلسل مصدر الدخل','Invoice type':'نوع الفاتورة','Sales (with sales tax)':'مبيعات (مع ضريبة المبيعات)','Income (no sales tax)':'دخل (بدون ضريبة مبيعات)','Sales tax %':'نسبة ضريبة المبيعات %','Portal keys':'مفاتيح البوابة','From the tax portal, devices linking screen. They are stored on the server only and are never shown again.':'من بوابة الضريبة، شاشة ربط الأجهزة. تُحفظ على الخادم فقط ولا تظهر مرة أخرى.','Keys saved':'المفاتيح محفوظة','leave empty to keep them':'اتركها فارغة للإبقاء عليها','Submission status':'حالة الإرسال','Accepted':'مقبولة','Waiting':'بالانتظار','Rejected':'مرفوضة','Retry rejected invoices':'إعادة إرسال المرفوضة','Fill the name, tax number and income source sequence':'عبّئ الاسم والرقم الضريبي وتسلسل مصدر الدخل','Enter the Client ID and Secret Key':'أدخل Client ID و Secret Key','Will retry shortly':'ستُعاد المحاولة بعد قليل','National invoice no':'رقم الفاتورة الوطنية'});
 Object.assign(AR,{'Delivery manager':'مدير التوصيل','Call center':'كول سنتر','Hall captain':'كابتن صالة','Control':'كنترول','Printers':'الطابعات','Clients':'العملاء','Open all products':'فتح كل المنتجات','Close all products':'إغلاق كل المنتجات','Close all':'إغلاق الكل','Open all':'فتح الكل','All products of this branch will show as sold out today.':'ستظهر كل منتجات هذا الفرع كمنتهية اليوم.','All products of this branch will be available again.':'ستعود كل منتجات هذا الفرع متاحة.','All products closed':'تم إغلاق كل المنتجات','All products opened':'تم فتح كل المنتجات','Sold out today':'نفذ اليوم','Sold out today (section)':'القسم نفذ اليوم','Available now':'متوفر حالياً','Section available':'القسم متوفر','Open the product (available now)':'فتح المنتج (متوفر حالياً)','Close the product (sold out)':'إغلاق المنتج (نفذت الكمية)','Open the section (available now)':'فتح القسم (متوفر حالياً)','Close the section (sold out)':'إغلاق القسم (نفذت الكمية)','Change print settings':'تغيير إعدادات الطباعة','Print settings':'إعدادات الطباعة','Currently printing on':'يطبع حالياً على','Move to printer':'نقل إلى طابعة','This change applies to this branch only.':'هذا التغيير لهذا الفرع فقط.','As set on each item':'حسب إعداد كل منتج','Print settings saved':'تم حفظ إعدادات الطباعة','Product closed':'تم إغلاق المنتج','Section closed':'تم إغلاق القسم','Opened':'تم الفتح','This item is sold out today':'هذا المنتج نفذ اليوم','The section is closed. Open the section first.':'القسم مغلق، افتح القسم أولاً.','Save':'حفظ','Order No':'طلب رقم','Type':'النوع','Invoice design':'تصميم الفاتورة','These details are printed at the top and bottom of the customer invoice.':'هذه البيانات تُطبع أعلى فاتورة الزبون وأسفلها.','Restaurant name':'اسم المطعم','Logo':'الشعار','Upload logo':'رفع الشعار','Remove logo':'حذف الشعار','Thank-you message':'رسالة الشكر','Branch details':'بيانات الفروع','Address':'العنوان','Preview':'معاينة','The tax-system QR code will be added here once the JoFotara link is set up.':'سيُضاف هنا رمز QR الخاص بنظام الضريبة بعد ربط جو فوترة.','Invoice':'فاتورة','You were moved to branch':'تم نقلك إلى فرع','Your session expired. Sign out and sign in again.':'انتهت الجلسة. سجّل الخروج ثم سجّل الدخول من جديد.','Services':'الخدمات','Staff and attendance':'الموظفون والحضور','Delivery service':'خدمة التوصيل','Cashier service':'الكاشير','Hall and tables':'الصالة والطاولات','Call center service':'الكول سنتر','Branches':'الفروع','Branch name':'اسم الفرع','+ Add branch':'+ إضافة فرع','No branches yet':'لا توجد فروع بعد','This branch already exists':'هذا الفرع موجود مسبقاً','Remove branch':'حذف الفرع','clients':'عميل','overdue':'متأخر','suspended':'موقوف','Paid until':'مدفوع حتى','No end date':'بدون تاريخ انتهاء','branches':'فروع','staff':'موظفين','No clients yet':'لا يوجد عملاء بعد','Suspended':'موقوف','Overdue':'متأخر','Active':'فعّال','Add client':'إضافة عميل','+ Add client':'+ إضافة عميل','Client name':'اسم العميل','Manager name':'اسم المدير','Manager phone (login)':'رقم هاتف المدير (للدخول)','Manager password':'كلمة مرور المدير','At least 6 characters':'6 أحرف على الأقل','Branches (one per line)':'الفروع (فرع في كل سطر)','Plan':'الباقة','Price (JD)':'السعر (دينار)','Billing':'الدفع','Monthly':'شهري','Yearly':'سنوي','Notes':'ملاحظات','Mark as paid (extend)':'تم الدفع (تمديد الاشتراك)','Reset manager password':'إعادة تعيين كلمة مرور المدير','Reactivate service':'إعادة تفعيل الخدمة','Suspend service':'إيقاف الخدمة','Suspend service?':'إيقاف الخدمة؟','Suspend':'إيقاف','Everyone at this client will be blocked from signing in until you reactivate the service.':'سيُمنع جميع موظفي هذا العميل من تسجيل الدخول حتى تعيد تفعيل الخدمة.','New password (at least 6 characters)':'كلمة مرور جديدة (6 أحرف على الأقل)','Password changed':'تم تغيير كلمة المرور','Service suspended':'تم إيقاف الخدمة','Service reactivated':'تمت إعادة تفعيل الخدمة','Client added':'تمت إضافة العميل','Saved':'تم الحفظ','Enter the client name':'أدخل اسم العميل','Enter the manager phone number':'أدخل رقم هاتف المدير','Password must be at least 6 characters':'كلمة المرور 6 أحرف على الأقل','Master':'ماستر','Your subscription is suspended. Contact the administrator.':'اشتراككم موقوف. تواصلوا مع الإدارة.','Could not reach the server. Check your internet and try again.':'تعذّر الوصول للخادم. تحقق من الإنترنت وحاول مجدداً.','e.g. Al-Arrab Restaurant':'مثال: مطعم العراب','Phone number':'رقم الهاتف','New delivery order':'طلب توصيل جديد','Choose from the printers installed on this computer':'اختر من الطابعات المثبّتة على هذا الجهاز','Installed printers':'الطابعات المثبّتة','Sent to the printers':'تم إرسال الطلب للطباعة','Could not send to the printers':'تعذّر إرسال الطلب للطباعة','Printer':'طابعة','Add printer':'إضافة طابعة','+ Add printer':'+ إضافة طابعة','Edit printer':'تعديل الطابعة','Printer name':'اسم الطابعة','Role':'الدور','Connection':'الاتصال','Windows printer (USB or Bluetooth)':'طابعة ويندوز (USB أو بلوتوث)','Network (IP address)':'شبكة (عنوان IP)','Windows printer name':'اسم الطابعة في ويندوز','Leave empty for the default printer':'اتركه فارغاً لطابعة ويندوز الافتراضية','IP address':'عنوان IP','Port':'المنفذ','Prints these order types':'تطبع أنواع الطلبات التالية','Cashier printer':'طابعة الكاش','Call-center printer':'طابعة الكول سنتر','Control printer':'طابعة الكنترول','Hall cashier printer':'طابعة كاش الصالة','Kitchen printer':'طابعة مطبخ','On request':'عند الطلب','Default Windows printer':'طابعة ويندوز الافتراضية','Each printer prints the order types you choose. Printing is done by the Windows app; orders from tablets and phones are sent to it automatically.':'كل طابعة تطبع أنواع الطلبات التي تختارها. الطباعة تعمل من تطبيق ويندوز.','No printers yet. Add your first printer.':'لا توجد طابعات بعد. أضف أول طابعة.','Enter the printer name':'أدخل اسم الطابعة','Enter a valid IP address':'أدخل عنوان IP صحيحاً','Printer updated':'تم تحديث الطابعة','Printer added':'تمت إضافة الطابعة','Delete printer':'حذف الطابعة','Printer deleted':'تم حذف الطابعة','Printer error':'خطأ في الطابعة','Printing works from the Windows app':'الطباعة تعمل من تطبيق ويندوز','Print routing':'توجيه الطباعة','Cash invoice only (no kitchen copy)':'فاتورة الكاش فقط (بدون نسخة مطبخ)','Dependent (prints with another item)':'تابع (يطبع مع صنف آخر في الطلب)','Printer not set':'الطابعة غير محددة','Add kitchen printers from the Printers page to send items to a kitchen.':'أضف طابعات المطبخ من صفحة الطابعات لتوجيه الأصناف إلى المطابخ.','Invoice':'فاتورة','Issue invoice':'إصدار فاتورة','Test print':'اختبار الطباعة','Test item':'صنف تجريبي','Creating the login account…':'جارٍ إنشاء حساب الدخول…','Could not create the account. Check your internet and try again.':'تعذّر إنشاء الحساب. تحقق من الإنترنت وحاول مرة أخرى.','This phone number is already used':'رقم الهاتف مستخدم لحساب آخر','Enter a password (at least 6 characters)':'أدخل كلمة مرور (6 أحرف على الأقل)','Only the manager can add accounts':'المدير فقط يستطيع إضافة حسابات','Enter a valid phone number':'أدخل رقم هاتف صحيح','Item note':'ملاحظة على الصنف','Order sent to the outdoor hall':'تم إرسال الطلب إلى الصالة الخارجية'});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pos-lnt'){const l=ui.pos&&ui.pos.items.find(x=>x.id===Number(t.dataset.id));if(l)l.nt=t.value}});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='pl-q'){const v=t.value.trim().toLowerCase();let n=0;document.querySelectorAll('#plmenu .pl-opt').forEach(b=>{const ok=!v||b.dataset.v.toLowerCase().includes(v);b.hidden=!ok;if(ok)n++});const z=document.querySelector('#plmenu .pl-none');if(z)z.hidden=n>0}});

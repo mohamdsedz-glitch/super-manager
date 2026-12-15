@@ -52,8 +52,7 @@ svg.ic{display:block;flex:none}
  .pf-body{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px}
  .pf-search{display:flex;align-items:center;gap:12px}.pf-search .field{max-width:340px;min-height:44px}
  .pf-crumb{font-weight:700;color:var(--teal-ink)}
- .pf-tiles{flex:1;min-height:0;overflow:auto;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:10px}
- .pf-tiles>.pf-tile{flex:0 0 clamp(170px,15vw,230px)}
+ .pf-tiles{flex:1;min-height:0;overflow:auto;display:grid;direction:rtl;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(112px,max-content);gap:10px;align-content:start}
  .pf-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--surface);min-height:112px}
  .pf-tile .pn{font-weight:700;font-size:18px;line-height:1.25}.pf-tile .pp{font-size:13px;color:var(--teal-ink);font-weight:700}
  .pf-tile:active{filter:brightness(.95)}.pf-tile.on{border-color:var(--teal);background:var(--teal-soft)}
@@ -1188,7 +1187,7 @@ function wideCashier(){
   const secs=topCats(),q=(p.q||'').trim().toLowerCase();
   if(!p.cat&&secs.length)p.cat=secs[0].id;
   const qty=id=>{const l=p.items.find(x=>x.id===id);return l?l.q:0};
-  const itile=i=>{const n=qty(i.id);return '<button class="pf-tile'+(n?' on':'')+'" data-act="pos-add" data-id="'+i.id+'"><span class="pn" dir="auto">'+esc(i.name)+'</span><span class="pp">JD '+Number(i.price).toFixed(2)+'</span>'+(n?'<span class="pq">'+n+'</span>':'')+'</button>'};
+  const itile=i=>{const n=qty(i.id);return '<button class="pf-tile'+(n?' on':'')+'" data-act="pos-add" data-id="'+i.id+'"><span class="pn" dir="auto">'+esc(i.name)+'</span><span class="pp">JD '+Number(i.price).toFixed(2)+'</span>'+'</button>'};
   const ftile=c=>'<button class="pf-tile folder" data-act="pos-sub" data-id="'+c.id+'">'+FOLDER+'<span class="pn" dir="auto">'+esc(c.name)+'</span><span class="pp">'+mitems.filter(i=>i.sub===c.id).length+' '+T('items')+'</span></button>';
   let tiles='',crumb='';
   const cc=secs.find(c=>c.id===p.cat);

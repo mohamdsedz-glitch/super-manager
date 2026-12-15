@@ -62,7 +62,8 @@ svg.ic{display:block;flex:none}
  .pf-secs{flex:0 0 clamp(300px,27vw,460px);display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:clamp(64px,9vh,92px);gap:10px;align-content:start;overflow:auto;border-left:2px solid var(--line);padding-left:12px}
  .pf-sec{text-align:center;min-height:50px;font-size:clamp(15px,1.4vw,21px);border:2px solid var(--teal);border-radius:10px;background:var(--teal);color:var(--on-teal);font-weight:700;padding:0 10px}
  .pf-sec.on{background:var(--teal-ink,#0b5a50);border-color:var(--teal-ink,#0b5a50);box-shadow:0 0 0 3px #fff inset}
- .pf-keys{grid-row:1;display:grid;grid-template-columns:1fr;grid-auto-rows:minmax(48px,1fr);gap:8px;align-content:start}
+ .pf.nokeys{grid-template-columns:minmax(0,1fr) 460px!important}
+.pf-keys{grid-row:1;display:grid;grid-template-columns:1fr;grid-auto-rows:minmax(48px,1fr);gap:8px;align-content:start}
  .pf-key{display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:700;font-size:20px;min-height:48px}.pf-key.c{color:#b3261e}.pf-key.ok{background:var(--teal);color:var(--on-teal);border-color:var(--teal)}
  .pf-keys{display:flex;flex-direction:column;overflow:hidden}
  .pf-keys .pf-key{flex:1 1 0;min-height:34px}
@@ -1302,10 +1303,11 @@ function wideCashier(){
   const NOTE_IC='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>';
   const rows=p.items.length?p.items.map(i=>'<div class="pf-rw"><div class="pf-row'+(p.sel===i.id?' sel':'')+'" data-act="pos-sel" data-id="'+i.id+'"><span class="nm" dir="auto">'+esc(i.n)+'</span><span class="qty"><b>'+i.q+'</b></span><span class="num">'+Number(i.p).toFixed(2)+'</span><span class="num">'+(i.p*i.q).toFixed(2)+'</span><button class="pf-ico'+(i.nt?' on':'')+'" data-act="pos-lnote" data-id="'+i.id+'" aria-label="Item note">'+NOTE_IC+'</button><button class="pf-ico del" data-act="pos-ldel" data-id="'+i.id+'" aria-label="Remove"'+(i.l0?' disabled':'')+'>'+ic('trash',18)+'</button></div>'+(i.nt?'<div class="pf-ln" dir="auto">'+esc(i.nt)+'</div>':'')+'</div>').join(''):'<div class="empty">No items in the order. Tap items to add them.</div>';
   const d=new Date();
-  return '<div class="pf"><section class="pf-main"><div class="pf-body">'+
+  const nokeys=ROLE==='super'&&!window.smDesktop;
+  return '<div class="pf'+(nokeys?' nokeys':'')+'"><section class="pf-main"><div class="pf-body">'+
    '<div class="pf-tiles">'+tiles+'</div></div>'+
    '<div class="pf-secs">'+sec+'</div></section>'+
-   '<div class="pf-keys">'+keys+'<button class="pf-key ok" data-act="pos-key" data-v="ok">Done</button></div>'+
+   (nokeys?'':'<div class="pf-keys">'+keys+'<button class="pf-key ok" data-act="pos-key" data-v="ok">Done</button></div>')+
    '<aside class="pf-order"><div class="pf-head"><span id="pf-clock" dir="ltr">'+today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+'</span><span>'+T('Business day')+' · '+fmtDate(bizDay())+'</span></div>'+
    '<div class="seg" role="group" aria-label="Order type">'+segTypes(p).map(([v,l])=>'<button data-act="pos-type" data-v="'+v+'" aria-pressed="'+(p.type===v)+'">'+l+'</button>').join('')+'</div>'+
    '<div class="pf-extra">'+posExtra(p)+'</div>'+

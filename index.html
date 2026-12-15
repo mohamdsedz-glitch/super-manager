@@ -342,6 +342,8 @@ body.vk .dialog{top:calc((100dvh - var(--kbh,0px))/2)}
 .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
 .sheet-head{display:flex;align-items:center;gap:14px;padding:0 24px 16px}
 .sheet hr{border:0;border-top:1px solid var(--line);margin:0 24px 10px}
+@keyframes sfade{from{opacity:0}to{opacity:1}}
+@media (min-width:600px){body:not(.vk) .sheet{bottom:auto;top:50%;transform:translate(-50%,-50%);max-height:88dvh;border-radius:28px;padding-bottom:12px;animation:sfade .16s ease-out}}
 .menu-list{padding:0 24px 20px;display:flex;flex-direction:column;gap:8px}
 .mrow{display:flex;align-items:center;gap:16px;min-height:62px;font-size:18px;font-weight:500;border-radius:16px;padding-right:8px}
 .mrow .mi{width:62px;height:62px;border-radius:16px;background:var(--chip);display:grid;place-items:center;flex:none}

@@ -2162,7 +2162,8 @@ function act(a,d,el){
   case 'fb-toggle':{const m=$('#fbmenu');m.hidden=!m.hidden;$('#fb').setAttribute('aria-expanded',String(!m.hidden));break}
   case 'fb-pick':ui.fb=d.v;$('#fb').textContent='Branch: '+ui.fb;$('#fbmenu').hidden=true;$('#fb').setAttribute('aria-expanded','false');$('#fbmenu').querySelectorAll('.ddopt').forEach(b=>b.classList.toggle('sel',b.dataset.v===ui.fb));drawEmpList();break;
   case 'tb-print':{const t=tables.find(x=>x.id===Number(d.id));if(!t||!t.items.length)break;const o={no:0,type:'hall',typeLabel:'Hall',table:t.name,items:t.items,notes:t.notes,total:posTot(t.items)},hc=printers.filter(x=>x.kind==='hallcash');
-    if(hc.length){if(window.smDesktop&&smDesktop.print)sendJobs(hc.map(p=>({p,mode:'full',items:o.items})),o);else if(LIVE&&ME)enqueuePrint('invoice',o).then(ok=>toast(ok?'Sent to the printers':'Could not send to the printers'));else toast('Printing works from the Windows app')}else printTicket(o);break}
+    if(chromeLocalPrint()||!hc.length){browserPrint(Object.assign({noKitchen:true},o))}
+    else if(window.smDesktop&&smDesktop.print)sendJobs(hc.map(p=>({p,mode:'full',items:o.items})),o);else if(LIVE&&ME)enqueuePrint('invoice',o).then(ok=>toast(ok?'Sent to the printers':'Could not send to the printers'));else toast('Printing works from the Windows app');break}
   case 'mc-add':mcSheet(0);break;
   case 'mc-bradd':mcBrAdd();break;
   case 'mc-brdel':{ui.mcbr.splice(Number(d.i),1);mcBrRender();break}

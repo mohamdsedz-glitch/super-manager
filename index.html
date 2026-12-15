@@ -200,6 +200,12 @@ html[dir="ltr"] .pf-bar .bx.d{left:auto;right:470px}
 .hist-tabs button[aria-pressed="true"]{background:var(--teal);color:var(--on-teal);border-color:var(--teal)}
 .hist-list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:0}
 body.vk .hist{bottom:var(--kbh,0px)}
+.hist-d{display:flex;align-items:center;gap:8px}
+.hist-d button{width:44px;height:44px;border:1px solid var(--line);background:var(--surface);border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
+.hist-d button[disabled]{opacity:.35}
+html[dir="rtl"] .hist-d button svg{transform:scaleX(-1)}
+.hist-d .hd-l{flex:1;position:relative;height:44px;border:1px solid var(--line);background:var(--surface);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;overflow:hidden}
+.hist-d .hd-l input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .hrow{cursor:pointer}.hrow.dl{opacity:.6}
 .pf-bar.edit{background:#e04848}
 .pf-bar.edit .warn{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700}
@@ -1189,7 +1195,11 @@ document.addEventListener('change',ev=>{const t=ev.target;if(t&&t.id==='mi-c'){c
 let tables=[1,2,3,4,5].map(i=>({id:i,name:'Table '+i,area:'in',st:'free',items:[],notes:'',res:null,since:''}));
 const areaOf=t=>t.area==='out'?'out':'in';
 const typeArea=ty=>ty==='outdoor'?'out':'in';
-const nextNo=()=>Math.max(1001,...orders.map(o=>o.no+1),...dord.map(o=>o.no+1));
+/* Order numbers restart at #1 every business day (06:00). The saved id is day*10000+number so it stays unique. */
+const bizNum=d=>{const [y,m,x]=d.split('-').map(Number);return Math.round((Date.UTC(y,m-1,x)-Date.UTC(2025,0,1))/864e5)+1};
+const dn=n=>n>=1e6?n%1e4:n;
+const nextNo=()=>{const b=bizNum(bizDay()),base=b*1e4;let mx=0;[...orders,...dord].forEach(o=>{if(Math.floor(o.no/1e4)===b)mx=Math.max(mx,o.no%1e4)});return base+mx+1};
+const histOrders=d=>orders.filter(o=>(o.date?bizOf(o.date,o.time):bizDay())===d).sort((a,b)=>b.no-a.no);
 const POS0=()=>({type:'branch',table:0,place:'',cn:'',cp:'',pt:'',items:[],notes:'',cat:0,sub:0,q:'',sel:0,kb:''});
 const posTot=l=>Math.round(l.reduce((a,i)=>a+i.p*i.q,0)*100)/100;
 const posCnt=l=>l.reduce((a,i)=>a+i.q,0);
@@ -1255,23 +1265,24 @@ function wideCashier(){
    (p.notes?'<div class="pf-note" dir="auto"><b>'+T('Notes')+':</b> '+esc(p.notes)+'</div>':'')+
    '<div class="pf-tots">'+(fee?'<div><span>Subtotal</span><b>'+money(tot)+'</b></div><div><span>Delivery fee</span><b>'+money(fee)+'</b></div>':'')+'<div class="big"><span>Total</span><b>'+money(tot+fee)+'</b></div></div>'+
    '<div class="pf-acts"><button class="pf-ib del" data-act="pos-clear" aria-label="Clear">'+ic('trash',22)+'</button><button class="pf-ib'+(p.notes?' on':'')+'" data-act="pos-note" aria-label="Add order notes"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="btn dark pf-send" data-act="pos-send"'+(p.items.length?'':' disabled')+'>'+(p.edit?'Save changes':'Send order')+'</button></div></aside>'+
-   '<div class="pf-bar'+(p.edit?' edit':'')+'"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',24)+'</button><b>'+esc(BRANCHES[0]===undefined?'':(ui.fb==='All'?BRANCHES[0]:ui.fb))+'</b><span class="grow"></span>'+(p.edit?'<span class="warn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>'+T('Careful: you are in edit mode')+' · #'+p.edit+'</span><span class="grow"></span><button class="bx x" data-act="pos-edit-exit">'+T('Exit edit')+'</button><button class="bx del" data-act="pos-del-ask" aria-label="Delete order">'+ic('trash',20)+'<span>'+T('Delete order')+'</span></button>':'<div class="pf-bx"><button class="bx h" data-act="hist-open" aria-label="Order history"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Orders log</span></button><button class="bx d" data-act="pos-drawer" aria-label="Open cash drawer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18l-1.5 9h-15z"/><path d="M5 10l1.5-5h11L19 10"/><path d="M9 14.5h6"/></svg><span>Cash drawer</span></button></div>')+'</div>'+histPanel()+'</div>';
+   '<div class="pf-bar'+(p.edit?' edit':'')+'"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',24)+'</button><b>'+esc(BRANCHES[0]===undefined?'':(ui.fb==='All'?BRANCHES[0]:ui.fb))+'</b><span class="grow"></span>'+(p.edit?'<span class="warn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>'+T('Careful: you are in edit mode')+' · #'+dn(p.edit)+'</span><span class="grow"></span><button class="bx x" data-act="pos-edit-exit">'+T('Exit edit')+'</button><button class="bx del" data-act="pos-del-ask" aria-label="Delete order">'+ic('trash',20)+'<span>'+T('Delete order')+'</span></button>':'<div class="pf-bx"><button class="bx h" data-act="hist-open" aria-label="Order history"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Orders log</span></button><button class="bx d" data-act="pos-drawer" aria-label="Open cash drawer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18l-1.5 9h-15z"/><path d="M5 10l1.5-5h11L19 10"/><path d="M9 14.5h6"/></svg><span>Cash drawer</span></button></div>')+'</div>'+histPanel()+'</div>';
 }
 function histPanel(){
   if(!ui.histOpen)return '';
-  const t=ui.histT||'all',q=(ui.histQ||'').trim(),all=ordersInRange(bizDay(),bizDay()),flt=(x,k)=>k==='all'||(k==='deleted'?x.del:k==='edited'?(x.edited&&!x.del):(x.type===k&&!x.del));
+  const hd=ui.histD||bizDay(),t=ui.histT||'all',q=(ui.histQ||'').trim(),all=histOrders(ui.histD||bizDay()),flt=(x,k)=>k==='all'||(k==='deleted'?x.del:k==='edited'?(x.edited&&!x.del):(x.type===k&&!x.del));
   const lab={delivery:'Delivery',hall:'Hall',takeaway:'Takeaway',pickup:'Pickup',outdoor:'Outdoor hall',branch:'Inside branch'};
   const tabs=[['all','All'],['branch','Inside branch'],['outdoor','Outdoor hall'],['pickup','Pickup'],['delivery','Delivery'],['hall','Hall'],['edited','Edited'],['deleted','Deleted']];
   const cnt=k=>all.filter(x=>flt(x,k)).length;
-  const rows=all.map(x=>'<div class="li hrow'+(x.del?' dl':'')+'" data-act="hist-edit" data-no="'+x.no+'" data-t="'+x.type+'" data-ed="'+(x.edited&&!x.del?1:0)+'" data-dl="'+(x.del?1:0)+'"'+(!flt(x,t)||(q&&String(x.no).indexOf(q)<0)?' hidden':'')+'><span class="otype '+x.type+'">'+T(lab[x.type]||x.type)+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+x.no+'</div><div class="sb">'+x.time+' · '+esc(T(x.det))+(x.edited&&!x.del?' · '+T('Edited'):'')+'</div></div><div style="text-align:end"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.del?'<div class="cancelled">'+T('Deleted')+'</div>':x.ok?'':'<div class="cancelled">'+T('Cancelled')+'</div>')+'</div></div>').join('');
+  const rows=all.map(x=>'<div class="li hrow'+(x.del?' dl':'')+'" data-act="hist-edit" data-no="'+x.no+'" data-dn="'+dn(x.no)+'" data-t="'+x.type+'" data-ed="'+(x.edited&&!x.del?1:0)+'" data-dl="'+(x.del?1:0)+'"'+(!flt(x,t)||(q&&String(dn(x.no)).indexOf(q)<0)?' hidden':'')+'><span class="otype '+x.type+'">'+T(lab[x.type]||x.type)+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+dn(x.no)+'</div><div class="sb">'+x.time+' · '+esc(T(x.det))+(x.edited&&!x.del?' · '+T('Edited'):'')+'</div></div><div style="text-align:end"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.del?'<div class="cancelled">'+T('Deleted')+'</div>':x.ok?'':'<div class="cancelled">'+T('Cancelled')+'</div>')+'</div></div>').join('');
   return '<div class="scrim hscrim" data-act="hist-close"></div><aside class="hist" role="dialog" aria-label="Order history"><div class="hist-h"><b>'+T('Order history')+'</b><button class="pf-ico" data-act="hist-close" aria-label="Close">'+ic('x',20)+'</button></div>'+
+   '<div class="hist-d"><button data-act="hist-day" data-v="-1" class="hd-prev" aria-label="'+T('Previous day')+'"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><label class="hd-l"><b>'+(hd===bizDay()?T('Today'):hd===addDays(bizDay(),-1)?T('Yesterday'):fmtDate(hd))+'</b><input type="date" id="hs-d" data-act="hist-pick" value="'+hd+'" max="'+bizDay()+'" aria-label="Order date"></label><button data-act="hist-day" data-v="1" class="hd-next" aria-label="'+T('Next day')+'"'+(hd>=bizDay()?' disabled':'')+'><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div>'+
    '<input class="field" id="hs-q" type="text" inputmode="numeric" autocomplete="off" placeholder="'+T('Search by order number')+'" value="'+esc(ui.histQ||'')+'" aria-label="Search by order number">'+
    '<div class="hist-tabs">'+tabs.map(([k,l])=>'<button data-act="hist-tab" data-v="'+k+'" aria-pressed="'+(t===k)+'">'+T(l)+' · '+cnt(k)+'</button>').join('')+'</div>'+
    '<div class="hist-list">'+rows+'<div class="empty hist-none" hidden>'+T('No orders in this period.')+'</div></div></aside>';
 }
 function histApply(){
   const q=(ui.histQ||'').trim(),t=ui.histT||'all';let n=0;
-  document.querySelectorAll('.hrow').forEach(r=>{const f=t==='all'||(t==='deleted'?r.dataset.dl==='1':t==='edited'?r.dataset.ed==='1':(r.dataset.t===t&&r.dataset.dl!=='1'));const ok=f&&(!q||r.dataset.no.indexOf(q)>=0);r.hidden=!ok;if(ok)n++});
+  document.querySelectorAll('.hrow').forEach(r=>{const f=t==='all'||(t==='deleted'?r.dataset.dl==='1':t==='edited'?r.dataset.ed==='1':(r.dataset.t===t&&r.dataset.dl!=='1'));const ok=f&&(!q||r.dataset.dn.indexOf(q)>=0);r.hidden=!ok;if(ok)n++});
   const z=document.querySelector('.hist-none');if(z)z.hidden=n>0;
   document.querySelectorAll('.hist-tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===t)));
 }
@@ -1297,7 +1308,7 @@ function printTicket(o){
   try{
     const rtl=lang==='ar',L=x=>T(x),rows=(o.items||[]).map(i=>'<tr><td>'+esc(i.n)+(i.nt?'<div style="font-size:11px">'+esc(i.nt)+'</div>':'')+'</td><td>'+i.q+'</td><td>'+(i.p*i.q).toFixed(2)+'</td></tr>').join('');
     const info=[o.table?L('Table')+': '+esc(o.table):'',o.cn?L('Customer name')+': '+esc(o.cn):'',o.cp?L('Phone')+': '+esc(o.cp):'',o.place?L('Delivery place')+': '+esc(o.place):''].filter(Boolean).map(x=>'<div>'+x+'</div>').join('');
-    const html='<!doctype html><html dir="'+(rtl?'rtl':'ltr')+'"><head><meta charset="utf-8"><style>@page{size:80mm auto;margin:3mm}body{font:13px/1.4 Arial,sans-serif;margin:0;color:#000}h1{font-size:16px;text-align:center;margin:0 0 4px}.c{text-align:center}table{width:100%;border-collapse:collapse;margin:6px 0}td{padding:2px 0;border-bottom:1px dashed #999}td:nth-child(2),td:nth-child(3){text-align:end;white-space:nowrap;padding-inline-start:6px}.t{font-size:16px;font-weight:bold;text-align:end}</style></head><body><h1>Super Manager</h1><div class="c"><b>#'+(o.no||'')+' · '+L(o.typeLabel||'')+(o.edited?' · '+L('Edited'):'')+'</b></div><div class="c">'+today()+' '+hm()+'</div><hr>'+info+'<table>'+rows+'</table>'+(o.notes?'<div>'+L('Notes')+': '+esc(o.notes)+'</div>':'')+(o.fee?'<div>'+L('Delivery fee')+': '+Number(o.fee).toFixed(2)+'</div>':'')+'<div class="t">'+L('Total')+': JD '+Number(o.total).toFixed(2)+'</div></body></html>';
+    const html='<!doctype html><html dir="'+(rtl?'rtl':'ltr')+'"><head><meta charset="utf-8"><style>@page{size:80mm auto;margin:3mm}body{font:13px/1.4 Arial,sans-serif;margin:0;color:#000}h1{font-size:16px;text-align:center;margin:0 0 4px}.c{text-align:center}table{width:100%;border-collapse:collapse;margin:6px 0}td{padding:2px 0;border-bottom:1px dashed #999}td:nth-child(2),td:nth-child(3){text-align:end;white-space:nowrap;padding-inline-start:6px}.t{font-size:16px;font-weight:bold;text-align:end}</style></head><body><h1>Super Manager</h1><div class="c"><b>#'+dn(o.no||0)+' · '+L(o.typeLabel||'')+(o.edited?' · '+L('Edited'):'')+'</b></div><div class="c">'+today()+' '+hm()+'</div><hr>'+info+'<table>'+rows+'</table>'+(o.notes?'<div>'+L('Notes')+': '+esc(o.notes)+'</div>':'')+(o.fee?'<div>'+L('Delivery fee')+': '+Number(o.fee).toFixed(2)+'</div>':'')+'<div class="t">'+L('Total')+': JD '+Number(o.total).toFixed(2)+'</div></body></html>';
     const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);
     const d=f.contentWindow.document;d.open();d.write(html);d.close();
     setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),3000)},200);
@@ -1413,7 +1424,7 @@ SCR.orders=()=>{
    '<button class="btn ghost wide filter-btn" data-act="f-open" data-k="of" aria-label="Filter orders by date">'+'<span style="display:flex;align-items:center;gap:10px;color:var(--ink)">'+ic('filter',20)+'Filter by date</span><span>'+rangeLabel(o)+'</span></button>'+
    '<div class="sumrow"><div class="card"><div class="k">Orders</div><div class="v">'+done.length+'</div></div><div class="card"><div class="k">Sales</div><div class="v">'+money(sum)+'</div></div></div>'+
    '<div class="tabs">'+tab('all','All')+tab('delivery','Delivery')+tab('hall','Hall')+tab('branch','Inside branch')+tab('pickup','Pickup')+'</div>'+
-   '<div>'+(list.length?list.map(x=>'<div class="li"><span class="otype '+x.type+'">'+lab[x.type]+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+x.no+'</div><div class="sb">'+(multi||x.date!==today()?fmtShort(x.date,x.time).replace(/, (\d\d:\d\d)$/,' · $1'):x.time)+' · '+esc(x.det)+'</div></div><div style="text-align:right"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.ok?'':'<div class="cancelled">Cancelled</div>')+'</div></div>').join(''):'<div class="empty">No orders in this period.</div>')+'</div></main>';
+   '<div>'+(list.length?list.map(x=>'<div class="li"><span class="otype '+x.type+'">'+lab[x.type]+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+dn(x.no)+'</div><div class="sb">'+(multi||x.date!==today()?fmtShort(x.date,x.time).replace(/, (\d\d:\d\d)$/,' · $1'):x.time)+' · '+esc(x.det)+'</div></div><div style="text-align:right"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.ok?'':'<div class="cancelled">Cancelled</div>')+'</div></div>').join(''):'<div class="empty">No orders in this period.</div>')+'</div></main>';
 };
 function filterSheet(k){
   if(k==='lf'&&!ui.lfOn){ui.lf={from:bizDay(),to:bizDay()}}
@@ -1446,12 +1457,12 @@ let dord=(()=>{
 const ordNo=n=>dord.find(o=>o.no===Number(n));
 const TABS=[['pending','Pending','clock'],['way','Delivery','truck'],['done','Delivered','check'],['tbl','Table','table']];
 const tabbar=cur=>'<nav class="tabbar" aria-label="Driver sections">'+TABS.filter(t=>ROLE==='super'||(ROLE==='delivery'?t[0]!=='tbl':t[0]==='way'||t[0]==='done')).map(([id,l,i])=>'<button data-act="nav" data-to="'+id+'" '+(cur===id?'aria-current="page"':'')+'>'+ic(i,26)+'<span>'+l+'</span></button>').join('')+'</nav>';
-const ocard=(o,btns)=>'<div class="card ocard"><div class="orow"><div class="nm">'+esc(o.place)+'</div><div class="amt">'+usd(o.amt)+'</div></div><div class="sb">#'+o.no+' · '+dmy(o.date)+' · '+o.time+'</div><div class="tags">'+
+const ocard=(o,btns)=>'<div class="card ocard"><div class="orow"><div class="nm">'+esc(o.place)+'</div><div class="amt">'+usd(o.amt)+'</div></div><div class="sb">#'+dn(o.no)+' · '+dmy(o.date)+' · '+o.time+'</div><div class="tags">'+
   (o.st==='pending'?'<span class="tg wait">Waiting</span>':o.st==='way'?'<span class="tg way">On the way</span>':'<span class="tg ok">Delivered</span>')+(o.drv?'<span class="tg drv">'+esc(o.drv)+'</span>':'')+'</div><div class="obtns">'+btns+'</div></div>';
-const eyeB=o=>'<button class="obtn" data-act="drv-eye" data-no="'+o.no+'" aria-label="View order #'+o.no+'">'+ic('eye',24)+'</button>';
+const eyeB=o=>'<button class="obtn" data-act="drv-eye" data-no="'+o.no+'" aria-label="View order #'+dn(o.no)+'">'+ic('eye',24)+'</button>';
 SCR.pending=()=>{const l=dord.filter(o=>o.st==='pending');
   return topbar()+'<main class="content tabpage"><h1 class="big">Pending</h1><p class="lead">'+l.length+(l.length===1?' order':' orders')+' waiting</p>'+
-  (l.length?l.map(o=>ocard(o,eyeB(o)+'<button class="obtn pri" data-act="drv-assign" data-no="'+o.no+'" aria-label="Assign a driver to #'+o.no+'">'+ic('userplus',24)+'</button>')).join(''):'<div class="empty">No orders are waiting.</div>')+'</main>'+tabbar('pending')};
+  (l.length?l.map(o=>ocard(o,eyeB(o)+'<button class="obtn pri" data-act="drv-assign" data-no="'+o.no+'" aria-label="Assign a driver to #'+dn(o.no)+'">'+ic('userplus',24)+'</button>')).join(''):'<div class="empty">No orders are waiting.</div>')+'</main>'+tabbar('pending')};
 SCR.way=()=>{const l=dord.filter(o=>o.st==='way');
   return topbar()+'<main class="content tabpage"><h1 class="big">In delivery</h1><p class="lead">'+l.length+(l.length===1?' order':' orders')+' on the way</p>'+
   (l.length?l.map(o=>ocard(o,eyeB(o)+(ROLE==='driver'?'':'<button class="obtn" data-act="drv-swap" data-no="'+o.no+'" aria-label="Change driver">'+ic('swap',24)+'</button>')+'<button class="obtn pri" data-act="drv-call" data-no="'+o.no+'" aria-label="Call customer">'+ic('phone',24)+'</button><button class="obtn done" data-act="drv-done-ask" data-no="'+o.no+'">'+ic('check',22)+'<span>Mark as delivered</span></button>')).join(''):'<div class="empty">No orders are on the way.</div>')+'</main>'+tabbar('way')};
@@ -1462,14 +1473,14 @@ SCR.done=()=>{if(!ui.df)ui.df={from:bizDay(),to:bizDay()};const f=ui.df;
   (l.length?l.map(o=>ocard(o,eyeB(o))).join(''):'<div class="empty">No delivered orders in this period.</div>')+'</main>'+tabbar('done')};
 function receiptSheet(o){
   const fee=1,tot=o.amt+fee;
-  openSheet('<div class="grab"></div><div class="rcpt"><h2>Order #'+o.no+'</h2><hr class="dash"><div class="c">'+esc(o.place)+'<br>main<br>'+dmy(o.date)+', '+o.time+'</div><hr class="dash">'+
+  openSheet('<div class="grab"></div><div class="rcpt"><h2>Order #'+dn(o.no)+'</h2><hr class="dash"><div class="c">'+esc(o.place)+'<br>main<br>'+dmy(o.date)+', '+o.time+'</div><hr class="dash">'+
    '<div>Type: delivery</div><div>Customer: <b>Ahmad Alodat</b></div><div>Phone: <b>0775745698</b></div><div>Address: <b>'+esc(o.place.split(' - ')[0])+'</b></div>'+(o.drv?'<div>Driver: <b>'+esc(o.drv)+'</b></div>':'')+
    '<table class="rt"><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody>'+o.items.map(i=>'<tr><td>'+esc(i.n)+'</td><td class="n">'+i.q+'</td><td class="n">'+i.p.toFixed(2)+'</td><td class="n">'+(i.p*i.q).toFixed(2)+'</td></tr>').join('')+'</tbody></table>'+
    '<div class="rr"><span>Order price</span><span>'+o.amt.toFixed(2)+'</span></div><div class="rr"><span>Delivery price</span><span>'+fee.toFixed(2)+'</span></div><div class="rr tot"><span>TOTAL</span><span>'+tot.toFixed(2)+'</span></div><hr class="dash">'+
    (o.st==='way'?'<button class="btn ghost wide" data-act="drv-done" data-no="'+o.no+'" style="margin-bottom:10px">Mark as delivered</button>':'')+'<button class="btn teal wide" data-act="close">Close</button></div>');
 }
 function driverSheet(o,swap){
-  openSheet('<div class="grab"></div><div class="fpad"><h2>'+(swap?'Change driver':'Assign a driver')+'</h2><p class="small" style="margin:0">Order #'+o.no+' · '+usd(o.amt)+'</p>'+
+  openSheet('<div class="grab"></div><div class="fpad"><h2>'+(swap?'Change driver':'Assign a driver')+'</h2><p class="small" style="margin:0">Order #'+dn(o.no)+' · '+usd(o.amt)+'</p>'+
    DRIVERS.map(d=>'<button class="chk" style="width:100%;text-align:left" data-act="drv-pick" data-no="'+o.no+'" data-v="'+d+'"><span class="grow">'+d+'</span>'+(o.drv===d?'<span class="sb">Current</span>':'')+'</button>').join('')+
    '<button class="btn ghost wide" data-act="close">Cancel</button></div>');
 }
@@ -1657,16 +1668,19 @@ function act(a,d,el){
   case 'pos-drawer':{const b=window.smDesktop;if(b&&b.openDrawer){b.openDrawer().then(r=>toast(r&&r.ok?'Cash drawer opened':'Could not open the cash drawer')).catch(()=>toast('Could not open the cash drawer'))}else toast('The cash drawer opens from the Windows app');break}
   case 'hist-edit':{const o=orders.find(x=>x.no===Number(d.no));if(!o)break;
     if(o.del){toast('This order was deleted');break}
+    if((o.date?bizOf(o.date,o.time):bizDay())!==bizDay()){toast('Orders from previous days cannot be edited');break}
     const dr=dord.find(x=>x.no===o.no),its=o.items||(dr&&dr.items);
     if(!its||!its.length||o.type==='hall'||o.type==='takeaway'){toast('This order cannot be edited');break}
     const used={};let k=0;const lines=its.map(i=>{const m=mitems.find(x=>x.name===i.n);let id=m&&!used[m.id]?m.id:-(++k);used[id]=1;return {id,n:i.n,p:i.p,q:i.q,nt:i.nt||''}});
     ui.pos=Object.assign(POS0(),{type:o.type,items:lines,notes:o.notes||'',cn:(o.cust&&o.cust.name)||(o.pickup&&o.pickup.name)||'',cp:(o.cust&&o.cust.phone)||(o.pickup&&o.pickup.phone)||'',place:o.place||(dr&&dr.place)||'',edit:o.no});
-    ui.histOpen=false;render();toast(T('Editing order')+' #'+o.no);break}
+    ui.histOpen=false;render();toast(T('Editing order')+' #'+dn(o.no));break}
   case 'pos-edit-exit':ui.pos=Object.assign(POS0(),{cat:ui.pos.cat,sub:ui.pos.sub});render();break;
-  case 'pos-del-ask':confirmDlg('Delete order',T('You are about to delete order')+' #'+ui.pos.edit+'. '+T('This cannot be undone.'),'pos-del-do','Delete order','',true);break;
+  case 'pos-del-ask':confirmDlg('Delete order',T('You are about to delete order')+' #'+dn(ui.pos.edit)+'. '+T('This cannot be undone.'),'pos-del-do','Delete order','',true);break;
   case 'pos-del-do':{const o=orders.find(x=>x.no===ui.pos.edit);if(o){o.del=true;o.ok=false;o.delAt=hm();const i=dord.findIndex(x=>x.no===o.no);if(i>=0)dord.splice(i,1)}
     ui.pos=Object.assign(POS0(),{cat:ui.pos.cat,sub:ui.pos.sub});closeOverlay();render();toast('Order deleted');break}
-  case 'hist-open':ui.histOpen=true;ui.histT='all';ui.histQ='';render();break;
+  case 'hist-open':ui.histOpen=true;ui.histT='all';ui.histQ='';ui.histD=bizDay();render();break;
+  case 'hist-pick':{const i=$('#hs-d');try{i&&i.showPicker&&i.showPicker()}catch(e){}break}
+  case 'hist-day':{let x=addDays(ui.histD||bizDay(),Number(d.v));if(x>bizDay())x=bizDay();ui.histD=x;render();break}
   case 'hist-close':ui.histOpen=false;if(document.activeElement)document.activeElement.blur();render();break;
   case 'hist-tab':ui.histT=d.v;histApply();break;
   case 'pl-toggle':{const m=$('#plmenu');m.hidden=!m.hidden;$('#plbtn').setAttribute('aria-expanded',String(!m.hidden));if(!m.hidden){const q=$('#pl-q');if(q){q.value='';m.querySelectorAll('.pl-opt').forEach(b=>b.hidden=false);if(document.activeElement)document.activeElement.blur()}}break}
@@ -1676,10 +1690,10 @@ function act(a,d,el){
   case 'drv-eye':receiptSheet(ordNo(d.no));break;
   case 'drv-assign':driverSheet(ordNo(d.no),false);break;
   case 'drv-swap':driverSheet(ordNo(d.no),true);break;
-  case 'drv-pick':{const o=ordNo(d.no);o.drv=d.v;o.st='way';closeOverlay();render();toast('Order #'+o.no+' → '+d.v);break}
+  case 'drv-pick':{const o=ordNo(d.no);o.drv=d.v;o.st='way';closeOverlay();render();toast('Order #'+dn(o.no)+' → '+d.v);break}
   case 'drv-call':toast('Calling Ahmad Alodat · 0775745698');break;
-  case 'drv-done-ask':{const o=ordNo(d.no);confirmDlg('Mark as delivered','Order #'+o.no+' was received by the customer.','drv-done','Delivered','data-no="'+o.no+'"');break}
-  case 'drv-done':{const o=ordNo(d.no),n=new Date();o.st='done';o.date=today();o.time=pad(n.getHours())+':'+pad(n.getMinutes());closeOverlay();render();toast('Order #'+o.no+' delivered');break}
+  case 'drv-done-ask':{const o=ordNo(d.no);confirmDlg('Mark as delivered','Order #'+dn(o.no)+' was received by the customer.','drv-done','Delivered','data-no="'+o.no+'"');break}
+  case 'drv-done':{const o=ordNo(d.no),n=new Date();o.st='done';o.date=today();o.time=pad(n.getHours())+':'+pad(n.getMinutes());closeOverlay();render();toast('Order #'+dn(o.no)+' delivered');break}
   case 'earn-open':earnSheet();break;
   case 'earn-q':{const e=ui.earn,t=bizDay();e.q=d.v;e.to=t;e.from=d.v==='today'?t:d.v==='7'?addDays(t,-6):d.v==='30'?addDays(t,-29):'2000-01-01';earnSheet();break}
   case 'idsave':saveIdCard(d.id);break;
@@ -1933,8 +1947,9 @@ Object.assign(AR,{'Delivery manager':'مدير التوصيل','Call center':'ك
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pos-lnt'){const l=ui.pos&&ui.pos.items.find(x=>x.id===Number(t.dataset.id));if(l)l.nt=t.value}});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='pl-q'){const v=t.value.trim().toLowerCase();let n=0;document.querySelectorAll('#plmenu .pl-opt').forEach(b=>{const ok=!v||b.dataset.v.toLowerCase().includes(v);b.hidden=!ok;if(ok)n++});const z=document.querySelector('#plmenu .pl-none');if(z)z.hidden=n>0}});
 Object.assign(AR,{'Search areas…':'ابحث عن منطقة','No matches':'لا توجد نتائج','Search areas':'ابحث عن منطقة'});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='hs-d'){let v=t.value||bizDay();if(v>bizDay())v=bizDay();ui.histD=v;render()}});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='hs-q'){ui.histQ=t.value;histApply()}});
-Object.assign(AR,{'Order history':'سجل الطلبات','Search by order number':'ابحث برقم الطلب','Open cash drawer':'فتح درج الكاش','Cash drawer opened':'تم فتح درج الكاش','Could not open the cash drawer':'تعذر فتح درج الكاش','The cash drawer opens from the Windows app':'درج الكاش يعمل من نسخة ويندوز','Close':'إغلاق','Orders log':'السجل','Only a waiting delivery order can change type':'يمكن تغيير نوع طلب التوصيل فقط وهو بانتظار السائق','Careful: you are in edit mode':'انتبه: أنت في وضع التعديل','Exit edit':'خروج من التعديل','Delete order':'حذف الطلب','You are about to delete order':'أنت على وشك حذف الطلب','This cannot be undone.':'لا يمكن التراجع عن هذا.','Order deleted':'تم حذف الطلب','Order updated':'تم تحديث الطلب','Save changes':'حفظ التعديلات','Edited':'معدّلة','Deleted':'محذوفة','Editing order':'تعديل الطلب','This order cannot be edited':'لا يمكن تعديل هذا الطلب','This order was deleted':'هذا الطلب محذوف','Cash drawer':'الدرج'});
+Object.assign(AR,{'Order history':'سجل الطلبات','Search by order number':'ابحث برقم الطلب','Open cash drawer':'فتح درج الكاش','Cash drawer opened':'تم فتح درج الكاش','Could not open the cash drawer':'تعذر فتح درج الكاش','The cash drawer opens from the Windows app':'درج الكاش يعمل من نسخة ويندوز','Close':'إغلاق','Orders log':'السجل','Previous day':'اليوم السابق','Next day':'اليوم التالي','Orders from previous days cannot be edited':'لا يمكن تعديل طلبات الأيام السابقة','Only a waiting delivery order can change type':'يمكن تغيير نوع طلب التوصيل فقط وهو بانتظار السائق','Careful: you are in edit mode':'انتبه: أنت في وضع التعديل','Exit edit':'خروج من التعديل','Delete order':'حذف الطلب','You are about to delete order':'أنت على وشك حذف الطلب','This cannot be undone.':'لا يمكن التراجع عن هذا.','Order deleted':'تم حذف الطلب','Order updated':'تم تحديث الطلب','Save changes':'حفظ التعديلات','Edited':'معدّلة','Deleted':'محذوفة','Editing order':'تعديل الطلب','This order cannot be edited':'لا يمكن تعديل هذا الطلب','This order was deleted':'هذا الطلب محذوف','Cash drawer':'الدرج'});
 /* ---- on-screen keyboard (tablet / PC only) ---- */
 (function(){
  const AR=['ضصثقفغعهخحجد','شسيبلاتنمكطذ','ئءؤرىةوزظ'],EN=['qwertyuiop','asdfghjkl','zxcvbnm'];

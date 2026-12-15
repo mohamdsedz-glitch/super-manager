@@ -797,7 +797,7 @@ const NAV=[['pending','Driver orders','truck'],['orders','Orders','orders'],['ca
 function openDrawer(){
   const cur0=['pending','way','done','tbl'].includes(stack[0].id)?'pending':stack[0].id;
   $('#overlay').innerHTML='<div class="scrim" data-act="close"></div><aside class="drawer" aria-label="Menu"><div class="brand"><div class="brand-mark" role="img" aria-label="Super Manager logo"></div><div class="grow" style="min-width:0"><div class="nm">'+({super:'Manager',delivery:'Delivery manager',driver:'Driver',employee:'Employee',cashier:'Cashier',callcenter:'Call center',captain:'Hall captain'}[ROLE]||'Manager')+'</div><div class="ddw selw" style="margin-top:6px"><button type="button" class="ddbtn" id="dfb" data-act="dfb-toggle" aria-haspopup="listbox" aria-expanded="false" style="min-height:40px;text-align:left;font-size:14px;padding:0 30px 0 12px;border-radius:12px">Branch: '+esc(ui.fb)+'</button><div class="ddmenu" id="dfbmenu" role="listbox" hidden>'+['All'].concat(BRANCHES).map(v=>'<button type="button" role="option" class="ddopt'+(ui.fb===v?' sel':'')+'" data-act="dfb-pick" data-v="'+v+'">'+esc(v)+'</button>').join('')+'</div></div></div></div>'+
-   NAV.filter(n=>ROLE==='super'||(ROLE==='captain'?n[0]==='tables':n[0]==='pending')).map(([id,l,i])=>'<button class="navrow" data-act="nav" data-to="'+id+'" '+(cur0===id?'aria-current="page"':'')+'>'+ic(i)+'<span>'+l+'</span></button>').join('')+'<div class="langbox"><div class="lbrow"><div class="seg sm"><button data-act="lang" data-v="ar" aria-pressed="'+(lang==='ar')+'">العربية</button><button data-act="lang" data-v="en" aria-pressed="'+(lang==='en')+'">English</button></div>'+(LIVE&&ME?'<button class="lbout" data-act="signout" title="Sign out"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span>Sign out</span></button>':'')+'</div>'+(LIVE&&ME?'<div class="sb lbmail" dir="ltr">'+esc(ME.email)+'</div>':'')+'</div></aside>';
+   NAV.filter(n=>ROLE==='super'||(ROLE==='captain'?n[0]==='tables':ROLE==='cashier'?n[0]==='cashier':n[0]==='pending')).map(([id,l,i])=>'<button class="navrow" data-act="nav" data-to="'+id+'" '+(cur0===id?'aria-current="page"':'')+'>'+ic(i)+'<span>'+l+'</span></button>').join('')+'<div class="langbox"><div class="lbrow"><div class="seg sm"><button data-act="lang" data-v="ar" aria-pressed="'+(lang==='ar')+'">العربية</button><button data-act="lang" data-v="en" aria-pressed="'+(lang==='en')+'">English</button></div>'+(LIVE&&ME?'<button class="lbout" data-act="signout" title="Sign out"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span>Sign out</span></button>':'')+'</div>'+(LIVE&&ME?'<div class="sb lbmail" dir="ltr">'+esc(ME.email)+'</div>':'')+'</div></aside>';
 }
 
 /* ---------- salary maths ---------- */
@@ -1413,7 +1413,7 @@ async function dsTick(){
 function dsStart(){clearInterval(dsT);dsLast='';dsFirst=true;if(['super','delivery','driver'].includes(ROLE))dsT=setInterval(dsTick,5000)}
 let pqT=null,pqBusy=false,pqClean=0;
 async function pqTick(){
-  if(pqBusy||!LIVE||!loaded||ROLE!=='super'||!(window.smDesktop&&smDesktop.print))return;
+  if(pqBusy||!LIVE||!loaded||(ROLE!=='super'&&ROLE!=='cashier')||!(window.smDesktop&&smDesktop.print))return;
   pqBusy=true;
   try{
     const q=await sb.from('print_jobs').select('id,payload,created_at').eq('status','new').order('id').limit(20);
@@ -1430,7 +1430,7 @@ async function pqTick(){
     if(Date.now()-pqClean>3600000){pqClean=Date.now();await sb.from('print_jobs').delete().in('status',['done','expired']).lt('created_at',new Date(Date.now()-86400000).toISOString())}
   }catch(e){}finally{pqBusy=false}
 }
-function pqStart(){clearInterval(pqT);if(ROLE==='super'&&window.smDesktop&&smDesktop.print)pqT=setInterval(pqTick,3000)}
+function pqStart(){clearInterval(pqT);if((ROLE==='super'||ROLE==='cashier')&&window.smDesktop&&smDesktop.print)pqT=setInterval(pqTick,3000)}
 function printOrder(o){
   if(!printers.length){if(o.type==='branch')printTicket(o);return}
   const jobs=printJobs(o);if(!jobs.length)return;
@@ -1888,14 +1888,14 @@ function act(a,d,el){
   case 'edit-save':{
     const x=ui.edit,isNew=x.id==null;
     if(!x.name.trim()){toast('Enter the employee name');break}
-    if(['Driver','Manager','Control','Hall captain'].includes(x.role)&&!normPhone(x.phone)){toast('Enter the phone number used to log in');break}
+    if(['Driver','Manager','Control','Hall captain','Cashier'].includes(x.role)&&!normPhone(x.phone)){toast('Enter the phone number used to log in');break}
     if((isNew||x.pass)&&x.pass.length<6){toast('Password must be at least 6 characters');break}
     if(x.nat.trim()&&!/^\d{10}$/.test(x.nat.trim())){toast('National number must be 10 digits');break}
     const rate=rateOf(x);if(isNaN(rate)){toast('Enter the monthly salary, daily hours and days off');break}
     const f={name:x.name.trim(),role:x.role,branch:x.branch,dept:x.dept.trim(),salary:parseFloat(x.salary),dh:parseFloat(x.dh),off:parseFloat(x.off),phone:x.phone.trim(),nat:x.nat.trim(),bday:x.bday,country:x.country.trim(),rate,cashier:x.role==='Cashier',active:x.active};
     const nid=isNew?Math.max(0,...emps.map(e=>e.id))+1:x.id;
     const save=()=>{if(isNew){emps.push(Object.assign({id:nid},f,{active:true}));toast('Employee added')}else{Object.assign(emp(x.id),f);toast('Changes saved')}backTo('employees')};
-    const needAcc=LIVE&&ME&&ROLE==='super'&&normPhone(x.phone)&&(['Driver','Manager','Control','Hall captain'].includes(x.role)||(x.role==='Employee'&&x.pass));
+    const needAcc=LIVE&&ME&&ROLE==='super'&&normPhone(x.phone)&&(['Driver','Manager','Control','Hall captain','Cashier'].includes(x.role)||(x.role==='Employee'&&x.pass));
     if(needAcc){
       if(ui.saving)break;ui.saving=true;toast('Creating the login account…');
       sb.functions.invoke('manage-staff',{body:{role:x.role,phone:x.phone,password:x.pass,name:x.name.trim(),emp_id:nid}}).then(async r=>{
@@ -2097,7 +2097,7 @@ async function loadAll(){
 }
 async function enter(session){
   ME=session.user;$('#auth').hidden=true;$('#screen').innerHTML='<div class="auth-load">'+T('Loading your data…')+'</div>';
-  try{await loadAll();loaded=true;ui.earn=null;pqStart();dsStart();stack=[ROLE==='employee'?{id:'mylog',p:{id:EMP_ID}}:{id:ROLE==='driver'?'way':ROLE==='captain'?'tables':'pending',p:{}}];render();schedSave()}
+  try{await loadAll();loaded=true;ui.earn=null;pqStart();dsStart();stack=[ROLE==='employee'?{id:'mylog',p:{id:EMP_ID}}:{id:ROLE==='driver'?'way':ROLE==='captain'?'tables':ROLE==='cashier'?'cashier':'pending',p:{}}];render();schedSave()}
   catch(e){loaded=false;try{await sb.auth.signOut()}catch(_){}showAuth();authBox(e&&e.noaccess?'This account has no access. Ask the administrator.':'Could not connect. Check your internet and try again.')}
 }
 async function flush(){
@@ -2107,9 +2107,9 @@ async function flush(){
       const now=new Map(c.items().map(x=>[x.id,x])),old=snap[c.t]||new Map(),up=[],del=[];
       now.forEach((x,id)=>{const j=JSON.stringify(x.data);if(old.get(id)!==j)up.push({id,data:x.data})});
       old.forEach((j,id)=>{if(!now.has(id))del.push(id)});
-      if(up.length&&ROLE!=='super'&&ROLE!=='captain'){for(const x of up){const r=await sb.from(c.t).update({data:x.data,updated_at:new Date().toISOString()}).eq('id',x.id);if(r.error)throw r.error}}
+      if(up.length&&ROLE!=='super'&&ROLE!=='captain'&&ROLE!=='cashier'){for(const x of up){const r=await sb.from(c.t).update({data:x.data,updated_at:new Date().toISOString()}).eq('id',x.id);if(r.error)throw r.error}}
       else if(up.length){const r=await sb.from(c.t).upsert(up.map(x=>({id:x.id,data:x.data,updated_at:new Date().toISOString()})),{onConflict:'owner_id,id'});if(r.error)throw r.error}
-      if(del.length&&ROLE==='super'){const r=await sb.from(c.t).delete().in('id',del);if(r.error)throw r.error}
+      if(del.length&&(ROLE==='super'||ROLE==='cashier')){const r=await sb.from(c.t).delete().in('id',del);if(r.error)throw r.error}
       snap[c.t]=new Map([...now].map(([id,x])=>[id,JSON.stringify(x.data)]));
     }
   }catch(e){toast(T('Could not save. Your last change may be lost.'))}

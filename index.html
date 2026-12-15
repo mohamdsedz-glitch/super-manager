@@ -1226,7 +1226,7 @@ function wideCashier(){
    (p.notes?'<div class="pf-note" dir="auto"><b>'+T('Notes')+':</b> '+esc(p.notes)+'</div>':'')+
    '<div class="pf-tots">'+(fee?'<div><span>Subtotal</span><b>'+money(tot)+'</b></div><div><span>Delivery fee</span><b>'+money(fee)+'</b></div>':'')+'<div class="big"><span>Total</span><b>'+money(tot+fee)+'</b></div></div>'+
    '<div class="pf-acts"><button class="pf-ib del" data-act="pos-clear" aria-label="Clear">'+ic('trash',22)+'</button><button class="pf-ib'+(p.notes?' on':'')+'" data-act="pos-note" aria-label="Add order notes"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="btn dark pf-send" data-act="pos-send"'+(p.items.length?'':' disabled')+'>Send order</button></div></aside>'+
-   '<div class="pf-bar"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',24)+'</button><span class="grow"></span><b>'+esc(BRANCHES[0]===undefined?'':(ui.fb==='All'?BRANCHES[0]:ui.fb))+'</b></div></div>';
+   '<div class="pf-bar"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',24)+'</button><b>'+esc(BRANCHES[0]===undefined?'':(ui.fb==='All'?BRANCHES[0]:ui.fb))+'</b><span class="grow"></span></div></div>';
 }
 function printTicket(o){
   try{

@@ -1249,7 +1249,12 @@ const typeArea=ty=>ty==='outdoor'?'out':'in';
 const bizNum=d=>{const [y,m,x]=d.split('-').map(Number);return Math.round((Date.UTC(y,m-1,x)-Date.UTC(2025,0,1))/864e5)+1};
 const dn=n=>n>=1e6?n%1e4:n;
 const nextNo=()=>{const b=bizNum(bizDay()),base=b*1e4;let mx=0;[...orders,...dord].forEach(o=>{if(Math.floor(o.no/1e4)===b)mx=Math.max(mx,o.no%1e4)});return base+mx+1};
-const histOrders=d=>orders.filter(o=>(o.date?bizOf(o.date,o.time):bizDay())===d).sort((a,b)=>b.no-a.no);
+/* orders belong to a branch: staff see only their own branch, the manager sees the branch picked in the menu */
+const curBranch=()=>(ROLE==='cashier'||ROLE==='captain')?((typeof emp==='function'&&emp(EMP_ID)||{}).branch||BRANCHES[0]):(ui.fb==='All'?BRANCHES[0]:ui.fb);
+const brFilter=()=>(ROLE==='cashier'||ROLE==='captain')?curBranch():(ui.fb==='All'?null:ui.fb);
+const brOk=o=>{const b=brFilter();return !b||(o.br||BRANCHES[0])===b};
+{const _u=orders.unshift.bind(orders);orders.unshift=function(...a){a.forEach(o=>{if(o&&o.no!=null&&!o.br)o.br=curBranch()});return _u(...a)}}
+const histOrders=d=>orders.filter(o=>(o.date?bizOf(o.date,o.time):bizDay())===d&&brOk(o)).sort((a,b)=>b.no-a.no);
 const POS0=()=>({type:'branch',table:0,place:'',cn:'',cp:'',pt:'',items:[],notes:'',cat:0,sub:0,q:'',sel:0,kb:''});
 const posTot=l=>Math.round(l.reduce((a,i)=>a+i.p*i.q,0)*100)/100;
 const posCnt=l=>l.reduce((a,i)=>a+i.q,0);
@@ -1629,7 +1634,7 @@ function ordersOn(d){
 }
 function ordersInRange(f,t){
   const out=[];
-  for(let d=f,k=0;d<=t&&k<63;d=addDays(d,1),k++)out.push(...ordersOn(d));
+  for(let d=f,k=0;d<=t&&k<63;d=addDays(d,1),k++)out.push(...ordersOn(d).filter(brOk));
   return out.sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
 }
 const rangeLabel=o=>{const t=bizDay();

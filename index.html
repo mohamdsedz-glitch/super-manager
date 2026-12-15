@@ -46,7 +46,7 @@ svg.ic{display:block;flex:none}
 
 .pf{display:none}
 @media (min-width:820px){
- body.wide .pf{display:grid;position:fixed;inset:0;z-index:15;background:var(--page);grid-template-columns:minmax(0,1fr) 84px 410px;grid-template-rows:minmax(0,1fr) 54px;gap:10px;padding:10px 10px 0}
+ body.wide .pf{display:grid;position:fixed;inset:0;z-index:15;background:var(--page);grid-template-columns:minmax(0,1fr) 84px 460px;grid-template-rows:minmax(0,1fr) 54px;gap:10px;padding:10px 10px 0}
  .pf-main{grid-row:1;display:flex;flex-direction:row-reverse;gap:10px;min-width:0;min-height:0}
  html[dir="ltr"] .pf-main{flex-direction:row}
  .pf-body{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px}
@@ -74,12 +74,12 @@ svg.ic{display:block;flex:none}
  .pf-order{grid-row:1;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
  .pf-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--ink2);font-weight:600}
  .pf-extra{display:flex;flex-direction:column;gap:6px}.pf-extra .field{min-height:42px}
- .pf-thead,.pf-row{display:grid;grid-template-columns:1fr 54px 46px 60px 36px 36px;gap:6px;align-items:center}
- .pf-ico{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:var(--ink2);background:transparent}.pf-ico.on{color:var(--teal);background:var(--teal-soft)}.pf-ico.del{color:#b3261e}
+ .pf-thead,.pf-row{display:grid;grid-template-columns:minmax(0,1fr) 34px 50px 56px 32px 32px;gap:4px;align-items:center}
+ .pf-ico{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--ink2);background:transparent}.pf-ico.on{color:var(--teal);background:var(--teal-soft)}.pf-ico.del{color:#b3261e}
  .pf-thead{font-size:12px;color:var(--ink2);font-weight:700;padding:0 6px}
  .pf-rows{flex:1;min-height:80px;overflow:auto;border:1px solid var(--line);border-radius:10px}
  .pf-row{padding:6px;border-bottom:1px solid var(--line);cursor:pointer}.pf-row.sel{background:var(--teal-soft)}
- .pf-row .nm{font-weight:600;overflow-wrap:anywhere}.pf-row .num{font-variant-numeric:tabular-nums;text-align:center}
+ .pf-row .nm{font-weight:600;font-size:15px;line-height:1.3;overflow-wrap:anywhere;min-width:0}.pf-row .num{font-variant-numeric:tabular-nums;text-align:center}
  .pf-row .qty{display:flex;align-items:center;justify-content:center;font-size:16px}
  .pf-tots{display:flex;flex-direction:column;gap:4px;font-size:14px}.pf-tots div{display:flex;justify-content:space-between}
  .pf-tots .big{font-size:22px;font-weight:800;border-top:1px solid var(--line);padding-top:8px}
@@ -1205,7 +1205,7 @@ function wideCashier(){
   const tot=posTot(p.items),fee=delFee(p),sec=secs.map(c=>'<button class="pf-sec'+(p.cat===c.id&&!q?' on':'')+'" data-act="pos-cat" data-id="'+c.id+'" dir="auto">'+esc(c.name)+'</button>').join('');
   const keys=['7','8','9','4','5','6','1','2','3','.','0','C'].map(k=>'<button class="pf-key'+(k==='C'?' c':'')+'" data-act="pos-key" data-v="'+k+'">'+k+'</button>').join('');
   const NOTE_IC='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>';
-  const rows=p.items.length?p.items.map(i=>'<div class="pf-rw"><div class="pf-row'+(p.sel===i.id?' sel':'')+'" data-act="pos-sel" data-id="'+i.id+'"><span class="nm" dir="auto">'+esc(i.n)+'</span><span class="num">'+Number(i.p).toFixed(2)+'</span><span class="qty"><b>'+i.q+'</b></span><span class="num">'+(i.p*i.q).toFixed(2)+'</span><button class="pf-ico'+(i.nt?' on':'')+'" data-act="pos-lnote" data-id="'+i.id+'" aria-label="Item note">'+NOTE_IC+'</button><button class="pf-ico del" data-act="pos-ldel" data-id="'+i.id+'" aria-label="Remove">'+ic('trash',18)+'</button></div>'+(i.nt?'<div class="pf-ln" dir="auto">'+esc(i.nt)+'</div>':'')+'</div>').join(''):'<div class="empty">No items in the order. Tap items to add them.</div>';
+  const rows=p.items.length?p.items.map(i=>'<div class="pf-rw"><div class="pf-row'+(p.sel===i.id?' sel':'')+'" data-act="pos-sel" data-id="'+i.id+'"><span class="nm" dir="auto">'+esc(i.n)+'</span><span class="qty"><b>'+i.q+'</b></span><span class="num">'+Number(i.p).toFixed(2)+'</span><span class="num">'+(i.p*i.q).toFixed(2)+'</span><button class="pf-ico'+(i.nt?' on':'')+'" data-act="pos-lnote" data-id="'+i.id+'" aria-label="Item note">'+NOTE_IC+'</button><button class="pf-ico del" data-act="pos-ldel" data-id="'+i.id+'" aria-label="Remove">'+ic('trash',18)+'</button></div>'+(i.nt?'<div class="pf-ln" dir="auto">'+esc(i.nt)+'</div>':'')+'</div>').join(''):'<div class="empty">No items in the order. Tap items to add them.</div>';
   const d=new Date();
   return '<div class="pf"><section class="pf-main"><div class="pf-body">'+
    '<div class="pf-tiles">'+tiles+'</div></div>'+
@@ -1214,7 +1214,7 @@ function wideCashier(){
    '<aside class="pf-order"><div class="pf-head"><span id="pf-clock" dir="ltr">'+today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+'</span><span>'+T('Business day')+' · '+fmtDate(bizDay())+'</span></div>'+
    '<div class="seg" role="group" aria-label="Order type">'+segTypes(p).map(([v,l])=>'<button data-act="pos-type" data-v="'+v+'" aria-pressed="'+(p.type===v)+'">'+l+'</button>').join('')+'</div>'+
    '<div class="pf-extra">'+posExtra(p)+'</div>'+
-   '<div class="pf-thead"><span>Item</span><span>Price</span><span>Qty</span><span>Total</span><span></span><span></span></div><div class="pf-rows">'+rows+'</div>'+
+   '<div class="pf-thead"><span>Item</span><span>Qty</span><span>Price</span><span>Total</span><span></span><span></span></div><div class="pf-rows">'+rows+'</div>'+
    (p.notes?'<div class="pf-note" dir="auto"><b>'+T('Notes')+':</b> '+esc(p.notes)+'</div>':'')+
    '<div class="pf-tots">'+(fee?'<div><span>Subtotal</span><b>'+money(tot)+'</b></div><div><span>Delivery fee</span><b>'+money(fee)+'</b></div>':'')+'<div class="big"><span>Total</span><b>'+money(tot+fee)+'</b></div></div>'+
    '<div class="pf-acts"><button class="pf-ib del" data-act="pos-clear" aria-label="Clear">'+ic('trash',22)+'</button><button class="pf-ib'+(p.notes?' on':'')+'" data-act="pos-note" aria-label="Add order notes"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="btn dark pf-send" data-act="pos-send"'+(p.items.length?'':' disabled')+'>Send order</button></div></aside>'+

@@ -42,6 +42,31 @@ svg.ic{display:block;flex:none}
 .top .right{display:flex;gap:8px}
 .icon-btn{width:44px;height:44px;border-radius:14px;background:var(--chip);display:grid;place-items:center;flex:none}
 .icon-btn.plain{background:none}
+.pos{padding-bottom:24px}
+.pos-mode{min-height:40px;padding:0 14px;border-radius:999px;background:var(--teal-soft);color:var(--teal-ink);font-weight:700;font-size:14px;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pos-secs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+.pos-sec{flex:none;min-width:92px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:6px;min-height:64px;padding:10px 12px;border-radius:14px;background:var(--chip);text-align:start;font-weight:700;font-size:15px}
+.pos-sec small{font-size:12px;font-weight:600;opacity:.7;align-self:flex-end}
+.pos-sec.on{background:var(--teal);color:#fff}
+.pos-secs.sm .pos-sec{min-height:48px;font-size:14px;background:var(--surface);border:1px solid var(--line)}
+.pos-secs.sm .pos-sec.on{background:var(--teal-soft);color:var(--teal-ink);border-color:var(--teal)}
+.pos-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.pos-item{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;min-height:96px;padding:12px;border-radius:16px;background:var(--surface);border:1.5px solid var(--line);text-align:start}
+.pos-item:active{transform:scale(.98)}
+.pos-item.on{border-color:var(--teal);background:var(--teal-soft)}
+.pos-item .pn{font-weight:700;font-size:16px;overflow-wrap:anywhere}
+.pos-item .pp{font-family:var(--mono,ui-monospace,monospace);font-weight:700;color:var(--teal-ink);font-size:15px}
+.pos-item .pq{position:absolute;top:8px;inset-inline-end:8px;min-width:28px;height:28px;border-radius:999px;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;padding:0 6px}
+.pos-cnt{min-width:26px;height:26px;border-radius:999px;background:#fff;color:var(--teal-deep);display:inline-grid;place-items:center;font-size:14px;margin-inline-start:8px;padding:0 6px}
+.pos-lines{display:flex;flex-direction:column;gap:2px;max-height:34vh;overflow:auto}
+.pos-line{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:38px;height:38px;border-radius:12px;background:var(--chip);font-size:20px;font-weight:700;display:grid;place-items:center}
+.qty b{min-width:24px;text-align:center}
+.tcard{display:flex;flex-direction:column;gap:10px;margin-top:12px;padding:16px}
+.tbtn{min-height:46px;font-size:15px}
+.tbtn[disabled]{opacity:.45}
+.btn.danger[disabled]{opacity:.4}
 .mchips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .mchips.sm .mchip{font-size:14px}
 .mchip{display:inline-flex;align-items:center;flex:none;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;min-height:46px}
@@ -939,7 +964,7 @@ const subhead=(t,r='')=>'<header class="top sub"><div class="in"><button class="
 const empCard=(e,sub,extra='')=>'<div class="card emp-card"><div class="av">'+esc(ini(e.name))+'</div><div class="grow"><div class="nm">'+esc(e.name)+'</div><div class="sb">'+(sub==null?'Employee #'+e.id:sub)+'</div></div>'+extra+'</div>';
 
 /* drawer */
-const NAV=[['pending','Driver orders','truck'],['orders','Orders','orders'],['calls','Call center','phone'],['employees','Employees','users'],['delivery','Delivery places','pin'],['sales','Sales calculator','calc'],['menu','Menu','orders']];
+const NAV=[['pending','Driver orders','truck'],['orders','Orders','orders'],['calls','Call center','phone'],['employees','Employees','users'],['delivery','Delivery places','pin'],['sales','Sales calculator','calc'],['cashier','Cashier','calc'],['tables','Tables','table'],['menu','Menu','orders']];
 function openDrawer(){
   const cur0=['pending','way','done','tbl'].includes(stack[0].id)?'pending':stack[0].id;
   $('#overlay').innerHTML='<div class="scrim" data-act="close"></div><aside class="drawer" aria-label="Menu"><div class="brand"><div class="brand-mark" role="img" aria-label="Super Manager logo"></div><div class="grow" style="min-width:0"><div class="nm">Super Manager</div><div class="ddw selw" style="margin-top:6px"><button type="button" class="ddbtn" id="dfb" data-act="dfb-toggle" aria-haspopup="listbox" aria-expanded="false" style="min-height:40px;text-align:left;font-size:14px;padding:0 30px 0 12px;border-radius:12px">Branch: '+esc(ui.fb)+'</button><div class="ddmenu" id="dfbmenu" role="listbox" hidden>'+['All'].concat(BRANCHES).map(v=>'<button type="button" role="option" class="ddopt'+(ui.fb===v?' sel':'')+'" data-act="dfb-pick" data-v="'+v+'">'+esc(v)+'</button>').join('')+'</div></div></div></div>'+
@@ -1347,6 +1372,68 @@ function catSheet(id,sub){
 }
 document.addEventListener('change',ev=>{const t=ev.target;if(t&&t.id==='mi-c'){const sel=document.getElementById('mi-s');if(sel)sel.innerHTML=subOpts(Number(t.value),0)}});
 
+/* ---------- cashier and tables ---------- */
+let tables=[1,2,3,4,5].map(i=>({id:i,name:'Table '+i,st:'free',items:[],notes:'',res:null,since:''}));
+const nextNo=()=>Math.max(1001,...orders.map(o=>o.no+1),...dord.map(o=>o.no+1));
+const POS0=()=>({type:'hall',table:0,place:'',items:[],notes:'',cat:0,sub:0,q:''});
+const posTot=l=>Math.round(l.reduce((a,i)=>a+i.p*i.q,0)*100)/100;
+const posCnt=l=>l.reduce((a,i)=>a+i.q,0);
+const TYPES=[['hall','Dine In'],['takeaway','Takeaway'],['delivery','Delivery']];
+const hm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const clearTb=t=>{t.st='free';t.items=[];t.notes='';t.res=null;t.since=''};
+const addLines=(dst,src)=>{src.forEach(i=>{const l=dst.find(x=>x.id===i.id);if(l)l.q+=i.q;else dst.push({id:i.id,n:i.n,p:i.p,q:i.q})})};
+const tbBusy=t=>t.st==='busy';
+SCR.cashier=()=>{
+  const p=ui.pos||(ui.pos=POS0());
+  const q=(p.q||'').trim().toLowerCase(),secs=topCats(),subs=p.cat?subsOf(p.cat):[];
+  const list=mitems.filter(i=>(!p.cat||i.cat===p.cat)&&(!p.sub||i.sub===p.sub)&&(!q||i.name.toLowerCase().includes(q)));
+  const qty=id=>{const l=p.items.find(x=>x.id===id);return l?l.q:0};
+  const tb=p.type==='hall'&&p.table?tables.find(t=>t.id===p.table):null;
+  const modeLbl=TYPES.find(x=>x[0]===p.type)[1]+(tb?' · '+tb.name:p.type==='delivery'&&p.place?' · '+p.place:'');
+  const sec=(id,name,n,act,on)=>'<button class="pos-sec'+(on?' on':'')+'" data-act="'+act+'" data-id="'+id+'"><span dir="auto">'+esc(name)+'</span><small>'+n+'</small></button>';
+  const cnt=posCnt(p.items);
+  return topbar()+'<main class="content pos"><div class="orow"><h1 class="big" style="font-size:28px;margin:0">Cashier</h1><button class="pos-mode" data-act="pos-open" aria-label="Order settings">'+esc(modeLbl)+'</button></div>'+
+   '<input class="field" id="pq" type="search" placeholder="Search items…" value="'+esc(p.q||'')+'" data-bind="pos.q" aria-label="Search items" style="margin:12px 0 10px">'+
+   (secs.length?'<div class="pos-secs">'+sec(0,T('All'),mitems.length,'pos-cat',!p.cat)+secs.map(c=>sec(c.id,c.name,itemsIn(c.id).length,'pos-cat',p.cat===c.id)).join('')+'</div>':'')+
+   (subs.length?'<div class="pos-secs sm">'+sec(0,T('All'),itemsIn(p.cat).length,'pos-sub',!p.sub)+subs.map(c=>sec(c.id,c.name,mitems.filter(i=>i.sub===c.id).length,'pos-sub',p.sub===c.id)).join('')+'</div>':'')+
+   (list.length?'<div class="pos-grid">'+list.map(i=>{const n=qty(i.id);return '<button class="pos-item'+(n?' on':'')+'" data-act="pos-add" data-id="'+i.id+'"><span class="pn" dir="auto">'+esc(i.name)+'</span><span class="pp">JD '+Number(i.price).toFixed(2)+'</span>'+(n?'<span class="pq">'+n+'</span>':'')+'</button>'}).join('')+'</div>':'<div class="empty">'+(mitems.length?'No items match.':'The menu is empty. Add items from Menu first.')+'</div>')+
+   (cnt?'<div class="bottom-bar"><button class="btn deep wide" data-act="pos-open"><span>View order</span><span class="pos-cnt">'+cnt+'</span><span style="margin-inline-start:auto">'+money(posTot(p.items))+'</span></button></div>':'')+'</main>';
+};
+function posSheet(){
+  const p=ui.pos,t=posTot(p.items);
+  const seg=TYPES.map(([v,l])=>'<button data-act="pos-type" data-v="'+v+'" aria-pressed="'+(p.type===v)+'">'+l+'</button>').join('');
+  let extra='';
+  if(p.type==='hall')extra=tables.length?'<div class="fl" style="margin:0">Table</div><div class="selw"><select id="pos-tb" aria-label="Table" style="text-align:left;text-align-last:left"><option value="0">Select a table</option>'+tables.map(x=>'<option value="'+x.id+'" '+(p.table===x.id?'selected':'')+'>'+esc(x.name)+(x.st==='busy'?' · Occupied':x.st==='res'?' · Reserved':'')+'</option>').join('')+'</select></div>':'<div class="small" style="margin:0">No tables yet. Add tables from the Tables page.</div>';
+  if(p.type==='delivery')extra=places.length?'<div class="fl" style="margin:0">Delivery place</div><div class="selw"><select id="pos-pl" aria-label="Delivery place" style="text-align:left;text-align-last:left"><option value="">Select a place</option>'+places.map(x=>'<option '+(p.place===x.name?'selected':'')+' value="'+esc(x.name)+'">'+esc(x.name)+' · JD '+Number(x.price).toFixed(2)+'</option>').join('')+'</select></div>':'<div class="small" style="margin:0">No delivery places yet. Add them from Delivery places.</div>';
+  openSheet('<div class="grab"></div><div class="fpad"><h2>Current order</h2><div class="seg" role="group" aria-label="Order type">'+seg+'</div>'+extra+
+   (p.items.length?'<div class="pos-lines">'+p.items.map(i=>'<div class="pos-line"><div class="grow" style="min-width:0"><div class="nm" dir="auto" style="font-size:16px;overflow-wrap:anywhere">'+esc(i.n)+'</div><div class="sb">JD '+(i.p*i.q).toFixed(2)+'</div></div><div class="qty"><button data-act="pos-dec" data-id="'+i.id+'" aria-label="Less">−</button><b>'+i.q+'</b><button data-act="pos-inc" data-id="'+i.id+'" aria-label="More">+</button></div></div>').join('')+'</div>':'<div class="empty">No items in the order. Tap items to add them.</div>')+
+   '<textarea class="field" id="pos-nt" placeholder="Add notes (optional)" aria-label="Order notes" style="min-height:70px">'+esc(p.notes||'')+'</textarea>'+
+   '<div class="orow" style="border-top:1px solid var(--line);padding-top:12px"><span class="sb" style="font-size:17px">Total</span><span class="amt" style="font-size:28px">'+money(t)+'</span></div>'+
+   '<div class="dlg-actions"><button class="btn ghost" data-act="pos-clear">Clear</button><button class="btn dark" style="min-height:52px;font-size:16px" data-act="pos-send"'+(p.items.length?'':' disabled')+'>Send order</button></div></div>');
+}
+document.addEventListener('change',ev=>{const t=ev.target;if(!t||!ui.pos)return;if(t.id==='pos-tb')ui.pos.table=Number(t.value);else if(t.id==='pos-pl')ui.pos.place=t.value;else return;render()});
+document.addEventListener('input',ev=>{const t=ev.target;if(t&&t.id==='pos-nt'&&ui.pos)ui.pos.notes=t.value});
+function tablesBody(tab){
+  const occ=tables.filter(tbBusy).length;
+  return topbar()+'<main class="content'+(tab?' tabpage':'')+'"><div class="orow" style="align-items:flex-start"><div><h1 class="big" style="font-size:28px;margin:0">Tables</h1><p class="lead" style="margin:4px 0 0">'+occ+' of '+tables.length+' tables occupied</p></div><button class="btn deep" style="min-height:46px;font-size:15px;padding:0 18px" data-act="tb-add">+ Add table</button></div>'+
+   (tables.length?tables.map(t=>{const tot=posTot(t.items),b=tbBusy(t),r=t.st==='res';
+    return '<div class="card tcard"><div class="orow"><div class="nm" dir="auto" style="font-size:20px">'+esc(t.name)+'</div><span class="tg '+(b?'wait':r?'way':'ok')+'">'+(b?'Occupied':r?'Reserved':'Available')+'</span><button class="sq-btn" data-act="tb-edit" data-id="'+t.id+'" aria-label="Edit '+esc(t.name)+'">'+ic('pencil',19)+'</button></div>'+
+     (b?'<div class="sb">'+posCnt(t.items)+(posCnt(t.items)===1?' item':' items')+' · '+money(tot)+(t.since?' · since '+t.since:'')+'</div>':r&&t.res?'<div class="sb" dir="auto">'+esc(t.res.name)+(t.res.time?' · '+esc(t.res.time):'')+(t.res.phone?' · '+esc(t.res.phone):'')+'</div>':'')+
+     '<button class="btn deep wide tbtn" data-act="tb-take" data-id="'+t.id+'">'+ic('orders',20)+' '+(b?'Add to order':'Take order')+'</button>'+
+     '<button class="btn ghost wide tbtn" data-act="tb-details" data-id="'+t.id+'"'+(b?'':' disabled')+'>Order details</button>'+
+     '<div class="grid2"><button class="btn ghost tbtn" data-act="tb-move" data-id="'+t.id+'"'+(b?'':' disabled')+'>Move</button>'+(r?'<button class="btn ghost tbtn" data-act="tb-res-cancel" data-id="'+t.id+'">Cancel reservation</button>':'<button class="btn ghost tbtn" data-act="tb-res" data-id="'+t.id+'"'+(b?' disabled':'')+'>Reserve</button>')+'</div></div>'}).join(''):'<div class="empty">No tables yet. Add your first table.</div>')+'</main>'+(tab?tabbar('tbl'):'');
+}
+SCR.tables=()=>tablesBody(false);
+SCR.tbl=()=>tablesBody(true);
+function tbDetails(id){
+  const t=tables.find(x=>x.id===id);
+  openSheet('<div class="grab"></div><div class="fpad"><h2 dir="auto">'+esc(t.name)+'</h2><div class="pos-lines">'+t.items.map(i=>'<div class="pos-line"><div class="grow" style="min-width:0"><div class="nm" dir="auto" style="font-size:16px">'+esc(i.n)+'</div><div class="sb">'+i.q+' × JD '+Number(i.p).toFixed(2)+'</div></div><b>JD '+(i.p*i.q).toFixed(2)+'</b></div>').join('')+'</div>'+
+   (t.notes?'<div class="small" style="margin:0" dir="auto">'+esc(t.notes)+'</div>':'')+
+   '<div class="orow" style="border-top:1px solid var(--line);padding-top:12px"><span class="sb" style="font-size:17px">Total</span><span class="amt" style="font-size:28px">'+money(posTot(t.items))+'</span></div>'+
+   '<div class="dlg-actions"><button class="btn ghost" data-act="tb-take" data-id="'+id+'">Add items</button><button class="btn dark" style="min-height:52px;font-size:16px" data-act="tb-pay" data-id="'+id+'">Close and pay</button></div></div>');
+}
+function tbForm(title,body,act,id){openSheet('<div class="grab"></div><div class="fpad"><h2>'+title+'</h2>'+body+'<div class="dlg-actions"><button class="btn ghost" data-act="close">Cancel</button><button class="btn dark" style="min-height:50px;font-size:16px" data-act="'+act+'" data-id="'+id+'">Save</button></div></div>')}
+
 SCR.delivery=()=>{
   const ed=ui.pl.edit>=0?places[ui.pl.edit]:null;
   return topbar()+'<main class="content"><h1 class="big" style="font-size:28px">Delivery places (main)</h1><p class="lead">Destinations and prices for this branch.<br>They appear in delivery orders.</p>'+
@@ -1388,13 +1475,14 @@ SCR.calls=()=>{
 const addDays=(str,n)=>{const d=new Date(str+'T00:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const daysBetween=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);
 function ordersOn(d){
-  if(d===bizDay())return orders.map(o=>({...o,date:d}));
+  if(d===bizDay())return orders.filter(o=>!o.date||bizOf(o.date,o.time)===d).map(o=>({...o,date:d}));
   const r=lcg(hash('o'+d)),n=7+Math.floor(r()*7),types=['delivery','hall','takeaway'],out=[],base=100+hash(d)%800;
   for(let i=0;i<n;i++){
     const type=types[Math.floor(r()*3)],mins=17*60+Math.floor(r()*5*60);
     out.push({no:0,type,time:pad(Math.floor(mins/60))+':'+pad(mins%60),amt:Math.round((5+r()*50)*4)/4,
       det:type==='delivery'?places[Math.floor(r()*places.length)].name:type==='hall'?'Table '+(1+Math.floor(r()*10)):(r()>.5?'Call-in':'Pickup'),ok:r()>.08,date:d});
   }
+  orders.forEach(o=>{if(o.date&&bizOf(o.date,o.time)===d)out.push({...o,date:d})});
   out.sort((a,b)=>a.time.localeCompare(b.time));
   out.forEach((o,i)=>o.no=base+i);
   return out.reverse();
@@ -1467,9 +1555,6 @@ SCR.done=()=>{if(!ui.df)ui.df={from:bizDay(),to:bizDay()};const f=ui.df;
   return topbar()+'<main class="content tabpage"><div class="orow" style="align-items:flex-start"><div><h1 class="big">Delivered</h1><p class="lead" style="margin-top:2px">'+l.length+' orders completed</p></div><button class="btn teal" style="min-height:44px;padding:0 20px" data-act="earn-open">Earnings</button></div>'+
   '<button class="btn ghost wide filter-btn" data-act="f-open" data-k="df" aria-label="Filter delivered orders by date"><span style="display:flex;align-items:center;gap:10px;color:var(--ink)">'+ic('filter',20)+'Filter by date</span><span>'+rangeLabel(f)+'</span></button>'+
   (l.length?l.map(o=>ocard(o,eyeB(o))).join(''):'<div class="empty">No delivered orders in this period.</div>')+'</main>'+tabbar('done')};
-const TBLS=[[1,'Free',0],[2,'Occupied',12.5],[3,'Occupied',8],[4,'Free',0],[5,'Occupied',21],[6,'Free',0]];
-SCR.tbl=()=>topbar()+'<main class="content tabpage"><h1 class="big">Tables</h1><p class="lead">'+TBLS.filter(t=>t[1]==='Occupied').length+' of '+TBLS.length+' tables occupied</p><div class="grid2">'+
-  TBLS.map(([n,s,a])=>'<div class="card" style="padding:16px"><div class="sb">Table</div><div class="nm" style="font-size:26px">'+n+'</div><div class="tags"><span class="tg '+(s==='Free'?'ok':'wait')+'">'+s+'</span></div>'+(a?'<div class="amt" style="margin-top:8px">'+usd(a)+'</div>':'')+'</div>').join('')+'</div></main>'+tabbar('tbl');
 function receiptSheet(o){
   const fee=1,tot=o.amt+fee;
   openSheet('<div class="grab"></div><div class="rcpt"><h2>Order #'+o.no+'</h2><hr class="dash"><div class="c">'+esc(o.place)+'<br>main<br>'+dmy(o.date)+', '+o.time+'</div><hr class="dash">'+
@@ -1562,6 +1647,13 @@ const MON_AR=['يناير','فبراير','مارس','أبريل','مايو','ي
 const MONF_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const trT=(m)=>AR[m]!=null?AR[m]:T(m);
 const PAT=[
+ [/^Table (\d+)$/,m=>'طاولة '+m[1]],
+ [/^Order sent to (.+)$/,m=>'أُرسل الطلب إلى '+T(m[1])],
+ [/^Order moved to (.+)$/,m=>'نُقل الطلب إلى '+T(m[1])],
+ [/^Reserve (.+)$/,m=>'حجز '+T(m[1])],
+ [/^(.+) · Occupied$/,m=>T(m[1])+' · مشغولة'],
+ [/^(.+) · Reserved$/,m=>T(m[1])+' · محجوزة'],
+ [/^(\d+) items?( · .+)?$/,m=>m[1]+' '+(m[1]==='1'?'منتج':'منتجات')+(m[2]||'')],
  [/^Order #(\d+) was received by the customer\.$/,m=>'تم استلام الطلب #'+m[1]+' من قبل الزبون.'],
  [/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})(?:, (\d{4}|\d\d:\d\d(?::\d\d)?))?$/,m=>m[2]+' '+MON_AR[MON_EN.indexOf(m[1])]+(m[3]?(m[3].includes(':')?'، '+m[3]:' '+m[3]):'')],
  [/^(January|February|March|April|May|June|July|August|September|October|November|December)(?: (\d{4}))?$/,m=>MON_AR[MONF_EN.indexOf(m[1])]+(m[2]?' '+m[2]:'')],
@@ -1739,6 +1831,37 @@ function act(a,d,el){
   case 'tr-do':{const e=emp(ui.tr.id);e.branch=ui.tr.to;closeOverlay();toast(e.name+' moved to '+e.branch);backTo('employees');break}
   case 'delete':{const e=emp(d.id);ui.del=e.id;confirmDlg('Delete employee','You are about to delete <b>'+esc(e.name)+'</b> (Employee #'+e.id+'). Their attendance records will be removed too.','del-do','Delete','',true);break}
   case 'del-do':{const id=ui.del;const e=emp(id);emps=emps.filter(x=>x.id!==id);recs=recs.filter(r=>r.emp!==id);closeOverlay();toast(e.name+' deleted');render();break}
+  case 'pos-cat':ui.pos.cat=Number(d.id);ui.pos.sub=0;render();break;
+  case 'pos-sub':ui.pos.sub=Number(d.id);render();break;
+  case 'pos-add':{const i=mitems.find(x=>x.id===Number(d.id)),l=ui.pos.items.find(x=>x.id===i.id);if(l)l.q++;else ui.pos.items.push({id:i.id,n:i.name,p:i.price,q:1});render();break}
+  case 'pos-open':posSheet();break;
+  case 'pos-type':ui.pos.type=d.v;posSheet();render();break;
+  case 'pos-inc':case 'pos-dec':{const l=ui.pos.items.find(x=>x.id===Number(d.id));l.q+=a==='pos-inc'?1:-1;if(l.q<1)ui.pos.items=ui.pos.items.filter(x=>x!==l);posSheet();render();break}
+  case 'pos-clear':ui.pos.items=[];ui.pos.notes='';closeOverlay();render();break;
+  case 'pos-send':{const p=ui.pos,tot=posTot(p.items);if(!p.items.length)break;
+    if(p.type==='hall'){if(!p.table){toast(tables.length?'Select a table':'Add a table first');break}
+      const t=tables.find(x=>x.id===p.table);addLines(t.items,p.items);if(p.notes)t.notes=(t.notes?t.notes+' · ':'')+p.notes;if(!tbBusy(t))t.since=hm();t.st='busy';t.res=null;
+      toast('Order sent to '+t.name)}
+    else if(p.type==='takeaway'){orders.unshift({no:nextNo(),type:'takeaway',date:today(),time:hm(),amt:tot,det:'Cashier',ok:true,notes:p.notes||''});toast('Takeaway order saved')}
+    else{if(!p.place){toast('Select a delivery place');break}const no=nextNo(),pl=places.find(x=>x.name===p.place),amt=Math.round((tot+(pl?Number(pl.price):0))*100)/100;
+      dord.unshift({no,place:p.place,date:today(),time:hm(),amt:tot,st:'pending',drv:'',items:p.items.map(i=>({n:i.n,q:i.q,p:i.p}))});
+      orders.unshift({no,type:'delivery',date:today(),time:hm(),amt,det:p.place,ok:true,notes:p.notes||''});toast('Delivery order sent to Pending')}
+    ui.pos.items=[];ui.pos.notes='';if(p.type==='hall')ui.pos.table=0;closeOverlay();render();break}
+  case 'tb-add':{const n=Math.max(0,...tables.map(t=>t.id))+1;tables.push({id:n,name:'Table '+n,st:'free',items:[],notes:'',res:null,since:''});render();toast('Table added');break}
+  case 'tb-take':{const id=Number(d.id);ui.pos=Object.assign(POS0(),{table:id});closeOverlay();go('cashier');break}
+  case 'tb-details':tbDetails(Number(d.id));break;
+  case 'tb-pay':{const t=tables.find(x=>x.id===Number(d.id));confirmDlg('Close and pay',esc(t.name)+' · '+money(posTot(t.items))+' will be recorded as paid.','tb-pay-do','Paid','data-id="'+t.id+'"');break}
+  case 'tb-pay-do':{const t=tables.find(x=>x.id===Number(d.id));orders.unshift({no:nextNo(),type:'hall',date:today(),time:hm(),amt:posTot(t.items),det:t.name,ok:true,notes:t.notes||'',items:t.items.map(i=>({n:i.n,q:i.q,p:i.p}))});clearTb(t);closeOverlay();render();toast('Payment recorded');break}
+  case 'tb-move':{const free=tables.filter(x=>x.st==='free');if(!free.length){toast('No free tables');break}tbForm('Move order','<div class="fl" style="margin:0">Move to</div><div class="selw"><select id="mv-t" aria-label="Move to" style="text-align:left;text-align-last:left">'+free.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')+'</select></div>','tb-move-do',d.id);break}
+  case 'tb-move-do':{const s=tables.find(x=>x.id===Number(d.id)),t=tables.find(x=>x.id===Number($('#mv-t').value));t.items=s.items;t.notes=s.notes;t.since=s.since;t.st='busy';clearTb(s);closeOverlay();render();toast('Order moved to '+t.name);break}
+  case 'tb-res':{const t=tables.find(x=>x.id===Number(d.id));tbForm('Reserve '+t.name,'<div class="fl" style="margin:0">Name</div><input class="field" id="rs-n" dir="auto" placeholder="Guest name"><div class="two-in"><div><div class="fl" style="margin-bottom:8px">Phone</div><input class="field" id="rs-p" type="tel" inputmode="tel" placeholder="07…"></div><div><div class="fl" style="margin-bottom:8px">Time</div><input class="field plain" id="rs-t" type="time"></div></div>','tb-res-do',t.id);break}
+  case 'tb-res-do':{const n=$('#rs-n').value.trim();if(!n){toast('Enter a name');break}const t=tables.find(x=>x.id===Number(d.id));t.st='res';t.res={name:n,phone:$('#rs-p').value.trim(),time:$('#rs-t').value};closeOverlay();render();toast('Table reserved');break}
+  case 'tb-res-cancel':{const t=tables.find(x=>x.id===Number(d.id));confirmDlg('Cancel reservation','Cancel the reservation for <b dir="auto">'+esc(t.res?t.res.name:'')+'</b> on '+esc(t.name)+'?','tb-res-cancel-do','Cancel reservation','data-id="'+t.id+'"',true);break}
+  case 'tb-res-cancel-do':{clearTb(tables.find(x=>x.id===Number(d.id)));closeOverlay();render();toast('Reservation cancelled');break}
+  case 'tb-edit':{const t=tables.find(x=>x.id===Number(d.id));openSheet('<div class="grab"></div><div class="fpad"><h2>Edit table</h2><div class="fl" style="margin:0">Name</div><input class="field" id="tb-n" dir="auto" value="'+esc(t.name)+'"><div class="dlg-actions"><button class="btn danger" data-act="tb-del" data-id="'+t.id+'"'+(tbBusy(t)?' disabled':'')+'>Delete</button><button class="btn dark" style="min-height:50px;font-size:16px" data-act="tb-edit-do" data-id="'+t.id+'">Save</button></div></div>');break}
+  case 'tb-edit-do':{const n=$('#tb-n').value.trim();if(!n){toast('Enter a name');break}tables.find(x=>x.id===Number(d.id)).name=n;closeOverlay();render();toast('Saved');break}
+  case 'tb-del':{const t=tables.find(x=>x.id===Number(d.id));confirmDlg('Delete table','You are about to delete <b dir="auto">'+esc(t.name)+'</b>.','tb-del-do','Delete','data-id="'+t.id+'"',true);break}
+  case 'tb-del-do':tables=tables.filter(x=>x.id!==Number(d.id));closeOverlay();render();toast('Table deleted');break;
   case 'menu-cat':ui.menu.cat=Number(d.id);ui.menu.sub=0;render();break;
   case 'menu-sub':ui.menu.sub=Number(d.id);render();break;
   case 'item-add':itemSheet(0);break;
@@ -1780,11 +1903,12 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#overlay').inn
 /* ---- Live mode: Supabase sign-in and saving (only when SM_CONFIG is present) ---- */
 let sb=null,LIVE=false,ME=null,ROLE='super',DRV_NAME='';
 try{if(window.SM_CONFIG&&window.supabase){sb=window.supabase.createClient(window.SM_CONFIG.url,window.SM_CONFIG.key,{auth:{persistSession:true,autoRefreshToken:true}});LIVE=true}}catch(e){LIVE=false}
-Object.assign(AR,{' from the menu.':' من المنيو.','from the menu.':'من المنيو.','. Everything inside it will be removed too.':'. وسيُحذف كل ما بداخلها أيضًا.','Menu':'المنيو','Menu management':'إدارة المنيو','+ Add menu item':'+ إضافة منتج','+ Add section':'+ إضافة قسم','+ Add sub-section':'+ إضافة قسم فرعي','Sections':'الأقسام','Sub-sections':'الأقسام الفرعية','Search items…':'ابحث عن منتج…','No items match.':'لا توجد منتجات مطابقة.','No menu items yet. Add your first item.':'لا توجد منتجات بعد. أضف أول منتج.','Edit menu item':'تعديل المنتج','Add menu item':'إضافة منتج','Item name':'اسم المنتج','e.g. Chicken shawarma':'مثال: شاورما دجاج','Section':'القسم','Sub-section':'القسم الفرعي','Price (JD)':'السعر (دينار)','Add a section first':'أضف قسمًا أولًا','Enter the item name':'أدخل اسم المنتج','Enter a valid price':'أدخل سعرًا صحيحًا','Item updated':'تم تحديث المنتج','Item added':'تمت إضافة المنتج','Delete menu item':'حذف المنتج','Item deleted':'تم حذف المنتج','Edit section':'تعديل القسم','Add section':'إضافة قسم','Edit sub-section':'تعديل القسم الفرعي','Add sub-section':'إضافة قسم فرعي','Parent section':'القسم الرئيسي','Name':'الاسم','e.g. Grills':'مثال: مشاوي','e.g. Chicken':'مثال: دجاج','Enter a name':'أدخل الاسم','This name already exists':'هذا الاسم موجود بالفعل','Saved':'تم الحفظ','Delete section':'حذف القسم','Delete sub-section':'حذف القسم الفرعي','Deleted':'تم الحذف','New work day started':'بدأ يوم عمل جديد','Filter delivered orders':'تصفية الطلبات المسلّمة','No delivered orders in this period.':'لا توجد طلبات مسلّمة في هذه الفترة.','Filter attendance':'تصفية سجل الدوام','Show records':'عرض السجلات','Pick up to 62 days to bring back records.':'اختر حتى 62 يومًا لعرض السجلات.','Excel file ready':'ملف الإكسل جاهز','Could not create the file':'تعذّر إنشاء الملف','You are already checked in':'أنت مسجّل دخول بالفعل','You are already checked out':'أنت مسجّل خروج بالفعل','You can’t check in before 10 minutes':'لا يمكنك تسجيل الدخول قبل ١٠ دقائق','You can’t check out before 10 minutes':'لا يمكنك تسجيل الخروج قبل ١٠ دقائق','Checked in successfully':'تم تسجيل الدخول بنجاح','Welcome back':'أهلًا بعودتك','Checked out successfully':'تم تسجيل الخروج بنجاح','See you soon':'نراك قريبًا','OK':'تم','Too soon':'مبكر جدًا','Too soon. Try again in':'مبكر جدًا. حاول بعد','Try again in':'حاول مرة أخرى بعد','Already checked in':'مسجّل دخول بالفعل','No open check-in to close':'لا يوجد تسجيل دخول مفتوح لإغلاقه','Employee is inactive':'الموظف غير فعّال','Scan employee QR code':'مسح رمز QR للموظف','Choose what to record, then point the camera at the employee’s ID card.':'اختر ما تريد تسجيله ثم وجّه الكاميرا إلى بطاقة الموظف.','Checked in':'تم تسجيل الدخول','Checked out':'تم تسجيل الخروج','is already checked in':'مسجّل دخول بالفعل','No open check-in to close for':'لا يوجد تسجيل دخول مفتوح لإغلاقه لـ','worked':'عمل','is inactive':'غير فعّال','Employee not found':'الموظف غير موجود','The camera is not available. Allow camera access for this app and try again.':'الكاميرا غير متاحة. اسمح للتطبيق باستخدام الكاميرا وحاول مرة أخرى.','QR scanning is not available in this browser.':'مسح QR غير مدعوم في هذا المتصفح.','This is not an employee QR code.':'هذا ليس رمز QR لموظف.','Please wait…':'يرجى الانتظار…','Point the camera at the employee’s QR code':'وجّه الكاميرا إلى رمز QR للموظف','Done':'تم','Sign in':'تسجيل الدخول','Create account':'إنشاء حساب','Email':'البريد الإلكتروني','Password':'كلمة المرور','Sign out':'تسجيل الخروج','Signed in as':'مسجّل الدخول باسم','Enter your email and password':'أدخل البريد الإلكتروني وكلمة المرور','Password must be at least 8 characters':'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل','Wrong email or password':'البريد الإلكتروني أو كلمة المرور غير صحيحة','Account created. Check your email to confirm it, then sign in.':'تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.','Could not connect. Check your internet and try again.':'تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.','This account has no access. Ask the administrator.':'هذا الحساب لا يملك صلاحية. تواصل مع المسؤول.','Loading your data…':'جارٍ تحميل بياناتك…','Could not save. Your last change may be lost.':'تعذّر الحفظ. قد يضيع آخر تعديل.','Your restaurant data is private to your account':'بيانات مطعمك خاصة بحسابك'});
+Object.assign(AR,{'Cashier':'الكاشير','Dine In':'داخل المطعم','Tables':'الطاولات','Table':'الطاولة','+ Add table':'+ إضافة طاولة','Available':'متاحة','Occupied':'مشغولة','Reserved':'محجوزة','Take order':'أخذ طلب','Add to order':'إضافة إلى الطلب','Order details':'تفاصيل الطلب','Move':'نقل','Reserve':'حجز','Cancel reservation':'إلغاء الحجز','View order':'عرض الطلب','Current order':'الطلب الحالي','Select a table':'اختر طاولة','Delivery place':'مكان التوصيل','Select a place':'اختر مكانًا','No tables yet. Add tables from the Tables page.':'لا توجد طاولات. أضف طاولات من صفحة الطاولات.','No delivery places yet. Add them from Delivery places.':'لا توجد أماكن توصيل. أضفها من أماكن التوصيل.','No items in the order. Tap items to add them.':'لا توجد منتجات في الطلب. اضغط على المنتجات لإضافتها.','Add notes (optional)':'أضف ملاحظات (اختياري)','Total':'الإجمالي','Clear':'مسح','Send order':'إرسال الطلب','No tables yet. Add your first table.':'لا توجد طاولات. أضف أول طاولة.','Add items':'إضافة منتجات','Close and pay':'إغلاق ودفع','Paid':'تم الدفع','Move order':'نقل الطلب','Move to':'نقل إلى','Guest name':'اسم الضيف','Phone':'الهاتف','Time':'الوقت','Edit table':'تعديل الطاولة','Delete table':'حذف الطاولة','The menu is empty. Add items from Menu first.':'المنيو فارغ. أضف منتجات من المنيو أولًا.','Select a table':'اختر طاولة','Add a table first':'أضف طاولة أولًا','Select a delivery place':'اختر مكان التوصيل','Takeaway order saved':'تم حفظ طلب السفري','Delivery order sent to Pending':'أُرسل طلب التوصيل إلى قيد الانتظار','Table added':'تمت إضافة الطاولة','Payment recorded':'تم تسجيل الدفع','No free tables':'لا توجد طاولات متاحة','Table reserved':'تم حجز الطاولة','Reservation cancelled':'أُلغي الحجز','Table deleted':'تم حذف الطاولة','Close and pay':'إغلاق ودفع',' from the menu.':' من المنيو.','from the menu.':'من المنيو.','. Everything inside it will be removed too.':'. وسيُحذف كل ما بداخلها أيضًا.','Menu':'المنيو','Menu management':'إدارة المنيو','+ Add menu item':'+ إضافة منتج','+ Add section':'+ إضافة قسم','+ Add sub-section':'+ إضافة قسم فرعي','Sections':'الأقسام','Sub-sections':'الأقسام الفرعية','Search items…':'ابحث عن منتج…','No items match.':'لا توجد منتجات مطابقة.','No menu items yet. Add your first item.':'لا توجد منتجات بعد. أضف أول منتج.','Edit menu item':'تعديل المنتج','Add menu item':'إضافة منتج','Item name':'اسم المنتج','e.g. Chicken shawarma':'مثال: شاورما دجاج','Section':'القسم','Sub-section':'القسم الفرعي','Price (JD)':'السعر (دينار)','Add a section first':'أضف قسمًا أولًا','Enter the item name':'أدخل اسم المنتج','Enter a valid price':'أدخل سعرًا صحيحًا','Item updated':'تم تحديث المنتج','Item added':'تمت إضافة المنتج','Delete menu item':'حذف المنتج','Item deleted':'تم حذف المنتج','Edit section':'تعديل القسم','Add section':'إضافة قسم','Edit sub-section':'تعديل القسم الفرعي','Add sub-section':'إضافة قسم فرعي','Parent section':'القسم الرئيسي','Name':'الاسم','e.g. Grills':'مثال: مشاوي','e.g. Chicken':'مثال: دجاج','Enter a name':'أدخل الاسم','This name already exists':'هذا الاسم موجود بالفعل','Saved':'تم الحفظ','Delete section':'حذف القسم','Delete sub-section':'حذف القسم الفرعي','Deleted':'تم الحذف','New work day started':'بدأ يوم عمل جديد','Filter delivered orders':'تصفية الطلبات المسلّمة','No delivered orders in this period.':'لا توجد طلبات مسلّمة في هذه الفترة.','Filter attendance':'تصفية سجل الدوام','Show records':'عرض السجلات','Pick up to 62 days to bring back records.':'اختر حتى 62 يومًا لعرض السجلات.','Excel file ready':'ملف الإكسل جاهز','Could not create the file':'تعذّر إنشاء الملف','You are already checked in':'أنت مسجّل دخول بالفعل','You are already checked out':'أنت مسجّل خروج بالفعل','You can’t check in before 10 minutes':'لا يمكنك تسجيل الدخول قبل ١٠ دقائق','You can’t check out before 10 minutes':'لا يمكنك تسجيل الخروج قبل ١٠ دقائق','Checked in successfully':'تم تسجيل الدخول بنجاح','Welcome back':'أهلًا بعودتك','Checked out successfully':'تم تسجيل الخروج بنجاح','See you soon':'نراك قريبًا','OK':'تم','Too soon':'مبكر جدًا','Too soon. Try again in':'مبكر جدًا. حاول بعد','Try again in':'حاول مرة أخرى بعد','Already checked in':'مسجّل دخول بالفعل','No open check-in to close':'لا يوجد تسجيل دخول مفتوح لإغلاقه','Employee is inactive':'الموظف غير فعّال','Scan employee QR code':'مسح رمز QR للموظف','Choose what to record, then point the camera at the employee’s ID card.':'اختر ما تريد تسجيله ثم وجّه الكاميرا إلى بطاقة الموظف.','Checked in':'تم تسجيل الدخول','Checked out':'تم تسجيل الخروج','is already checked in':'مسجّل دخول بالفعل','No open check-in to close for':'لا يوجد تسجيل دخول مفتوح لإغلاقه لـ','worked':'عمل','is inactive':'غير فعّال','Employee not found':'الموظف غير موجود','The camera is not available. Allow camera access for this app and try again.':'الكاميرا غير متاحة. اسمح للتطبيق باستخدام الكاميرا وحاول مرة أخرى.','QR scanning is not available in this browser.':'مسح QR غير مدعوم في هذا المتصفح.','This is not an employee QR code.':'هذا ليس رمز QR لموظف.','Please wait…':'يرجى الانتظار…','Point the camera at the employee’s QR code':'وجّه الكاميرا إلى رمز QR للموظف','Done':'تم','Sign in':'تسجيل الدخول','Create account':'إنشاء حساب','Email':'البريد الإلكتروني','Password':'كلمة المرور','Sign out':'تسجيل الخروج','Signed in as':'مسجّل الدخول باسم','Enter your email and password':'أدخل البريد الإلكتروني وكلمة المرور','Password must be at least 8 characters':'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل','Wrong email or password':'البريد الإلكتروني أو كلمة المرور غير صحيحة','Account created. Check your email to confirm it, then sign in.':'تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.','Could not connect. Check your internet and try again.':'تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.','This account has no access. Ask the administrator.':'هذا الحساب لا يملك صلاحية. تواصل مع المسؤول.','Loading your data…':'جارٍ تحميل بياناتك…','Could not save. Your last change may be lost.':'تعذّر الحفظ. قد يضيع آخر تعديل.','Your restaurant data is private to your account':'بيانات مطعمك خاصة بحسابك'});
 const COLL=[
  {t:'branches',items:()=>BRANCHES.map((n,i)=>({id:i+1,data:{name:n}})),load:rows=>{BRANCHES.splice(0,BRANCHES.length,...rows.sort((a,b)=>a.id-b.id).map(r=>r.data.name))}},
  {t:'employees',items:()=>emps.map(e=>({id:e.id,data:e})),load:rows=>{emps=rows.map(r=>Object.assign({},r.data,{id:r.id}))}},
  {t:'records',items:()=>recs.map(r=>({id:r.id,data:r})),load:rows=>{recs=rows.map(r=>Object.assign({},r.data,{id:r.id}));rid=Math.max(288200,...recs.map(r=>r.id+1))}},
+ {t:'pos_tables',items:()=>tables.map(t=>({id:t.id,data:t})),load:rows=>{tables=rows.map(r=>Object.assign({},r.data,{id:r.id}))}},
  {t:'menu_cats',items:()=>mcats.map(c=>({id:c.id,data:c})),load:rows=>{mcats=rows.map(r=>Object.assign({},r.data,{id:r.id}))}},
  {t:'menu_items',items:()=>mitems.map(i=>({id:i.id,data:i})),load:rows=>{mitems=rows.map(r=>Object.assign({},r.data,{id:r.id}));mid=Math.max(10,...mcats.map(c=>c.id+1),...mitems.map(i=>i.id+1))}},
  {t:'places',items:()=>places.map((p,i)=>({id:i+1,data:p})),load:rows=>{places=rows.sort((a,b)=>a.id-b.id).map(r=>r.data)}},
@@ -1823,7 +1947,7 @@ async function loadAll(){
   if(!pr.data){const e=new Error('NOACCESS');e.noaccess=true;throw e}
   ROLE=pr.data.role;DRV_NAME=pr.data.driver_name||'';
   const res=await Promise.all(COLL.map(c=>sb.from(c.t).select('id,data').limit(5000)));
-  res.forEach((r,i)=>{const c=COLL[i];if(r.error){if(c.t.indexOf('menu_')===0){r.data=[]}else throw r.error}c.load(r.data||[]);snap[c.t]=new Map(c.items().map(x=>[x.id,JSON.stringify(x.data)]))});
+  res.forEach((r,i)=>{const c=COLL[i];if(r.error){if(c.t.indexOf('menu_')===0||c.t.indexOf('pos_')===0){r.data=[]}else throw r.error}c.load(r.data||[]);snap[c.t]=new Map(c.items().map(x=>[x.id,JSON.stringify(x.data)]))});
   if(!BRANCHES.length){BRANCHES.push('main')}
   ui.fb=BRANCHES.includes(ui.fb)?ui.fb:BRANCHES[0];
 }
@@ -1849,9 +1973,9 @@ async function flush(){
 }
 function schedSave(){if(!LIVE||!loaded)return;clearTimeout(saveT);saveT=setTimeout(flush,600)}
 async function signOut(){clearTimeout(saveT);await flush();loaded=false;ROLE='super';DRV_NAME='';try{await sb.auth.signOut()}catch(e){}
-  emps=[];recs=[];places=[];dord=[];mcats=[];mitems=[];calls.splice(0);orders.splice(0);BRANCHES.splice(0);closeOverlay();$('#screen').innerHTML='';showAuth()}
+  emps=[];recs=[];places=[];dord=[];mcats=[];mitems=[];tables=[];calls.splice(0);orders.splice(0);BRANCHES.splice(0);closeOverlay();$('#screen').innerHTML='';showAuth()}
 if(LIVE){
-  emps=[];recs=[];places=[];dord=[];mcats=[];mitems=[];calls.splice(0);orders.splice(0);BRANCHES.splice(0);rid=288200;
+  emps=[];recs=[];places=[];dord=[];mcats=[];mitems=[];tables=[];calls.splice(0);orders.splice(0);BRANCHES.splice(0);rid=288200;
   const _render=render;render=function(){_render();schedSave()};
   document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
   sb.auth.getSession().then(({data})=>{if(data&&data.session)enter(data.session);else showAuth()}).catch(showAuth);

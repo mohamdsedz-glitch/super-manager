@@ -1898,7 +1898,7 @@ function act(a,d,el){
     const needAcc=LIVE&&ME&&ROLE==='super'&&normPhone(x.phone)&&(['Driver','Manager','Control','Hall captain','Cashier'].includes(x.role)||(x.role==='Employee'&&x.pass));
     if(needAcc){
       if(ui.saving)break;ui.saving=true;toast('Creating the login account…');
-      sb.functions.invoke('manage-staff',{body:{role:x.role,phone:x.phone,password:x.pass,name:x.name.trim(),emp_id:nid}}).then(async r=>{
+      sb.auth.getSession().then(ss=>{const tk=ss&&ss.data&&ss.data.session&&ss.data.session.access_token;return sb.functions.invoke('manage-staff',{headers:tk?{Authorization:'Bearer '+tk}:{},body:{role:x.role,phone:x.phone,password:x.pass,name:x.name.trim(),emp_id:nid}})}).then(async r=>{
         let m=r.data&&r.data.error;
         if(r.error&&!m){try{m=(await r.error.context.json()).error}catch(_){m='Could not create the account. Check your internet and try again.'}}
         ui.saving=false;

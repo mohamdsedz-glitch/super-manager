@@ -1428,13 +1428,13 @@ function earnSheet(){
   const e=ui.earn,l=dord.filter(o=>o.st==='done'&&o.drv===e.drv&&o.date>=e.from&&o.date<=e.to).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
   const ord=l.reduce((a,o)=>a+o.amt,0),fees=l.length;
   const qb=[['today','Today'],['7','7d'],['30','30d'],['all','All']].map(([v,t])=>'<button data-act="earn-q" data-v="'+v+'" aria-pressed="'+(e.q===v)+'">'+t+'</button>').join('');
-  openSheet('<div class="grab"></div><div class="fpad"><h2>Driver earnings</h2><div class="tabs q4">'+qb+'</div>'+
+  openSheet('<div class="grab"></div><div class="fpad"><div class="orow"><h2 style="margin:0">Driver earnings</h2><button class="icon-btn" data-act="close" aria-label="Close">'+ic('x',22)+'</button></div><div class="tabs q4">'+qb+'</div>'+
    '<div class="two-in"><div><div class="fl" style="margin-bottom:8px">From</div><input class="field plain" type="date" value="'+e.from+'" data-bind="earn.from" aria-label="From date"></div><div><div class="fl" style="margin-bottom:8px">To</div><input class="field plain" type="date" value="'+e.to+'" data-bind="earn.to" aria-label="To date"></div></div>'+
    (ROLE==='driver'?'':'<div><div class="fl" style="margin-bottom:8px">Driver</div><div class="selw"><select data-bind="earn.drv" aria-label="Driver" style="text-align:left;text-align-last:left">'+DRIVERS.map(d=>'<option '+(e.drv===d?'selected':'')+'>'+d+'</option>').join('')+'</select></div></div>')+
    '<div class="rows"><div class="r"><span>Orders ('+l.length+')</span><span>'+usd(ord)+'</span></div><div class="r"><span>Delivery fees</span><span>'+usd(fees)+'</span></div></div>'+
    '<div class="orow" style="border-top:1px solid var(--line);padding-top:12px"><span class="sb" style="font-size:17px">Total</span><span class="amt" style="font-size:30px">'+usd(ord+fees)+'</span></div>'+
    '<div class="sec">Orders '+(e.from===e.to?'this day':'in range')+'</div>'+
-   (l.length?l.map(o=>ocard(o,eyeB(o))).join(''):'<div class="empty">No delivered orders in this range.</div>')+'</div>');
+   (l.length?l.map(o=>ocard(o,eyeB(o))).join(''):'<div class="empty">No delivered orders in this range.</div>')+'<button class="btn teal wide" data-act="close" style="margin-top:8px">Close</button></div>');
 }
 
 /* ---------- screens: sales calculator ---------- */

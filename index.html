@@ -200,6 +200,11 @@ html[dir="ltr"] .pf-bar .bx.d{left:auto;right:470px}
 .hist-tabs button[aria-pressed="true"]{background:var(--teal);color:var(--on-teal);border-color:var(--teal)}
 .hist-list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:0}
 body.vk .hist{bottom:var(--kbh,0px)}
+.hrow{cursor:pointer}.hrow.dl{opacity:.6}
+.pf-bar.edit{background:#b45309}
+.pf-bar.edit .warn{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700}
+.pf-bar.edit .bx{position:static;transform:none;width:auto!important;padding:0 14px!important}
+.pf-bar.edit .bx.del{background:#fff;color:#b3261e}
 .hrow[hidden],.hist-none[hidden]{display:none!important}
 @keyframes slidel{from{transform:translateX(-100%)}}
 .pl-list{display:flex;flex-direction:column;gap:2px;overflow:auto;max-height:clamp(110px,calc(100dvh - var(--kbh,0px) - 400px),280px)}
@@ -1189,7 +1194,7 @@ const POS0=()=>({type:'branch',table:0,place:'',cn:'',cp:'',pt:'',items:[],notes
 const posTot=l=>Math.round(l.reduce((a,i)=>a+i.p*i.q,0)*100)/100;
 const posCnt=l=>l.reduce((a,i)=>a+i.q,0);
 const TYPES=[['branch','Inside branch'],['outdoor','Outdoor hall'],['hall','Hall'],['pickup','Pickup'],['delivery','Delivery']];
-const segTypes=p=>TYPES.filter(x=>x[0]!=='hall'||p.type==='hall');
+const segTypes=p=>p.edit?TYPES.filter(x=>x[0]===p.type):TYPES.filter(x=>x[0]!=='hall'||p.type==='hall');
 const isWide=()=>window.matchMedia&&window.matchMedia('(min-width:820px)').matches&&document.body.classList.contains('wide');
 const hm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 const clearTb=t=>{t.st='free';t.items=[];t.notes='';t.res=null;t.since=''};
@@ -1249,16 +1254,16 @@ function wideCashier(){
    '<div class="pf-thead"><span>Item</span><span>Qty</span><span>Price</span><span>Total</span><span></span><span></span></div><div class="pf-rows">'+rows+'</div>'+
    (p.notes?'<div class="pf-note" dir="auto"><b>'+T('Notes')+':</b> '+esc(p.notes)+'</div>':'')+
    '<div class="pf-tots">'+(fee?'<div><span>Subtotal</span><b>'+money(tot)+'</b></div><div><span>Delivery fee</span><b>'+money(fee)+'</b></div>':'')+'<div class="big"><span>Total</span><b>'+money(tot+fee)+'</b></div></div>'+
-   '<div class="pf-acts"><button class="pf-ib del" data-act="pos-clear" aria-label="Clear">'+ic('trash',22)+'</button><button class="pf-ib'+(p.notes?' on':'')+'" data-act="pos-note" aria-label="Add order notes"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="btn dark pf-send" data-act="pos-send"'+(p.items.length?'':' disabled')+'>Send order</button></div></aside>'+
-   '<div class="pf-bar"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',24)+'</button><b>'+esc(BRANCHES[0]===undefined?'':(ui.fb==='All'?BRANCHES[0]:ui.fb))+'</b><span class="grow"></span><div class="pf-bx"><button class="bx h" data-act="hist-open" aria-label="Order history"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Orders log</span></button><button class="bx d" data-act="pos-drawer" aria-label="Open cash drawer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18l-1.5 9h-15z"/><path d="M5 10l1.5-5h11L19 10"/><path d="M9 14.5h6"/></svg><span>Cash drawer</span></button></div></div>'+histPanel()+'</div>';
+   '<div class="pf-acts"><button class="pf-ib del" data-act="pos-clear" aria-label="Clear">'+ic('trash',22)+'</button><button class="pf-ib'+(p.notes?' on':'')+'" data-act="pos-note" aria-label="Add order notes"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="btn dark pf-send" data-act="pos-send"'+(p.items.length?'':' disabled')+'>'+(p.edit?'Save changes':'Send order')+'</button></div></aside>'+
+   '<div class="pf-bar'+(p.edit?' edit':'')+'"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',24)+'</button><b>'+esc(BRANCHES[0]===undefined?'':(ui.fb==='All'?BRANCHES[0]:ui.fb))+'</b><span class="grow"></span>'+(p.edit?'<span class="warn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>'+T('Careful: you are in edit mode')+' · #'+p.edit+'</span><span class="grow"></span><button class="bx x" data-act="pos-edit-exit">'+T('Exit edit')+'</button><button class="bx del" data-act="pos-del-ask" aria-label="Delete order">'+ic('trash',20)+'<span>'+T('Delete order')+'</span></button>':'<div class="pf-bx"><button class="bx h" data-act="hist-open" aria-label="Order history"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Orders log</span></button><button class="bx d" data-act="pos-drawer" aria-label="Open cash drawer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18l-1.5 9h-15z"/><path d="M5 10l1.5-5h11L19 10"/><path d="M9 14.5h6"/></svg><span>Cash drawer</span></button></div>')+'</div>'+histPanel()+'</div>';
 }
 function histPanel(){
   if(!ui.histOpen)return '';
-  const t=ui.histT||'all',q=(ui.histQ||'').trim(),all=ordersInRange(bizDay(),bizDay());
+  const t=ui.histT||'all',q=(ui.histQ||'').trim(),all=ordersInRange(bizDay(),bizDay()),flt=(x,k)=>k==='all'||(k==='deleted'?x.del:k==='edited'?(x.edited&&!x.del):(x.type===k&&!x.del));
   const lab={delivery:'Delivery',hall:'Hall',takeaway:'Takeaway',pickup:'Pickup',outdoor:'Outdoor hall',branch:'Inside branch'};
-  const tabs=[['all','All'],['branch','Inside branch'],['outdoor','Outdoor hall'],['pickup','Pickup'],['delivery','Delivery'],['hall','Hall']];
-  const cnt=k=>k==='all'?all.length:all.filter(x=>x.type===k).length;
-  const rows=all.map(x=>'<div class="li hrow" data-no="'+x.no+'" data-t="'+x.type+'"'+((t!=='all'&&x.type!==t)||(q&&String(x.no).indexOf(q)<0)?' hidden':'')+'><span class="otype '+x.type+'">'+T(lab[x.type]||x.type)+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+x.no+'</div><div class="sb">'+x.time+' · '+esc(T(x.det))+'</div></div><div style="text-align:end"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.ok?'':'<div class="cancelled">'+T('Cancelled')+'</div>')+'</div></div>').join('');
+  const tabs=[['all','All'],['branch','Inside branch'],['outdoor','Outdoor hall'],['pickup','Pickup'],['delivery','Delivery'],['hall','Hall'],['edited','Edited'],['deleted','Deleted']];
+  const cnt=k=>all.filter(x=>flt(x,k)).length;
+  const rows=all.map(x=>'<div class="li hrow'+(x.del?' dl':'')+'" data-act="hist-edit" data-no="'+x.no+'" data-t="'+x.type+'" data-ed="'+(x.edited&&!x.del?1:0)+'" data-dl="'+(x.del?1:0)+'"'+(!flt(x,t)||(q&&String(x.no).indexOf(q)<0)?' hidden':'')+'><span class="otype '+x.type+'">'+T(lab[x.type]||x.type)+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+x.no+'</div><div class="sb">'+x.time+' · '+esc(T(x.det))+(x.edited&&!x.del?' · '+T('Edited'):'')+'</div></div><div style="text-align:end"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.del?'<div class="cancelled">'+T('Deleted')+'</div>':x.ok?'':'<div class="cancelled">'+T('Cancelled')+'</div>')+'</div></div>').join('');
   return '<div class="scrim hscrim" data-act="hist-close"></div><aside class="hist" role="dialog" aria-label="Order history"><div class="hist-h"><b>'+T('Order history')+'</b><button class="pf-ico" data-act="hist-close" aria-label="Close">'+ic('x',20)+'</button></div>'+
    '<input class="field" id="hs-q" type="text" inputmode="numeric" autocomplete="off" placeholder="'+T('Search by order number')+'" value="'+esc(ui.histQ||'')+'" aria-label="Search by order number">'+
    '<div class="hist-tabs">'+tabs.map(([k,l])=>'<button data-act="hist-tab" data-v="'+k+'" aria-pressed="'+(t===k)+'">'+T(l)+' · '+cnt(k)+'</button>').join('')+'</div>'+
@@ -1266,15 +1271,27 @@ function histPanel(){
 }
 function histApply(){
   const q=(ui.histQ||'').trim(),t=ui.histT||'all';let n=0;
-  document.querySelectorAll('.hrow').forEach(r=>{const ok=(t==='all'||r.dataset.t===t)&&(!q||r.dataset.no.indexOf(q)>=0);r.hidden=!ok;if(ok)n++});
+  document.querySelectorAll('.hrow').forEach(r=>{const f=t==='all'||(t==='deleted'?r.dataset.dl==='1':t==='edited'?r.dataset.ed==='1':(r.dataset.t===t&&r.dataset.dl!=='1'));const ok=f&&(!q||r.dataset.no.indexOf(q)>=0);r.hidden=!ok;if(ok)n++});
   const z=document.querySelector('.hist-none');if(z)z.hidden=n>0;
   document.querySelectorAll('.hist-tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===t)));
+}
+function saveEdit(){
+  const p=ui.pos,o=orders.find(x=>x.no===p.edit);
+  if(!o||o.del){ui.pos=POS0();render();return}
+  const tot=posTot(p.items),items=p.items.map(i=>({n:i.n,q:i.q,p:i.p,nt:i.nt||''})),nm=(p.cn||'').trim(),ph=(p.cp||'').trim();
+  if(o.type==='pickup'||o.type==='delivery'){if(!nm){toast('Enter the customer name');return}if(!ph){toast('Enter the customer phone number');return}}
+  if(o.type==='delivery'&&!p.place){toast('Select a delivery place');return}
+  o.items=items;o.notes=p.notes||'';o.edited=true;o.editedAt=hm();o.amt=tot;
+  if(o.type==='pickup'){o.det=nm+' · '+ph;o.pickup={name:nm,phone:ph,time:(o.pickup&&o.pickup.time)||''}}
+  else if(o.type==='delivery'){o.amt=Math.round((tot+delFee(p))*100)/100;o.place=p.place;o.det=p.place+' · '+nm;o.cust={name:nm,phone:ph};const d=dord.find(x=>x.no===o.no);if(d){d.items=items;d.amt=tot;d.place=p.place;d.cn=nm;d.cp=ph}}
+  ui.pos=Object.assign(POS0(),{cat:p.cat,sub:p.sub});closeOverlay();render();toast('Order updated');
+  if(o.type==='branch')printTicket({no:o.no,typeLabel:'Inside branch',items,notes:o.notes,total:tot,edited:true});
 }
 function printTicket(o){
   try{
     const rtl=lang==='ar',L=x=>T(x),rows=(o.items||[]).map(i=>'<tr><td>'+esc(i.n)+(i.nt?'<div style="font-size:11px">'+esc(i.nt)+'</div>':'')+'</td><td>'+i.q+'</td><td>'+(i.p*i.q).toFixed(2)+'</td></tr>').join('');
     const info=[o.table?L('Table')+': '+esc(o.table):'',o.cn?L('Customer name')+': '+esc(o.cn):'',o.cp?L('Phone')+': '+esc(o.cp):'',o.place?L('Delivery place')+': '+esc(o.place):''].filter(Boolean).map(x=>'<div>'+x+'</div>').join('');
-    const html='<!doctype html><html dir="'+(rtl?'rtl':'ltr')+'"><head><meta charset="utf-8"><style>@page{size:80mm auto;margin:3mm}body{font:13px/1.4 Arial,sans-serif;margin:0;color:#000}h1{font-size:16px;text-align:center;margin:0 0 4px}.c{text-align:center}table{width:100%;border-collapse:collapse;margin:6px 0}td{padding:2px 0;border-bottom:1px dashed #999}td:nth-child(2),td:nth-child(3){text-align:end;white-space:nowrap;padding-inline-start:6px}.t{font-size:16px;font-weight:bold;text-align:end}</style></head><body><h1>Super Manager</h1><div class="c"><b>#'+(o.no||'')+' · '+L(o.typeLabel||'')+'</b></div><div class="c">'+today()+' '+hm()+'</div><hr>'+info+'<table>'+rows+'</table>'+(o.notes?'<div>'+L('Notes')+': '+esc(o.notes)+'</div>':'')+(o.fee?'<div>'+L('Delivery fee')+': '+Number(o.fee).toFixed(2)+'</div>':'')+'<div class="t">'+L('Total')+': JD '+Number(o.total).toFixed(2)+'</div></body></html>';
+    const html='<!doctype html><html dir="'+(rtl?'rtl':'ltr')+'"><head><meta charset="utf-8"><style>@page{size:80mm auto;margin:3mm}body{font:13px/1.4 Arial,sans-serif;margin:0;color:#000}h1{font-size:16px;text-align:center;margin:0 0 4px}.c{text-align:center}table{width:100%;border-collapse:collapse;margin:6px 0}td{padding:2px 0;border-bottom:1px dashed #999}td:nth-child(2),td:nth-child(3){text-align:end;white-space:nowrap;padding-inline-start:6px}.t{font-size:16px;font-weight:bold;text-align:end}</style></head><body><h1>Super Manager</h1><div class="c"><b>#'+(o.no||'')+' · '+L(o.typeLabel||'')+(o.edited?' · '+L('Edited'):'')+'</b></div><div class="c">'+today()+' '+hm()+'</div><hr>'+info+'<table>'+rows+'</table>'+(o.notes?'<div>'+L('Notes')+': '+esc(o.notes)+'</div>':'')+(o.fee?'<div>'+L('Delivery fee')+': '+Number(o.fee).toFixed(2)+'</div>':'')+'<div class="t">'+L('Total')+': JD '+Number(o.total).toFixed(2)+'</div></body></html>';
     const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);
     const d=f.contentWindow.document;d.open();d.write(html);d.close();
     setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),3000)},200);
@@ -1632,6 +1649,17 @@ function act(a,d,el){
   case 'fb-toggle':{const m=$('#fbmenu');m.hidden=!m.hidden;$('#fb').setAttribute('aria-expanded',String(!m.hidden));break}
   case 'fb-pick':ui.fb=d.v;$('#fb').textContent='Branch: '+ui.fb;$('#fbmenu').hidden=true;$('#fb').setAttribute('aria-expanded','false');$('#fbmenu').querySelectorAll('.ddopt').forEach(b=>b.classList.toggle('sel',b.dataset.v===ui.fb));drawEmpList();break;
   case 'pos-drawer':{const b=window.smDesktop;if(b&&b.openDrawer){b.openDrawer().then(r=>toast(r&&r.ok?'Cash drawer opened':'Could not open the cash drawer')).catch(()=>toast('Could not open the cash drawer'))}else toast('The cash drawer opens from the Windows app');break}
+  case 'hist-edit':{const o=orders.find(x=>x.no===Number(d.no));if(!o)break;
+    if(o.del){toast('This order was deleted');break}
+    const dr=dord.find(x=>x.no===o.no),its=o.items||(dr&&dr.items);
+    if(!its||!its.length||o.type==='hall'||o.type==='takeaway'){toast('This order cannot be edited');break}
+    const used={};let k=0;const lines=its.map(i=>{const m=mitems.find(x=>x.name===i.n);let id=m&&!used[m.id]?m.id:-(++k);used[id]=1;return {id,n:i.n,p:i.p,q:i.q,nt:i.nt||''}});
+    ui.pos=Object.assign(POS0(),{type:o.type,items:lines,notes:o.notes||'',cn:(o.cust&&o.cust.name)||(o.pickup&&o.pickup.name)||'',cp:(o.cust&&o.cust.phone)||(o.pickup&&o.pickup.phone)||'',place:o.place||(dr&&dr.place)||'',edit:o.no});
+    ui.histOpen=false;render();toast(T('Editing order')+' #'+o.no);break}
+  case 'pos-edit-exit':ui.pos=Object.assign(POS0(),{cat:ui.pos.cat,sub:ui.pos.sub});render();break;
+  case 'pos-del-ask':confirmDlg('Delete order',T('You are about to delete order')+' #'+ui.pos.edit+'. '+T('This cannot be undone.'),'pos-del-do','Delete order','',true);break;
+  case 'pos-del-do':{const o=orders.find(x=>x.no===ui.pos.edit);if(o){o.del=true;o.ok=false;o.delAt=hm();const i=dord.findIndex(x=>x.no===o.no);if(i>=0)dord.splice(i,1)}
+    ui.pos=Object.assign(POS0(),{cat:ui.pos.cat,sub:ui.pos.sub});closeOverlay();render();toast('Order deleted');break}
   case 'hist-open':ui.histOpen=true;ui.histT='all';ui.histQ='';render();break;
   case 'hist-close':ui.histOpen=false;if(document.activeElement)document.activeElement.blur();render();break;
   case 'hist-tab':ui.histT=d.v;histApply();break;
@@ -1741,7 +1769,7 @@ function act(a,d,el){
   case 'pos-type':ui.pos.type=d.v;if(isWide())render();else{posSheet();render()}break;
   case 'pos-inc':case 'pos-dec':{const l=ui.pos.items.find(x=>x.id===Number(d.id));l.q+=a==='pos-inc'?1:-1;if(l.q<1)ui.pos.items=ui.pos.items.filter(x=>x!==l);posSheet();render();break}
   case 'pos-clear':ui.pos.items=[];ui.pos.notes='';closeOverlay();render();break;
-  case 'pos-send':{const p=ui.pos,tot=posTot(p.items);if(!p.items.length)break;
+  case 'pos-send':{const p=ui.pos,tot=posTot(p.items);if(!p.items.length)break;if(p.edit){saveEdit();break}
     const items=p.items.map(i=>({n:i.n,q:i.q,p:i.p,nt:i.nt||''})),tl=TYPES.find(x=>x[0]===p.type)[1];let pt=null;
     if(p.type==='branch'){const no=nextNo();orders.unshift({no,type:'branch',date:today(),time:hm(),amt:tot,det:'Inside branch',ok:true,notes:p.notes||'',items});pt={no,typeLabel:tl,items,notes:p.notes,total:tot};toast('Order sent to the branch')}
     else if(p.type==='outdoor'){orders.unshift({no:nextNo(),type:'outdoor',date:today(),time:hm(),amt:tot,det:'Outdoor hall',ok:true,notes:p.notes||'',items});toast('Order sent to the outdoor hall')}
@@ -1753,7 +1781,7 @@ function act(a,d,el){
     else{const nm=(p.cn||'').trim(),ph=(p.cp||'').trim();if(!nm){toast('Enter the customer name');break}if(!ph){toast('Enter the customer phone number');break}if(!p.place){toast('Select a delivery place');break}
       const no=nextNo(),amt=Math.round((tot+delFee(p))*100)/100;
       dord.unshift({no,place:p.place,date:today(),time:hm(),amt:tot,st:'pending',drv:'',cn:nm,cp:ph,items});
-      orders.unshift({no,type:'delivery',date:today(),time:hm(),amt,det:p.place+' · '+nm,ok:true,notes:p.notes||'',cust:{name:nm,phone:ph}});toast('Delivery order sent to Pending')}
+      orders.unshift({no,type:'delivery',date:today(),time:hm(),amt,det:p.place+' · '+nm,ok:true,notes:p.notes||'',place:p.place,cust:{name:nm,phone:ph},items});toast('Delivery order sent to Pending')}
     ui.pos=Object.assign(POS0(),{cat:p.cat,sub:p.sub});closeOverlay();render();if(pt)printTicket(pt);break}
   case 'tb-add':{const n=Math.max(0,...tables.map(t=>t.id))+1;tables.push({id:n,name:'Table '+n,st:'free',items:[],notes:'',res:null,since:''});render();toast('Table added');break}
   case 'tb-take':{const id=Number(d.id);ui.pos=Object.assign(POS0(),{type:'hall',table:id});closeOverlay();go('cashier');break}
@@ -1900,7 +1928,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='pos-lnt'){cons
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='pl-q'){const v=t.value.trim().toLowerCase();let n=0;document.querySelectorAll('#plmenu .pl-opt').forEach(b=>{const ok=!v||b.dataset.v.toLowerCase().includes(v);b.hidden=!ok;if(ok)n++});const z=document.querySelector('#plmenu .pl-none');if(z)z.hidden=n>0}});
 Object.assign(AR,{'Search areas…':'ابحث عن منطقة','No matches':'لا توجد نتائج','Search areas':'ابحث عن منطقة'});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='hs-q'){ui.histQ=t.value;histApply()}});
-Object.assign(AR,{'Order history':'سجل الطلبات','Search by order number':'ابحث برقم الطلب','Open cash drawer':'فتح درج الكاش','Cash drawer opened':'تم فتح درج الكاش','Could not open the cash drawer':'تعذر فتح درج الكاش','The cash drawer opens from the Windows app':'درج الكاش يعمل من نسخة ويندوز','Close':'إغلاق','Orders log':'السجل','Cash drawer':'الدرج'});
+Object.assign(AR,{'Order history':'سجل الطلبات','Search by order number':'ابحث برقم الطلب','Open cash drawer':'فتح درج الكاش','Cash drawer opened':'تم فتح درج الكاش','Could not open the cash drawer':'تعذر فتح درج الكاش','The cash drawer opens from the Windows app':'درج الكاش يعمل من نسخة ويندوز','Close':'إغلاق','Orders log':'السجل','Careful: you are in edit mode':'انتبه: أنت في وضع التعديل','Exit edit':'خروج من التعديل','Delete order':'حذف الطلب','You are about to delete order':'أنت على وشك حذف الطلب','This cannot be undone.':'لا يمكن التراجع عن هذا.','Order deleted':'تم حذف الطلب','Order updated':'تم تحديث الطلب','Save changes':'حفظ التعديلات','Edited':'معدّلة','Deleted':'محذوفة','Editing order':'تعديل الطلب','This order cannot be edited':'لا يمكن تعديل هذا الطلب','This order was deleted':'هذا الطلب محذوف','Cash drawer':'الدرج'});
 /* ---- on-screen keyboard (tablet / PC only) ---- */
 (function(){
  const AR=['ضصثقفغعهخحجد','شسيبلاتنمكطذ','ئءؤرىةوزظ'],EN=['qwertyuiop','asdfghjkl','zxcvbnm'];

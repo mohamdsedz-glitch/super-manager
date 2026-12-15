@@ -1380,15 +1380,43 @@ function ticketRaster(job,o){
   return{w:bw,h:H,data:btoa(bin)};
 }
 async function sendJobs(jobs,o){
+  let ok=true;
   for(const j of jobs){
     try{const r=ticketRaster(j,o),p=j.p,res=await smDesktop.print({type:p.conn||'win',win:p.win||'',ip:p.ip||'',port:p.port||9100,w:r.w,h:r.h,data:r.data});
-      if(!res||!res.ok)toast(T('Printer error')+': '+p.name)}catch(e){toast(T('Printer error')+': '+j.p.name)}
+      if(!res||!res.ok){ok=false;toast(T('Printer error')+': '+p.name)}}catch(e){ok=false;toast(T('Printer error')+': '+j.p.name)}
   }
+  return ok;
 }
+// Devices without the Windows app (tablet, phone) put the print job in a queue; the Windows app picks it up and prints it.
+async function enqueuePrint(kind,o){
+  if(!LIVE||!ME)return false;
+  try{const r=await sb.from('print_jobs').insert({payload:{kind,o}});return !r.error}catch(e){return false}
+}
+let pqT=null,pqBusy=false,pqClean=0;
+async function pqTick(){
+  if(pqBusy||!LIVE||!loaded||ROLE!=='super'||!(window.smDesktop&&smDesktop.print))return;
+  pqBusy=true;
+  try{
+    const q=await sb.from('print_jobs').select('id,payload,created_at').eq('status','new').order('id').limit(20);
+    if(q.error||!q.data||!q.data.length)return;
+    for(const c of COLL.filter(c=>c.t==='printers'||c.t==='menu_items')){const r=await sb.from(c.t).select('id,data').limit(5000);if(!r.error){c.load(r.data||[]);snap[c.t]=new Map(c.items().map(x=>[x.id,JSON.stringify(x.data)]))}}
+    for(const j of q.data){
+      const cl=await sb.from('print_jobs').update({status:'printing'}).eq('id',j.id).eq('status','new').select('id');
+      if(cl.error||!cl.data||!cl.data.length)continue;                       // another computer took it
+      if(Date.now()-Date.parse(j.created_at)>30*60000){await sb.from('print_jobs').update({status:'expired'}).eq('id',j.id);continue}
+      const k=j.payload&&j.payload.kind,o=j.payload&&j.payload.o;let ok=false;
+      if(o){const jobs=k==='invoice'?printers.filter(p=>p.kind==='hallcash').map(p=>({p,mode:'full',items:o.items})):printJobs(o);ok=jobs.length?await sendJobs(jobs,o):true}
+      await sb.from('print_jobs').update({status:ok?'done':'error'}).eq('id',j.id);
+    }
+    if(Date.now()-pqClean>3600000){pqClean=Date.now();await sb.from('print_jobs').delete().in('status',['done','expired']).lt('created_at',new Date(Date.now()-86400000).toISOString())}
+  }catch(e){}finally{pqBusy=false}
+}
+function pqStart(){clearInterval(pqT);if(ROLE==='super'&&window.smDesktop&&smDesktop.print)pqT=setInterval(pqTick,3000)}
 function printOrder(o){
   if(!printers.length){if(o.type==='branch')printTicket(o);return}
   const jobs=printJobs(o);if(!jobs.length)return;
-  if(window.smDesktop&&smDesktop.print)sendJobs(jobs,o);
+  if(window.smDesktop&&smDesktop.print){sendJobs(jobs,o);return}
+  if(LIVE&&ME)enqueuePrint('order',o).then(ok=>toast(ok?'Sent to the printers':'Could not send to the printers'));
 }
 setInterval(()=>{const c=document.getElementById('pf-clock');if(c){const d=new Date();c.textContent=today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())}},1000);
 let _w=window.innerWidth>=820;window.addEventListener('resize',()=>{const n=window.innerWidth>=820;if(n!==_w){_w=n;if(cur().id==='cashier')render()}});
@@ -1448,7 +1476,7 @@ const prKind=k=>(PR_KINDS.find(x=>x[0]===k)||[k,k])[1];
 const prDef=k=>({cashier:['branch','outdoor'],callcenter:['pickup'],control:['delivery','hall'],hallcash:[],kitchen:['branch','outdoor','hall','pickup','delivery']})[k]||[];
 const prTypesOf=p=>Array.isArray(p.types)?p.types:prDef(p.kind);
 const prConn=p=>p.conn==='ip'?(p.ip||'?')+':'+(p.port||9100):(p.win||T('Default Windows printer'));
-SCR.printers=()=>topbar()+'<main class="content"><h1 class="big" style="font-size:28px">Printers</h1><p class="lead">Each printer prints the order types you choose. Printing works from the Windows app.</p>'+
+SCR.printers=()=>topbar()+'<main class="content"><h1 class="big" style="font-size:28px">Printers</h1><p class="lead">Each printer prints the order types you choose. Printing is done by the Windows app; orders from tablets and phones are sent to it automatically.</p>'+
  '<button class="btn deep" style="min-height:52px;border-radius:14px;font-size:16px;margin-bottom:12px" data-act="pr-add">+ Add printer</button>'+
  '<div id="prl">'+(printers.length?printers.map(p=>'<div class="li"><div class="grow" style="min-width:0"><div class="nm" dir="auto" style="font-size:17px">'+esc(p.name)+'</div><div class="sb" dir="auto">'+T(prKind(p.kind))+' · '+esc(prConn(p))+(p.kind==='hallcash'?' · '+T('On request'):(prTypesOf(p).length?' · '+prTypesOf(p).map(t=>T(PR_TYPES.find(x=>x[0]===t)[1])).join('، '):''))+'</div></div><button class="sq-btn" data-act="pr-test" data-id="'+p.id+'" aria-label="Test print">'+ic('printer',19)+'</button><button class="sq-btn" data-act="pr-edit" data-id="'+p.id+'" aria-label="Edit '+esc(p.name)+'">'+ic('pencil',19)+'</button><button class="sq-btn red" data-act="pr-del" data-id="'+p.id+'" aria-label="Delete '+esc(p.name)+'">'+ic('trash',19)+'</button></div>').join(''):'<div class="empty">No printers yet. Add your first printer.</div>')+'</div></main>';
 function prSheet(id){
@@ -1776,7 +1804,7 @@ function act(a,d,el){
   case 'fb-toggle':{const m=$('#fbmenu');m.hidden=!m.hidden;$('#fb').setAttribute('aria-expanded',String(!m.hidden));break}
   case 'fb-pick':ui.fb=d.v;$('#fb').textContent='Branch: '+ui.fb;$('#fbmenu').hidden=true;$('#fb').setAttribute('aria-expanded','false');$('#fbmenu').querySelectorAll('.ddopt').forEach(b=>b.classList.toggle('sel',b.dataset.v===ui.fb));drawEmpList();break;
   case 'tb-print':{const t=tables.find(x=>x.id===Number(d.id));if(!t||!t.items.length)break;const o={no:0,type:'hall',typeLabel:'Hall',table:t.name,items:t.items,notes:t.notes,total:posTot(t.items)},hc=printers.filter(x=>x.kind==='hallcash');
-    if(hc.length){if(window.smDesktop&&smDesktop.print)sendJobs(hc.map(p=>({p,mode:'full',items:o.items})),o);else toast('Printing works from the Windows app')}else printTicket(o);break}
+    if(hc.length){if(window.smDesktop&&smDesktop.print)sendJobs(hc.map(p=>({p,mode:'full',items:o.items})),o);else if(LIVE&&ME)enqueuePrint('invoice',o).then(ok=>toast(ok?'Sent to the printers':'Could not send to the printers'));else toast('Printing works from the Windows app')}else printTicket(o);break}
   case 'pr-add':prSheet(0);break;
   case 'pr-edit':prSheet(Number(d.id));break;
   case 'pr-save':{const n=$('#pr-n').value.trim();if(!n){toast('Enter the printer name');break}
@@ -2049,7 +2077,7 @@ async function loadAll(){
 }
 async function enter(session){
   ME=session.user;$('#auth').hidden=true;$('#screen').innerHTML='<div class="auth-load">'+T('Loading your data…')+'</div>';
-  try{await loadAll();loaded=true;ui.earn=null;stack=[ROLE==='employee'?{id:'mylog',p:{id:EMP_ID}}:{id:ROLE==='driver'?'way':ROLE==='captain'?'tables':'pending',p:{}}];render();schedSave()}
+  try{await loadAll();loaded=true;ui.earn=null;pqStart();stack=[ROLE==='employee'?{id:'mylog',p:{id:EMP_ID}}:{id:ROLE==='driver'?'way':ROLE==='captain'?'tables':'pending',p:{}}];render();schedSave()}
   catch(e){loaded=false;try{await sb.auth.signOut()}catch(_){}showAuth();authBox(e&&e.noaccess?'This account has no access. Ask the administrator.':'Could not connect. Check your internet and try again.')}
 }
 async function flush(){
@@ -2068,7 +2096,7 @@ async function flush(){
   saving=false;if(saveAgain){saveAgain=false;schedSave()}
 }
 function schedSave(){if(!LIVE||!loaded)return;clearTimeout(saveT);saveT=setTimeout(flush,600)}
-async function signOut(){clearTimeout(saveT);await flush();loaded=false;ROLE='super';DRV_NAME='';EMP_ID=0;try{await sb.auth.signOut()}catch(e){}
+async function signOut(){clearTimeout(saveT);clearInterval(pqT);await flush();loaded=false;ROLE='super';DRV_NAME='';EMP_ID=0;try{await sb.auth.signOut()}catch(e){}
   emps=[];recs=[];places=[];dord=[];mcats=[];mitems=[];tables=[];calls.splice(0);orders.splice(0);BRANCHES.splice(0);closeOverlay();$('#screen').innerHTML='';showAuth()}
 if(LIVE){
   emps=[];recs=[];places=[];dord=[];mcats=[];mitems=[];tables=[];calls.splice(0);orders.splice(0);BRANCHES.splice(0);rid=288200;
@@ -2079,7 +2107,7 @@ if(LIVE){
 }else{applyLang();render()}
 if(LIVE)applyLang();
 
-Object.assign(AR,{'Delivery manager':'مدير التوصيل','Call center':'كول سنتر','Hall captain':'كابتن صالة','Control':'كنترول','Printers':'الطابعات','Printer':'طابعة','Add printer':'إضافة طابعة','+ Add printer':'+ إضافة طابعة','Edit printer':'تعديل الطابعة','Printer name':'اسم الطابعة','Role':'الدور','Connection':'الاتصال','Windows printer (USB or Bluetooth)':'طابعة ويندوز (USB أو بلوتوث)','Network (IP address)':'شبكة (عنوان IP)','Windows printer name':'اسم الطابعة في ويندوز','Leave empty for the default printer':'اتركه فارغاً لطابعة ويندوز الافتراضية','IP address':'عنوان IP','Port':'المنفذ','Prints these order types':'تطبع أنواع الطلبات التالية','Cashier printer':'طابعة الكاش','Call-center printer':'طابعة الكول سنتر','Control printer':'طابعة الكنترول','Hall cashier printer':'طابعة كاش الصالة','Kitchen printer':'طابعة مطبخ','On request':'عند الطلب','Default Windows printer':'طابعة ويندوز الافتراضية','Each printer prints the order types you choose. Printing works from the Windows app.':'كل طابعة تطبع أنواع الطلبات التي تختارها. الطباعة تعمل من تطبيق ويندوز.','No printers yet. Add your first printer.':'لا توجد طابعات بعد. أضف أول طابعة.','Enter the printer name':'أدخل اسم الطابعة','Enter a valid IP address':'أدخل عنوان IP صحيحاً','Printer updated':'تم تحديث الطابعة','Printer added':'تمت إضافة الطابعة','Delete printer':'حذف الطابعة','Printer deleted':'تم حذف الطابعة','Printer error':'خطأ في الطابعة','Printing works from the Windows app':'الطباعة تعمل من تطبيق ويندوز','Print routing':'توجيه الطباعة','Cash invoice only (no kitchen copy)':'فاتورة الكاش فقط (بدون نسخة مطبخ)','Dependent (prints with another item)':'تابع (يطبع مع صنف آخر في الطلب)','Printer not set':'الطابعة غير محددة','Add kitchen printers from the Printers page to send items to a kitchen.':'أضف طابعات المطبخ من صفحة الطابعات لتوجيه الأصناف إلى المطابخ.','Invoice':'فاتورة','Issue invoice':'إصدار فاتورة','Test print':'اختبار الطباعة','Test item':'صنف تجريبي','Creating the login account…':'جارٍ إنشاء حساب الدخول…','Could not create the account. Check your internet and try again.':'تعذّر إنشاء الحساب. تحقق من الإنترنت وحاول مرة أخرى.','This phone number is already used':'رقم الهاتف مستخدم لحساب آخر','Enter a password (at least 6 characters)':'أدخل كلمة مرور (6 أحرف على الأقل)','Only the manager can add accounts':'المدير فقط يستطيع إضافة حسابات','Enter a valid phone number':'أدخل رقم هاتف صحيح','Item note':'ملاحظة على الصنف','Order sent to the outdoor hall':'تم إرسال الطلب إلى الصالة الخارجية'});
+Object.assign(AR,{'Delivery manager':'مدير التوصيل','Call center':'كول سنتر','Hall captain':'كابتن صالة','Control':'كنترول','Printers':'الطابعات','Sent to the printers':'تم إرسال الطلب للطباعة','Could not send to the printers':'تعذّر إرسال الطلب للطباعة','Printer':'طابعة','Add printer':'إضافة طابعة','+ Add printer':'+ إضافة طابعة','Edit printer':'تعديل الطابعة','Printer name':'اسم الطابعة','Role':'الدور','Connection':'الاتصال','Windows printer (USB or Bluetooth)':'طابعة ويندوز (USB أو بلوتوث)','Network (IP address)':'شبكة (عنوان IP)','Windows printer name':'اسم الطابعة في ويندوز','Leave empty for the default printer':'اتركه فارغاً لطابعة ويندوز الافتراضية','IP address':'عنوان IP','Port':'المنفذ','Prints these order types':'تطبع أنواع الطلبات التالية','Cashier printer':'طابعة الكاش','Call-center printer':'طابعة الكول سنتر','Control printer':'طابعة الكنترول','Hall cashier printer':'طابعة كاش الصالة','Kitchen printer':'طابعة مطبخ','On request':'عند الطلب','Default Windows printer':'طابعة ويندوز الافتراضية','Each printer prints the order types you choose. Printing is done by the Windows app; orders from tablets and phones are sent to it automatically.':'كل طابعة تطبع أنواع الطلبات التي تختارها. الطباعة تعمل من تطبيق ويندوز.','No printers yet. Add your first printer.':'لا توجد طابعات بعد. أضف أول طابعة.','Enter the printer name':'أدخل اسم الطابعة','Enter a valid IP address':'أدخل عنوان IP صحيحاً','Printer updated':'تم تحديث الطابعة','Printer added':'تمت إضافة الطابعة','Delete printer':'حذف الطابعة','Printer deleted':'تم حذف الطابعة','Printer error':'خطأ في الطابعة','Printing works from the Windows app':'الطباعة تعمل من تطبيق ويندوز','Print routing':'توجيه الطباعة','Cash invoice only (no kitchen copy)':'فاتورة الكاش فقط (بدون نسخة مطبخ)','Dependent (prints with another item)':'تابع (يطبع مع صنف آخر في الطلب)','Printer not set':'الطابعة غير محددة','Add kitchen printers from the Printers page to send items to a kitchen.':'أضف طابعات المطبخ من صفحة الطابعات لتوجيه الأصناف إلى المطابخ.','Invoice':'فاتورة','Issue invoice':'إصدار فاتورة','Test print':'اختبار الطباعة','Test item':'صنف تجريبي','Creating the login account…':'جارٍ إنشاء حساب الدخول…','Could not create the account. Check your internet and try again.':'تعذّر إنشاء الحساب. تحقق من الإنترنت وحاول مرة أخرى.','This phone number is already used':'رقم الهاتف مستخدم لحساب آخر','Enter a password (at least 6 characters)':'أدخل كلمة مرور (6 أحرف على الأقل)','Only the manager can add accounts':'المدير فقط يستطيع إضافة حسابات','Enter a valid phone number':'أدخل رقم هاتف صحيح','Item note':'ملاحظة على الصنف','Order sent to the outdoor hall':'تم إرسال الطلب إلى الصالة الخارجية'});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pos-lnt'){const l=ui.pos&&ui.pos.items.find(x=>x.id===Number(t.dataset.id));if(l)l.nt=t.value}});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='pl-q'){const v=t.value.trim().toLowerCase();let n=0;document.querySelectorAll('#plmenu .pl-opt').forEach(b=>{const ok=!v||b.dataset.v.toLowerCase().includes(v);b.hidden=!ok;if(ok)n++});const z=document.querySelector('#plmenu .pl-none');if(z)z.hidden=n>0}});
 Object.assign(AR,{'Search areas…':'ابحث عن منطقة','No matches':'لا توجد نتائج','Search areas':'ابحث عن منطقة'});

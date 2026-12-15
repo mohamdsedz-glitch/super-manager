@@ -836,7 +836,7 @@ async function startScanner(dir){
   camRaf=requestAnimationFrame(loop);
 }
 let lastBiz=bizDay();
-function bizRoll(){const b=bizDay();if(b===lastBiz)return;lastBiz=b;ui.of=ui.cf=ui.df=ui.earn=null;ui.lf=null;ui.lfOn=false;ui.lfAuto=true;ui.orderTab='all';ui.callTab='all';try{closeOverlay()}catch(e){}render();toast(T('New work day started'))}
+function bizRoll(){const b=bizDay();if(b===lastBiz)return;lastBiz=b;ui.of=ui.cf=ui.df=ui.earn=ui.sales=null;ui.histD=null;ui.histT='all';ui.histQ='';ui.lf=null;ui.lfOn=false;ui.lfAuto=true;ui.orderTab='all';ui.callTab='all';try{closeOverlay()}catch(e){}render();toast(T('New work day started'))}
 setInterval(bizRoll,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)bizRoll()});
 function render(){const c=cur();document.body.classList.toggle('wide',['menu','tables','tbl','cashier'].includes(c.id));$('#screen').innerHTML=SCR[c.id](c.p||{});if(AFTER[c.id])AFTER[c.id](c.p||{})}
 function go(id,p={}){stack.push({id,p});render();window.scrollTo(0,0)}

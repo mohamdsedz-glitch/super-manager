@@ -1379,7 +1379,7 @@ const nextNo=()=>Math.max(1001,...orders.map(o=>o.no+1),...dord.map(o=>o.no+1));
 const POS0=()=>({type:'hall',table:0,place:'',cn:'',cp:'',pt:'',items:[],notes:'',cat:0,sub:0,q:''});
 const posTot=l=>Math.round(l.reduce((a,i)=>a+i.p*i.q,0)*100)/100;
 const posCnt=l=>l.reduce((a,i)=>a+i.q,0);
-const TYPES=[['hall','Dine In'],['takeaway','Takeaway'],['pickup','Customer pickup'],['delivery','Delivery']];
+const TYPES=[['hall','Dine In'],['pickup','Customer pickup'],['delivery','Delivery']];
 const hm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 const clearTb=t=>{t.st='free';t.items=[];t.notes='';t.res=null;t.since=''};
 const addLines=(dst,src)=>{src.forEach(i=>{const l=dst.find(x=>x.id===i.id);if(l)l.q+=i.q;else dst.push({id:i.id,n:i.n,p:i.p,q:i.q})})};
@@ -1509,7 +1509,7 @@ SCR.orders=()=>{
   return topbar()+'<main class="content"><h1 class="big">Orders</h1><p class="lead">'+(isToday?'Everything executed today · '+fmtDate(bizDay()):'Past orders · '+rangeLabel(o))+'</p>'+
    '<button class="btn ghost wide filter-btn" data-act="f-open" data-k="of" aria-label="Filter orders by date">'+'<span style="display:flex;align-items:center;gap:10px;color:var(--ink)">'+ic('filter',20)+'Filter by date</span><span>'+rangeLabel(o)+'</span></button>'+
    '<div class="sumrow"><div class="card"><div class="k">Orders</div><div class="v">'+done.length+'</div></div><div class="card"><div class="k">Sales</div><div class="v">'+money(sum)+'</div></div></div>'+
-   '<div class="tabs">'+tab('all','All')+tab('delivery','Delivery')+tab('hall','Hall')+tab('takeaway','Takeaway')+tab('pickup','Customer pickup')+'</div>'+
+   '<div class="tabs">'+tab('all','All')+tab('delivery','Delivery')+tab('hall','Hall')+tab('pickup','Customer pickup')+'</div>'+
    '<div>'+(list.length?list.map(x=>'<div class="li"><span class="otype '+x.type+'">'+lab[x.type]+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+x.no+'</div><div class="sb">'+(multi||x.date!==today()?fmtShort(x.date,x.time).replace(/, (\d\d:\d\d)$/,' · $1'):x.time)+' · '+esc(x.det)+'</div></div><div style="text-align:right"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.ok?'':'<div class="cancelled">Cancelled</div>')+'</div></div>').join(''):'<div class="empty">No orders in this period.</div>')+'</div></main>';
 };
 function filterSheet(k){
@@ -1845,7 +1845,6 @@ function act(a,d,el){
       const t=tables.find(x=>x.id===p.table);addLines(t.items,p.items);if(p.notes)t.notes=(t.notes?t.notes+' · ':'')+p.notes;if(!tbBusy(t))t.since=hm();t.st='busy';t.res=null;
       toast('Order sent to '+t.name)}
     else if(p.type==='pickup'){const nm=(p.cn||'').trim();if(!nm){toast('Enter the customer name');break}orders.unshift({no:nextNo(),type:'pickup',date:today(),time:hm(),amt:tot,det:nm+(p.pt?' · '+p.pt:''),ok:true,notes:p.notes||'',pickup:{name:nm,phone:(p.cp||'').trim(),time:p.pt||''},items:p.items.map(i=>({n:i.n,q:i.q,p:i.p}))});ui.pos.cn='';ui.pos.cp='';ui.pos.pt='';toast('Pickup order saved')}
-    else if(p.type==='takeaway'){orders.unshift({no:nextNo(),type:'takeaway',date:today(),time:hm(),amt:tot,det:'Cashier',ok:true,notes:p.notes||''});toast('Takeaway order saved')}
     else{if(!p.place){toast('Select a delivery place');break}const no=nextNo(),pl=places.find(x=>x.name===p.place),amt=Math.round((tot+(pl?Number(pl.price):0))*100)/100;
       dord.unshift({no,place:p.place,date:today(),time:hm(),amt:tot,st:'pending',drv:'',items:p.items.map(i=>({n:i.n,q:i.q,p:i.p}))});
       orders.unshift({no,type:'delivery',date:today(),time:hm(),amt,det:p.place,ok:true,notes:p.notes||''});toast('Delivery order sent to Pending')}

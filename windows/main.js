@@ -27,6 +27,12 @@ app.whenReady().then(()=>{
   create();
 });
 app.on('will-quit',()=>globalShortcut.unregisterAll());
+// ---- Offline cache: the app keeps a local copy of its data (and the last sign-in record) in the user data folder ----
+const cacheFile=k=>path.join(app.getPath('userData'),'offline-'+String(k).replace(/[^a-z0-9_-]/gi,'_')+'.json');
+function cacheWrite(k,v){try{const f=cacheFile(k),t=f+'.tmp';fs.writeFileSync(t,v);fs.renameSync(t,f);return true}catch(e){return false}}
+ipcMain.on('cache-read',(ev,k)=>{try{ev.returnValue=fs.readFileSync(cacheFile(k),'utf8')}catch(e){ev.returnValue=''}});
+ipcMain.on('cache-write',(ev,k,v)=>{ev.returnValue=cacheWrite(k,v)});
+ipcMain.handle('cache-write',(ev,k,v)=>cacheWrite(k,v));
 // Signed in = full screen (no title bar, no taskbar). Signed out = normal window with minimize / maximize / close.
 ipcMain.handle('set-fs',(ev,on)=>{
   if(!win)return false;

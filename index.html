@@ -238,6 +238,7 @@ html[dir="rtl"] .hist-d button svg{transform:scaleX(-1)}
 .emp-row.ot{align-items:center}.otover{flex:none;background:#fde8e6;color:#b3261e;font-weight:800;font-size:14px;padding:6px 10px;border-radius:999px}.otbadge{display:inline-block;min-width:22px;padding:1px 7px;margin-inline-start:8px;border-radius:999px;background:#b3261e;color:#fff;font-size:13px;font-weight:800}
 .etm{flex:none;font-variant-numeric:tabular-nums;font-weight:800;font-size:16px;letter-spacing:.5px;padding:5px 10px;border-radius:10px;background:var(--chip);color:var(--ink2);direction:ltr}.etm.run{background:#e3f5ea;color:#17803f}.etm.over{background:#fde8e6;color:#b3261e}
 .jfst{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.jfst>div{flex:1;min-width:90px;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:center}.jfst b{display:block;font-size:22px}.jferr{color:#b3261e;font-size:13px;overflow-wrap:anywhere;margin:4px 0 10px}.jfhas{color:#1b7f3b;font-size:13px;margin:2px 0 8px}
+#offb{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:9999;background:#b3261e;color:#fff;font-size:13px;font-weight:600;padding:4px 16px;border-radius:0 0 12px 12px;pointer-events:none;white-space:nowrap}
 .tb-fixed{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:0 16px;border:1px solid var(--teal);background:var(--teal-soft);border-radius:14px;font-size:17px}.tb-fixed span{font-size:13px;color:var(--teal-ink);font-weight:700}
 .tcard.tfree{background:var(--teal-soft);border:1px solid var(--teal)}
 .tcard.tbusy{background:#fbe3e1;border:1px solid #e08a84}
@@ -2439,6 +2440,49 @@ const snap={};let saveT=null,saving=false,saveAgain=false,loaded=false;
 function normPhone(v){let d=String(v||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('962'))d='0'+d.slice(3);return d.length>=8?d:''}
 function authEmail(v){v=String(v||'').trim();if(v.includes('@'))return v.toLowerCase();const d=normPhone(v);return d?d+'@supermanager.app':''}
 function authBox(msg,ok){const b=$('#auth-msg');if(b){b.textContent=T(msg||'');b.className='auth-msg'+(ok?' ok':'')}}
+
+/* ---- Offline mode (Windows app only): local copy of the data, offline sign-in for the last account, upload when the internet returns ---- */
+let OFFLINE=false,offT=null,cacheT=null;
+const isNetErr=e=>/fetch|network|load failed|timeout|ECONN|ENOTFOUND|internet|offline|aborted/i.test(String((e&&(e.message||e.details))||e||''));
+const offOk=()=>!!(window.smDesktop&&smDesktop.cacheRead&&smDesktop.cacheWriteSync);
+function offRead(k){try{const s=smDesktop.cacheRead(k);return s?JSON.parse(s):null}catch(e){return null}}
+function cacheSave(now){
+  if(!offOk()||!ME||!loaded||ROLE==='master')return;
+  const w=()=>{try{if(!loaded||!ME)return;const data={},sn={};COLL.forEach(c=>{data[c.t]=c.items();sn[c.t]=[...(snap[c.t]||new Map())]});
+    smDesktop.cacheWriteSync('data',JSON.stringify({v:1,uid:ME.id,email:ME.email||'',role:ROLE,drv:DRV_NAME,emp:EMP_ID,svc:SERVICES,data,snap:sn,ts:Date.now()}))}catch(e){}};
+  clearTimeout(cacheT);if(now)w();else cacheT=setTimeout(w,800)}
+function offDiffs(c){let n=0;COLL.forEach(x=>{const it=new Map((c.data[x.t]||[]).map(r=>[r.id,JSON.stringify(r.data)])),sn=new Map(c.snap[x.t]||[]);it.forEach((j,id)=>{if(sn.get(id)!==j)n++});sn.forEach((j,id)=>{if(!it.has(id))n++})});return n}
+function pendCount(){let n=0;COLL.forEach(x=>{const old=snap[x.t]||new Map(),now=new Map(x.items().map(r=>[r.id,JSON.stringify(r.data)]));now.forEach((j,id)=>{if(old.get(id)!==j)n++});old.forEach((j,id)=>{if(!now.has(id))n++})});return n}
+function fixBranch(){if(!BRANCHES.length)BRANCHES.push('main');ui.fb=BRANCHES.includes(ui.fb)?ui.fb:BRANCHES[0];if(ROLE==='cashier'||ROLE==='captain'){const b=(emp(EMP_ID)||{}).branch;ui.fb=BRANCHES.includes(b)?b:BRANCHES[0]}}
+function offRestore(c){ME=ME||{id:c.uid,email:c.email};ROLE=c.role;DRV_NAME=c.drv||'';EMP_ID=c.emp||0;SERVICES=c.svc;COLL.forEach(x=>x.load(c.data[x.t]||[]));COLL.forEach(x=>{snap[x.t]=new Map(c.snap[x.t]||[])});fixBranch()}
+function offBadge(on,why){let b=document.getElementById('offb');if(!on){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='offb';b.setAttribute('role','status');document.body.appendChild(b)}
+  const n=pendCount();b.textContent=why==='login'?T('Sign in again to upload the saved orders'):T('Offline - orders are saved on this computer and upload when the internet returns')+(n?' · '+n:'')}
+function goOffline(){if(OFFLINE||!offOk())return;OFFLINE=true;[pqT,dsT,brT,opsT,jfT].forEach(t=>clearInterval(t));cacheSave(true);offBadge(true);clearInterval(offT);offT=setInterval(offProbe,15000)}
+async function offResolve(){try{const r=await sb.from('orders').select('id').limit(10000);if(r.error||!r.data)return;const remote=new Set(r.data.map(x=>x.id)),old=snap.orders||new Map();let mx=Math.max(0,...r.data.map(x=>x.id),...orders.map(o=>o.no));
+  orders.forEach(o=>{if(!old.has(o.no)&&remote.has(o.no)){const n=++mx,d=dord.find(x=>x.no===o.no);if(d)d.no=n;o.no=n}})}catch(e){}}
+async function offProbe(){
+  if(!OFFLINE||saving)return;
+  try{
+    const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),6000);
+    const r=await fetch(window.SM_CONFIG.url+'/auth/v1/health',{headers:{apikey:window.SM_CONFIG.key},signal:ac.signal});clearTimeout(tm);if(r.status>=500)return;
+    const s=(await sb.auth.getSession()).data.session;if(!s){offBadge(true,'login');return}
+    saving=true;
+    try{await offResolve();await flushCore();await flushCore()}finally{saving=false}
+    clearInterval(offT);OFFLINE=false;offBadge(false);
+    await loadAll();fixBranch();pqStart();dsStart();brStart();opsStart();jfStart();cacheSave(true);render();toast(T('Back online - saved orders uploaded'))
+  }catch(e){if(!isNetErr(e)){offBadge(true,'login')}else offBadge(true)}
+}
+async function offHash(salt,pw){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:120000},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function offRemember(email,pw,u){if(!offOk()||!smDesktop.cacheWrite)return;try{const salt=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');smDesktop.cacheWrite('login',JSON.stringify({email,uid:u.id,salt,h:await offHash(salt,pw)}))}catch(e){}}
+async function offTry(email,pw){
+  const l=offRead('login'),c=offRead('data');if(!l||!c||l.email!==email||c.uid!==l.uid)return false;
+  if(await offHash(l.salt,pw)!==l.h){authBox('Wrong phone number or password');return true}
+  ME={id:c.uid,email:c.email};enterOffline(c);return true}
+function enterOffline(c){
+  try{lang=localStorage.getItem('sm-lang-'+ME.id)==='en'?'en':'ar';localStorage.setItem('sm-lang',lang)}catch(e){lang='ar'}applyLang();
+  try{smDesktop.setFullscreen&&smDesktop.setFullscreen(true)}catch(e){}$('#auth').hidden=true;
+  offRestore(c);bootUi();goOffline()}
+window.addEventListener('beforeunload',()=>{try{if(loaded)cacheSave(true)}catch(e){}});
 function showAuth(){
   try{window.smDesktop&&smDesktop.setFullscreen&&smDesktop.setFullscreen(false)}catch(e){}
   $('#auth').hidden=false;
@@ -2456,8 +2500,8 @@ function showAuth(){
       if(up){const r=await sb.auth.signUp({email,password:pw});if(r.error)throw r.error;
         if(!r.data.session){authBox('Account created. Check your email to confirm it, then sign in.',true);return}
         await enter(r.data.session)}
-      else{const r=await sb.auth.signInWithPassword({email,password:pw});if(r.error)throw r.error;await enter(r.data.session)}
-    }catch(e){authBox(/banned/i.test(e.message||'')?'Your subscription is suspended. Contact the administrator.':/invalid|credentials/i.test(e.message||'')?'Wrong phone number or password':(e.message&&!/fetch|network/i.test(e.message)?e.message:'Could not connect. Check your internet and try again.'))}
+      else{const r=await sb.auth.signInWithPassword({email,password:pw});if(r.error)throw r.error;await enter(r.data.session);if(loaded)offRemember(email,pw,r.data.session.user)}
+    }catch(e){if(!up&&offOk()&&isNetErr(e)&&await offTry(email,pw))return;authBox(/banned/i.test(e.message||'')?'Your subscription is suspended. Contact the administrator.':/invalid|credentials/i.test(e.message||'')?'Wrong phone number or password':(e.message&&!/fetch|network/i.test(e.message)?e.message:'Could not connect. Check your internet and try again.'))}
     finally{const a=$('#a-in');if(a)a.disabled=false}
   };
   $('#a-in').onclick=()=>go(false);
@@ -2476,14 +2520,21 @@ async function loadAll(){
   ui.fb=BRANCHES.includes(ui.fb)?ui.fb:BRANCHES[0];
   if(ROLE==='cashier'||ROLE==='captain'){const b=(emp(EMP_ID)||{}).branch;ui.fb=BRANCHES.includes(b)?b:BRANCHES[0]}
 }
+function bootUi(){
+  loaded=true;ui.earn=null;pqStart();dsStart();brStart();opsStart();jfStart();
+  stack=[ROLE==='employee'||(ROLE==='cashier'&&EMP_ID&&isMobileDev())?{id:'mylog',p:{id:EMP_ID}}:{id:ROLE==='master'?'master':ROLE==='driver'?'way':ROLE==='captain'?'tables':ROLE==='cashier'?'cashier':ROLE==='super'?firstNav():'pending',p:{}}];
+  render();schedSave();cacheSave()}
 async function enter(session){
   ME=session.user;try{lang=localStorage.getItem('sm-lang-'+ME.id)==='en'?'en':'ar';localStorage.setItem('sm-lang',lang)}catch(e){lang='ar'}applyLang();try{window.smDesktop&&smDesktop.setFullscreen&&smDesktop.setFullscreen(true)}catch(e){}$('#auth').hidden=true;$('#screen').innerHTML='<div class="auth-load">'+T('Loading your data…')+'</div>';
-  try{await loadAll();loaded=true;ui.earn=null;pqStart();dsStart();brStart();opsStart();jfStart();stack=[ROLE==='employee'||(ROLE==='cashier'&&EMP_ID&&isMobileDev())?{id:'mylog',p:{id:EMP_ID}}:{id:ROLE==='master'?'master':ROLE==='driver'?'way':ROLE==='captain'?'tables':ROLE==='cashier'?'cashier':ROLE==='super'?firstNav():'pending',p:{}}];render();schedSave();if(ROLE==='master')mrefresh()}
-  catch(e){loaded=false;try{await sb.auth.signOut()}catch(_){}showAuth();authBox(e&&e.suspended?'Your subscription is suspended. Contact the administrator.':e&&e.noaccess?'This account has no access. Ask the administrator.':'Could not connect. Check your internet and try again.')}
-}
-async function flush(){
-  if(!LIVE||!loaded)return;if(saving){saveAgain=true;return}saving=true;
   try{
+    {const pc=offOk()?offRead('data'):null;if(pc&&pc.uid===ME.id&&offDiffs(pc)>0){offRestore(pc);await offResolve();await flushCore()}}
+    await loadAll();bootUi();if(ROLE==='master')mrefresh()}
+  catch(e){
+    const pc=offOk()?offRead('data'):null;
+    if(isNetErr(e)&&pc&&pc.uid===ME.id){enterOffline(pc);return}
+    loaded=false;try{await sb.auth.signOut()}catch(_){}showAuth();authBox(e&&e.suspended?'Your subscription is suspended. Contact the administrator.':e&&e.noaccess?'This account has no access. Ask the administrator.':'Could not connect. Check your internet and try again.')}
+}
+async function flushCore(){
     for(const c of COLL){
       const now=new Map(c.items().map(x=>[x.id,x])),old=snap[c.t]||new Map(),up=[],del=[];
       now.forEach((x,id)=>{const j=JSON.stringify(x.data);if(old.get(id)!==j)up.push({id,data:x.data})});
@@ -2493,11 +2544,14 @@ async function flush(){
       if(del.length&&(ROLE==='super'||ROLE==='cashier')){const r=await sb.from(c.t).delete().in('id',del);if(r.error)throw r.error}
       snap[c.t]=new Map([...now].map(([id,x])=>[id,JSON.stringify(x.data)]));
     }
-  }catch(e){toast(T('Could not save. Your last change may be lost.'))}
+}
+async function flush(){
+  if(!LIVE||!loaded)return;if(OFFLINE){cacheSave(true);return}if(saving){saveAgain=true;return}saving=true;
+  try{await flushCore();cacheSave()}catch(e){if(offOk()&&isNetErr(e))goOffline();else toast(T('Could not save. Your last change may be lost.'))}
   saving=false;if(saveAgain){saveAgain=false;schedSave()}
 }
 function schedSave(){if(!LIVE||!loaded)return;clearTimeout(saveT);saveT=setTimeout(flush,600)}
-async function signOut(){clearTimeout(saveT);clearInterval(pqT);clearInterval(dsT);clearInterval(brT);clearInterval(opsT);await flush();loaded=false;ROLE='super';DRV_NAME='';EMP_ID=0;try{await sb.auth.signOut()}catch(e){}
+async function signOut(){clearTimeout(saveT);clearInterval(pqT);clearInterval(dsT);clearInterval(brT);clearInterval(opsT);clearInterval(jfT);clearInterval(offT);await flush();cacheSave(true);const wasOff=OFFLINE;OFFLINE=false;offBadge(false);loaded=false;ROLE='super';DRV_NAME='';EMP_ID=0;try{await sb.auth.signOut(wasOff?{scope:'local'}:undefined)}catch(e){}
   emps=[];recs=[];places=[];dord=[];mcats=[];mitems=[];tables=[];calls.splice(0);orders.splice(0);BRANCHES.splice(0);closeOverlay();$('#screen').innerHTML='';showAuth()}
 if(LIVE){
   emps=[];recs=[];places=[];dord=[];mcats=[];mitems=[];tables=[];calls.splice(0);orders.splice(0);BRANCHES.splice(0);rid=288200;
@@ -2510,6 +2564,7 @@ if(LIVE)applyLang();
 
 Object.assign(AR,{'National invoice':'الفاتورة الوطنية','National invoice (JoFotara)':'الفاتورة الوطنية (جو فوترة)','Each invoice is sent to the Jordan tax system when it is issued, and the tax QR code is printed on it.':'تُرسل كل فاتورة إلى نظام الضريبة الأردني عند إصدارها ويُطبع رمز QR الضريبي عليها.','Linking is ON':'الربط مفعّل','Linking is OFF':'الربط متوقف','Business name (as registered)':'اسم المنشأة (كما هو مسجل)','Tax number':'الرقم الضريبي','Income source sequence':'تسلسل مصدر الدخل','Invoice type':'نوع الفاتورة','Sales (with sales tax)':'مبيعات (مع ضريبة المبيعات)','Income (no sales tax)':'دخل (بدون ضريبة مبيعات)','Sales tax %':'نسبة ضريبة المبيعات %','Portal keys':'مفاتيح البوابة','From the tax portal, devices linking screen. They are stored on the server only and are never shown again.':'من بوابة الضريبة، شاشة ربط الأجهزة. تُحفظ على الخادم فقط ولا تظهر مرة أخرى.','Keys saved':'المفاتيح محفوظة','leave empty to keep them':'اتركها فارغة للإبقاء عليها','Submission status':'حالة الإرسال','Accepted':'مقبولة','Waiting':'بالانتظار','Rejected':'مرفوضة','Retry rejected invoices':'إعادة إرسال المرفوضة','Fill the name, tax number and income source sequence':'عبّئ الاسم والرقم الضريبي وتسلسل مصدر الدخل','Enter the Client ID and Secret Key':'أدخل Client ID و Secret Key','Will retry shortly':'ستُعاد المحاولة بعد قليل','National invoice no':'رقم الفاتورة الوطنية'});
 Object.assign(AR,{'Item added':'إضافة','Item modified':'تعديل','Item removed':'حذف'});
+Object.assign(AR,{'Offline - orders are saved on this computer and upload when the internet returns':'غير متصل بالإنترنت — الطلبات تُحفظ على هذا الجهاز وتُرفع عند عودة الاتصال','Sign in again to upload the saved orders':'سجّل الدخول من جديد لرفع الطلبات المحفوظة','Back online - saved orders uploaded':'عاد الاتصال — تم رفع الطلبات المحفوظة'});
 Object.assign(AR,{'Delivery manager':'مدير التوصيل','Call center':'كول سنتر','Hall captain':'كابتن صالة','Control':'كنترول','Printers':'الطابعات','Clients':'العملاء','Open all products':'فتح كل المنتجات','Close all products':'إغلاق كل المنتجات','Close all':'إغلاق الكل','Open all':'فتح الكل','All products of this branch will show as sold out today.':'ستظهر كل منتجات هذا الفرع كمنتهية اليوم.','All products of this branch will be available again.':'ستعود كل منتجات هذا الفرع متاحة.','All products closed':'تم إغلاق كل المنتجات','All products opened':'تم فتح كل المنتجات','Sold out today':'نفذ اليوم','Sold out today (section)':'القسم نفذ اليوم','Available now':'متوفر حالياً','Section available':'القسم متوفر','Open the product (available now)':'فتح المنتج (متوفر حالياً)','Close the product (sold out)':'إغلاق المنتج (نفذت الكمية)','Open the section (available now)':'فتح القسم (متوفر حالياً)','Close the section (sold out)':'إغلاق القسم (نفذت الكمية)','Change print settings':'تغيير إعدادات الطباعة','Print settings':'إعدادات الطباعة','Currently printing on':'يطبع حالياً على','Move to printer':'نقل إلى طابعة','This change applies to this branch only.':'هذا التغيير لهذا الفرع فقط.','As set on each item':'حسب إعداد كل منتج','Print settings saved':'تم حفظ إعدادات الطباعة','Product closed':'تم إغلاق المنتج','Section closed':'تم إغلاق القسم','Opened':'تم الفتح','This item is sold out today':'هذا المنتج نفذ اليوم','The section is closed. Open the section first.':'القسم مغلق، افتح القسم أولاً.','Save':'حفظ','Order No':'طلب رقم','Type':'النوع','Invoice design':'تصميم الفاتورة','These details are printed at the top and bottom of the customer invoice.':'هذه البيانات تُطبع أعلى فاتورة الزبون وأسفلها.','Restaurant name':'اسم المطعم','Logo':'الشعار','Upload logo':'رفع الشعار','Remove logo':'حذف الشعار','Thank-you message':'رسالة الشكر','Branch details':'بيانات الفروع','Address':'العنوان','Preview':'معاينة','The tax-system QR code will be added here once the JoFotara link is set up.':'سيُضاف هنا رمز QR الخاص بنظام الضريبة بعد ربط جو فوترة.','Invoice':'فاتورة','You were moved to branch':'تم نقلك إلى فرع','Your session expired. Sign out and sign in again.':'انتهت الجلسة. سجّل الخروج ثم سجّل الدخول من جديد.','Services':'الخدمات','Staff and attendance':'الموظفون والحضور','Delivery service':'خدمة التوصيل','Cashier service':'الكاشير','Hall and tables':'الصالة والطاولات','Call center service':'الكول سنتر','Branches':'الفروع','Branch name':'اسم الفرع','+ Add branch':'+ إضافة فرع','No branches yet':'لا توجد فروع بعد','This branch already exists':'هذا الفرع موجود مسبقاً','Remove branch':'حذف الفرع','clients':'عميل','overdue':'متأخر','suspended':'موقوف','Paid until':'مدفوع حتى','No end date':'بدون تاريخ انتهاء','branches':'فروع','staff':'موظفين','No clients yet':'لا يوجد عملاء بعد','Suspended':'موقوف','Overdue':'متأخر','Active':'فعّال','Add client':'إضافة عميل','+ Add client':'+ إضافة عميل','Client name':'اسم العميل','Manager name':'اسم المدير','Manager phone (login)':'رقم هاتف المدير (للدخول)','Manager password':'كلمة مرور المدير','At least 6 characters':'6 أحرف على الأقل','Branches (one per line)':'الفروع (فرع في كل سطر)','Plan':'الباقة','Price (JD)':'السعر (دينار)','Billing':'الدفع','Monthly':'شهري','Yearly':'سنوي','Notes':'ملاحظات','Mark as paid (extend)':'تم الدفع (تمديد الاشتراك)','Reset manager password':'إعادة تعيين كلمة مرور المدير','Reactivate service':'إعادة تفعيل الخدمة','Suspend service':'إيقاف الخدمة','Suspend service?':'إيقاف الخدمة؟','Suspend':'إيقاف','Everyone at this client will be blocked from signing in until you reactivate the service.':'سيُمنع جميع موظفي هذا العميل من تسجيل الدخول حتى تعيد تفعيل الخدمة.','New password (at least 6 characters)':'كلمة مرور جديدة (6 أحرف على الأقل)','Password changed':'تم تغيير كلمة المرور','Service suspended':'تم إيقاف الخدمة','Service reactivated':'تمت إعادة تفعيل الخدمة','Client added':'تمت إضافة العميل','Saved':'تم الحفظ','Enter the client name':'أدخل اسم العميل','Enter the manager phone number':'أدخل رقم هاتف المدير','Password must be at least 6 characters':'كلمة المرور 6 أحرف على الأقل','Master':'ماستر','Your subscription is suspended. Contact the administrator.':'اشتراككم موقوف. تواصلوا مع الإدارة.','Could not reach the server. Check your internet and try again.':'تعذّر الوصول للخادم. تحقق من الإنترنت وحاول مجدداً.','e.g. Al-Arrab Restaurant':'مثال: مطعم العراب','Phone number':'رقم الهاتف','New delivery order':'طلب توصيل جديد','Choose from the printers installed on this computer':'اختر من الطابعات المثبّتة على هذا الجهاز','Installed printers':'الطابعات المثبّتة','Sent to the printers':'تم إرسال الطلب للطباعة','Could not send to the printers':'تعذّر إرسال الطلب للطباعة','Printer':'طابعة','Add printer':'إضافة طابعة','+ Add printer':'+ إضافة طابعة','Edit printer':'تعديل الطابعة','Printer name':'اسم الطابعة','Role':'الدور','Connection':'الاتصال','Windows printer (USB or Bluetooth)':'طابعة ويندوز (USB أو بلوتوث)','Network (IP address)':'شبكة (عنوان IP)','Windows printer name':'اسم الطابعة في ويندوز','Leave empty for the default printer':'اتركه فارغاً لطابعة ويندوز الافتراضية','IP address':'عنوان IP','Port':'المنفذ','Prints these order types':'تطبع أنواع الطلبات التالية','Cashier printer':'طابعة الكاش','Call-center printer':'طابعة الكول سنتر','Control printer':'طابعة الكنترول','Hall cashier printer':'طابعة كاش الصالة','Kitchen printer':'طابعة مطبخ','On request':'عند الطلب','Default Windows printer':'طابعة ويندوز الافتراضية','Each printer prints the order types you choose. Printing is done by the Windows app; orders from tablets and phones are sent to it automatically.':'كل طابعة تطبع أنواع الطلبات التي تختارها. الطباعة تعمل من تطبيق ويندوز.','No printers yet. Add your first printer.':'لا توجد طابعات بعد. أضف أول طابعة.','Enter the printer name':'أدخل اسم الطابعة','Enter a valid IP address':'أدخل عنوان IP صحيحاً','Printer updated':'تم تحديث الطابعة','Printer added':'تمت إضافة الطابعة','Delete printer':'حذف الطابعة','Printer deleted':'تم حذف الطابعة','Printer error':'خطأ في الطابعة','Printing works from the Windows app':'الطباعة تعمل من تطبيق ويندوز','Print routing':'توجيه الطباعة','Cash invoice only (no kitchen copy)':'فاتورة الكاش فقط (بدون نسخة مطبخ)','Dependent (prints with another item)':'تابع (يطبع مع صنف آخر في الطلب)','Printer not set':'الطابعة غير محددة','Add kitchen printers from the Printers page to send items to a kitchen.':'أضف طابعات المطبخ من صفحة الطابعات لتوجيه الأصناف إلى المطابخ.','Invoice':'فاتورة','Issue invoice':'إصدار فاتورة','Test print':'اختبار الطباعة','Test item':'صنف تجريبي','Creating the login account…':'جارٍ إنشاء حساب الدخول…','Could not create the account. Check your internet and try again.':'تعذّر إنشاء الحساب. تحقق من الإنترنت وحاول مرة أخرى.','This phone number is already used':'رقم الهاتف مستخدم لحساب آخر','Enter a password (at least 6 characters)':'أدخل كلمة مرور (6 أحرف على الأقل)','Only the manager can add accounts':'المدير فقط يستطيع إضافة حسابات','Enter a valid phone number':'أدخل رقم هاتف صحيح','Item note':'ملاحظة على الصنف','Order sent to the outdoor hall':'تم إرسال الطلب إلى الصالة الخارجية'});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pos-lnt'){const l=ui.pos&&ui.pos.items.find(x=>x.id===Number(t.dataset.id));if(l)l.nt=t.value}});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='pl-q'){const v=t.value.trim().toLowerCase();let n=0;document.querySelectorAll('#plmenu .pl-opt').forEach(b=>{const ok=!v||b.dataset.v.toLowerCase().includes(v);b.hidden=!ok;if(ok)n++});const z=document.querySelector('#plmenu .pl-none');if(z)z.hidden=n>0}});

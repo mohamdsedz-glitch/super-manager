@@ -572,6 +572,13 @@ html[dir="rtl"] .li>div[style*="text-align:right"]{text-align:left!important}
 .pf-sub .sr.on{border-color:var(--teal);background:var(--teal-soft)}
 .pf-sub .sr .pq{position:absolute;top:3px;inset-inline-start:4px;font-size:12px;background:#fff;color:var(--teal-ink);border-radius:9px;padding:0 6px}
 @media (hover:hover){.pf-sub .sr:hover{border-color:var(--teal);filter:brightness(.97)}.pf-sub .sh button:hover{background:var(--teal-soft);color:var(--teal-ink)}}
+
+[data-lp]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.pf-tile.out,.pos-item.out,.pf-sub .sr.out{background:#fde8e8!important;border-color:#eba9a9!important;color:#a02020!important}
+.pf-tile.out .pp,.pf-tile.out .pn,.pos-item.out .pn,.pos-item.out .pp{color:#a02020!important}
+.pf-sec.out,.pos-sec.out{background:#fde8e8!important;border-color:#e9a3a3!important;color:#a02020!important;box-shadow:none!important}
+.pf-sub .sr.out .pl{background:#c05050}
+.op-list{display:flex;flex-direction:column;gap:10px}.op-list .btn{min-height:50px;font-size:16px;width:100%}
 </style>
 </head><body>
 <title>Super Manager</title>
@@ -1259,6 +1266,13 @@ document.addEventListener('change',ev=>{const t=ev.target;if(t&&t.id==='mi-c'){c
 
 /* ---------- cashier and tables ---------- */
 let printers=[];
+let ops={day:'',out:{},rt:{}};
+const opsBr=()=>curBranch();
+const opsOutL=()=>{const b=ops.day===bizDay()&&ops.out[opsBr()];return b||{i:[],c:[]}};
+const isOutCat=c=>{const l=opsOutL();return !!c&&(l.c.includes(c.id)||(c.parent&&l.c.includes(c.parent)))};
+const isOutItem=i=>{const l=opsOutL();return !!i&&(l.i.includes(i.id)||l.c.includes(i.cat)||(i.sub&&l.c.includes(i.sub)))};
+function effRoute(m){const r=(ops.rt||{})[opsBr()]||{},ri=r.i||{},rc=r.c||{};if(ri[m.id]!=null)return ri[m.id];if(m.sub&&rc[m.sub]!=null)return rc[m.sub];if(m.cat&&rc[m.cat]!=null)return rc[m.cat];return m.route||'cash'}
+const opsCopy=()=>JSON.parse(JSON.stringify(ops));
 let invs={name:'',logo:'',thanks:'',bph:{},baddr:{}},invLogoImg=null;
 function setInvLogo(){invLogoImg=null;if(invs.logo){const im=new Image();im.onload=()=>{invLogoImg=im;if(cur&&cur().id==='invoice')ivPreview()};im.src=invs.logo}}
 const curUserName=()=>(ROLE==='cashier'||ROLE==='captain')?((emp(EMP_ID)||{}).name||''):ROLE==='super'?T('Manager'):'';
@@ -1293,13 +1307,13 @@ function mobileCashier(){
   const qty=id=>{const l=p.items.find(x=>x.id===id);return l?l.q:0};
   const tb=p.type==='hall'&&p.table?tables.find(t=>t.id===p.table):null;
   const modeLbl=TYPES.find(x=>x[0]===p.type)[1]+(tb?' · '+tb.name:p.type==='delivery'&&p.place?' · '+p.place:'');
-  const sec=(id,name,n,act,on)=>'<button class="pos-sec'+(on?' on':'')+'" data-act="'+act+'" data-id="'+id+'"><span dir="auto">'+esc(name)+'</span><small>'+n+'</small></button>';
+  const sec=(id,name,n,act,on)=>{const mc=id?mcats.find(x=>x.id===id):null,o=isOutCat(mc);return '<button class="pos-sec'+(on?' on':'')+(o?' out':'')+'" data-act="'+act+'" data-id="'+id+'"'+(id?' data-lp="c:'+id+'"':'')+'><span dir="auto">'+(o?'🚫 ':'')+esc(name)+'</span><small>'+n+'</small></button>'};
   const cnt=posCnt(p.items);
   return topbar()+'<main class="content pos"><div class="pos-wrap"><div class="pos-main"><div class="orow"><h1 class="big" style="font-size:28px;margin:0">Cashier</h1><button class="pos-mode" data-act="pos-open" aria-label="Order settings">'+esc(modeLbl)+'</button></div>'+
    '<input class="field" id="pq" type="search" placeholder="Search items…" value="'+esc(p.q||'')+'" data-bind="pos.q" aria-label="Search items" style="margin:12px 0 10px">'+
    (secs.length?'<div class="pos-secs">'+sec(0,T('All'),mitems.length,'pos-cat',!p.cat)+secs.map(c=>sec(c.id,c.name,itemsIn(c.id).length,'pos-cat',p.cat===c.id)).join('')+'</div>':'')+
    (subs.length?'<div class="pos-secs sm">'+sec(0,T('All'),itemsIn(p.cat).length,'pos-sub',!p.sub)+subs.map(c=>sec(c.id,c.name,mitems.filter(i=>i.sub===c.id).length,'pos-sub',p.sub===c.id)).join('')+'</div>':'')+
-   (list.length?'<div class="pos-grid">'+list.map(i=>{const n=qty(i.id);return '<button class="pos-item'+(n?' on':'')+'" data-act="pos-add" data-id="'+i.id+'"><span class="pn" dir="auto">'+esc(i.name)+'</span><span class="pp">JD '+Number(i.price).toFixed(2)+'</span>'+(n?'<span class="pq">'+n+'</span>':'')+'</button>'}).join('')+'</div>':'<div class="empty">'+(mitems.length?'No items match.':'The menu is empty. Add items from Menu first.')+'</div>')+
+   (list.length?'<div class="pos-grid">'+list.map(i=>{const n=qty(i.id),o=isOutItem(i);return '<button class="pos-item'+(n?' on':'')+(o?' out':'')+'" data-act="pos-add" data-id="'+i.id+'" data-lp="i:'+i.id+'"><span class="pn" dir="auto">'+(o?'🚫 ':'')+esc(i.name)+'</span><span class="pp">JD '+Number(i.price).toFixed(2)+'</span>'+(n?'<span class="pq">'+n+'</span>':'')+'</button>'}).join('')+'</div>':'<div class="empty">'+(mitems.length?'No items match.':'The menu is empty. Add items from Menu first.')+'</div>')+
    '</div><aside class="pos-side">'+posPanel()+'</aside></div>'+(cnt?'<div class="bottom-bar pos-bar"><button class="btn deep wide" data-act="pos-open"><span>View order</span><span class="pos-cnt">'+cnt+'</span><span style="margin-inline-start:auto">'+money(posTot(p.items))+'</span></button></div>':'')+'</main>';
 }
 SCR.cashier=()=>isWide()?wideCashier():mobileCashier();
@@ -1318,15 +1332,15 @@ function wideCashier(){
   const secs=topCats(),q=(p.q||'').trim().toLowerCase();
   if(!p.cat&&secs.length)p.cat=secs[0].id;
   const qty=id=>{const l=p.items.find(x=>x.id===id);return l?l.q:0};
-  const itile=i=>{const n=qty(i.id);return '<button class="pf-tile'+(n?' on':'')+'" data-act="pos-add" data-id="'+i.id+'"><span class="pn" dir="auto">'+esc(i.name)+'</span><span class="pp">JD '+Number(i.price).toFixed(2)+'</span>'+'</button>'};
-  const ftile=c=>'<button class="pf-tile folder" data-act="pos-sub" data-id="'+c.id+'">'+FOLDER+'<span class="pn" dir="auto">'+esc(c.name)+'</span><span class="pp">'+mitems.filter(i=>i.sub===c.id).length+' '+T('items')+'</span></button>';
+  const itile=i=>{const n=qty(i.id),o=isOutItem(i);return '<button class="pf-tile'+(n?' on':'')+(o?' out':'')+'" data-act="pos-add" data-id="'+i.id+'" data-lp="i:'+i.id+'"><span class="pn" dir="auto">'+(o?'🚫 ':'')+esc(i.name)+'</span><span class="pp">JD '+Number(i.price).toFixed(2)+'</span>'+'</button>'};
+  const ftile=c=>'<button class="pf-tile folder'+(isOutCat(c)?' out':'')+'" data-act="pos-sub" data-id="'+c.id+'" data-lp="c:'+c.id+'">'+FOLDER+'<span class="pn" dir="auto">'+(isOutCat(c)?'🚫 ':'')+esc(c.name)+'</span><span class="pp">'+mitems.filter(i=>i.sub===c.id).length+' '+T('items')+'</span></button>';
   let tiles='',crumb='';
   const cc=secs.find(c=>c.id===p.cat);
   if(q){tiles=mitems.filter(i=>i.name.toLowerCase().includes(q)).map(itile).join('')}
   else{tiles=(p.cat?subsOf(p.cat):[]).map(ftile).join('')+mitems.filter(i=>i.cat===p.cat&&!i.sub).map(itile).join('');crumb=cc?esc(cc.name):''}
   let subPanel='';
-  if(p.sub&&!q){const sc=mcats.find(c=>c.id===p.sub);if(sc)subPanel='<div class="pf-subbg" data-act="pos-sub" data-id="0"></div><div class="pf-sub"><div class="sh"><b dir="auto">'+esc(sc.name)+'</b><button data-act="pos-sub" data-id="0" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button></div><div class="sl">'+mitems.filter(i=>i.sub===p.sub).map(i=>{const n=qty(i.id);return '<button class="sr'+(n?' on':'')+'" data-act="pos-add" data-id="'+i.id+'"><span class="nm" dir="auto">'+esc(i.name)+'</span><span class="pr">'+Number(i.price).toFixed(2)+'</span><span class="pl">+'+(n?'<span class="pq">'+n+'</span>':'')+'</span></button>'}).join('')+'</div></div>'}
-  const tot=posTot(p.items),fee=delFee(p),sec=secs.map(c=>'<button class="pf-sec'+(p.cat===c.id&&!q?' on':'')+'" data-act="pos-cat" data-id="'+c.id+'" dir="auto">'+esc(c.name)+'</button>').join('');
+  if(p.sub&&!q){const sc=mcats.find(c=>c.id===p.sub);if(sc)subPanel='<div class="pf-subbg" data-act="pos-sub" data-id="0"></div><div class="pf-sub"><div class="sh"><b dir="auto">'+esc(sc.name)+'</b><button data-act="pos-sub" data-id="0" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button></div><div class="sl">'+mitems.filter(i=>i.sub===p.sub).map(i=>{const n=qty(i.id),o=isOutItem(i);return '<button class="sr'+(n?' on':'')+(o?' out':'')+'" data-act="pos-add" data-id="'+i.id+'" data-lp="i:'+i.id+'"><span class="nm" dir="auto">'+(o?'🚫 ':'')+esc(i.name)+'</span><span class="pr">'+Number(i.price).toFixed(2)+'</span><span class="pl">+'+(n?'<span class="pq">'+n+'</span>':'')+'</span></button>'}).join('')+'</div></div>'}
+  const tot=posTot(p.items),fee=delFee(p),sec=secs.map(c=>'<button class="pf-sec'+(p.cat===c.id&&!q?' on':'')+(isOutCat(c)?' out':'')+'" data-act="pos-cat" data-id="'+c.id+'" data-lp="c:'+c.id+'" dir="auto">'+(isOutCat(c)?'🚫 ':'')+esc(c.name)+'</button>').join('');
   const keys=['1','2','3','4','5','6','7','8','9','0','.','C'].map(k=>'<button class="pf-key'+(k==='C'?' c':'')+'" data-act="pos-key" data-v="'+k+'">'+k+'</button>').join('');
   const NOTE_IC='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>';
   const rows=p.items.length?p.items.map(i=>'<div class="pf-rw"><div class="pf-row'+(p.sel===i.id?' sel':'')+'" data-act="pos-sel" data-id="'+i.id+'"><span class="nm" dir="auto">'+esc(i.n)+'</span><span class="qty"><b>'+i.q+'</b></span><span class="num">'+Number(i.p).toFixed(2)+'</span><span class="num">'+(i.p*i.q).toFixed(2)+'</span><button class="pf-ico'+(i.nt?' on':'')+'" data-act="pos-lnote" data-id="'+i.id+'" aria-label="Item note">'+NOTE_IC+'</button><button class="pf-ico del" data-act="pos-ldel" data-id="'+i.id+'" aria-label="Remove"'+(i.l0?' disabled':'')+'>'+ic('trash',18)+'</button></div>'+(i.nt?'<div class="pf-ln" dir="auto">'+esc(i.nt)+'</div>':'')+'</div>').join(''):'<div class="empty">No items in the order. Tap items to add them.</div>';
@@ -1393,7 +1407,7 @@ function printTicket(o){
   }catch(e){}
 }
 /* ---------- printing: routing, ticket image, sending ---------- */
-function itemRoute(i){const m=(i.id&&mitems.find(x=>x.id===i.id))||mitems.find(x=>x.name===i.n);return(m&&m.route)||'cash'}
+function itemRoute(i){const m=(i.id&&mitems.find(x=>x.id===i.id))||mitems.find(x=>x.name===i.n);return m?effRoute(m):'cash'}
 // Who prints what: full copies by order type, kitchen copies by item. A dependent item follows the last independent item added before it
 // (or the first independent item if none came before). Edited orders reprint only the full copies.
 
@@ -1409,6 +1423,63 @@ SCR.invoice=()=>topbar()+'<main class="content"><h1 class="big" style="font-size
  '<h2 style="font-size:18px;margin:6px 0 8px">Preview</h2><div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;overflow:auto;text-align:center"><img id="iv-pv" alt="Invoice preview" style="width:100%;max-width:380px;image-rendering:auto"></div><p class="lead" style="font-size:13px;margin-top:8px">The tax-system QR code will be added here once the JoFotara link is set up.</p></main>';
 function ivRead(){const g=i=>(document.getElementById(i)||{value:''}).value.trim();invs.name=g('iv-n');invs.thanks=g('iv-t');invs.bph={};invs.baddr={};BRANCHES.forEach((b,i)=>{const p=g('iv-p-'+i),a=g('iv-a-'+i);if(p)invs.bph[b]=p;if(a)invs.baddr[b]=a})}
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||t.id!=='iv-f'||!t.files||!t.files[0])return;ivRead();const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const r=Math.min(1,300/im.width,130/im.height),w=Math.max(1,Math.round(im.width*r)),h=Math.max(1,Math.round(im.height*r)),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);invs.logo=c.toDataURL('image/png');setInvLogo();render();setTimeout(ivPreview,50)};im.src=fr.result};fr.readAsDataURL(t.files[0])});
+
+/* ---------- close / open items and sections, change print routing (long press or right click) ---------- */
+const opKey=s=>{const a=String(s).split(':');return{k:a[0],id:Number(a[1])}};
+const opTarget=(k,id)=>k==='i'?mitems.find(x=>x.id===id):mcats.find(x=>x.id===id);
+const opCanEdit=()=>ROLE==='super'||ROLE==='cashier';
+function opPrinterName(v){if(v==='cash'||v==null)return T('Cash invoice only (no kitchen copy)');if(v==='dep')return T('Dependent (prints with another item)');const p=printers.find(x=>String(x.id)===String(v));return p?p.name:T('Cash invoice only (no kitchen copy)')}
+function opMenu(key){
+  if(!opCanEdit())return;
+  const{k,id}=opKey(key),t=opTarget(k,id);if(!t)return;
+  const out=k==='i'?isOutItem(t):isOutCat(t),sec=k==='c';
+  openDialog('<h2 dir="auto" style="margin-bottom:4px">'+esc(t.name)+'</h2><p style="margin:0 0 12px">'+(out?'🚫 '+T(sec?'Sold out today (section)':'Sold out today'):T(sec?'Section available':'Available now'))+'</p>'+
+   '<div class="op-list">'+
+   (out?'<button class="btn teal" data-act="op-open" data-key="'+key+'">'+T(sec?'Open the section (available now)':'Open the product (available now)')+'</button>':'<button class="btn danger" data-act="op-close" data-key="'+key+'">'+T(sec?'Close the section (sold out)':'Close the product (sold out)')+'</button>')+
+   '<button class="btn ghost" data-act="op-print" data-key="'+key+'">'+T('Change print settings')+'</button>'+
+   '<button class="btn ghost" data-act="close">'+T('Cancel')+'</button></div>');
+}
+function opSetOut(key,on){
+  const{k,id}=opKey(key),n=opsCopy(),b=opsBr();
+  if(n.day!==bizDay()){n.day=bizDay();n.out={}}
+  const l=n.out[b]||(n.out[b]={i:[],c:[]}),arr=k==='i'?l.i:l.c,ix=arr.indexOf(id);
+  if(on&&ix<0)arr.push(id);if(!on&&ix>=0)arr.splice(ix,1);
+  ops=n;
+}
+function opPrintDlg(key){
+  const{k,id}=opKey(key),t=opTarget(k,id);if(!t)return;
+  const r=((ops.rt||{})[opsBr()]||{})[k==='i'?'i':'c']||{},cur=k==='i'?effRoute(t):(r[id]!=null?r[id]:'def');
+  const opts=(k==='c'?'<option value="def"'+(cur==='def'?' selected':'')+'>'+T('As set on each item')+'</option>':'')+routeOpts(cur==='def'?'__':cur);
+  openDialog('<h2 dir="auto" style="margin-bottom:4px">'+esc(t.name)+'</h2><p style="margin:0 0 10px">'+T('Print settings')+' · '+esc(opsBr())+'</p>'+
+   (k==='i'?'<p style="margin:0 0 8px">'+T('Currently printing on')+': <b dir="auto">'+esc(opPrinterName(cur))+'</b></p>':'')+
+   '<div class="fl" style="margin:0">'+T('Move to printer')+'</div><div class="selw"><select id="op-r" aria-label="Print routing" style="text-align:left;text-align-last:left">'+opts+'</select></div>'+
+   '<p class="small" style="margin:8px 0 0">'+T('This change applies to this branch only.')+'</p>'+
+   '<div class="dlg-actions"><button class="btn ghost" data-act="close">'+T('Cancel')+'</button><button class="btn teal" data-act="op-prsave" data-key="'+key+'">'+T('Save')+'</button></div>');
+}
+function opPrintSave(key){
+  const{k,id}=opKey(key),t=opTarget(k,id),v=($('#op-r')||{}).value;if(!t||v==null)return;
+  const n=opsCopy(),b=opsBr(),r=n.rt[b]||(n.rt[b]={i:{},c:{}});r.i=r.i||{};r.c=r.c||{};
+  const val=(v==='cash'||v==='dep'||v==='def')?v:Number(v),map=k==='i'?r.i:r.c;
+  if(val==='def'||(k==='i'&&val===(t.route||'cash')&&!(t.sub&&r.c[t.sub]!=null)&&!(t.cat&&r.c[t.cat]!=null)))delete map[id];else map[id]=val;
+  ops=n;closeOverlay();render();toast('Print settings saved');
+}
+/* long press (touch) or right click (mouse) on an item or section opens its menu */
+(function(){
+  let t=null,fired=false,sx=0,sy=0;
+  const stop=()=>{clearTimeout(t);t=null};
+  document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('[data-lp]');if(!el||!opCanEdit()||e.button>0)return;fired=false;sx=e.clientX;sy=e.clientY;stop();t=setTimeout(()=>{fired=true;opMenu(el.dataset.lp)},550)});
+  document.addEventListener('pointermove',e=>{if(t&&(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10))stop()});
+  ['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,stop));
+  document.addEventListener('click',e=>{if(fired){fired=false;e.stopPropagation();e.preventDefault()}},true);
+  document.addEventListener('contextmenu',e=>{const el=e.target.closest&&e.target.closest('[data-lp]');if(!el)return;e.preventDefault();if(opCanEdit()){stop();fired=false;opMenu(el.dataset.lp)}});
+})();
+/* other devices see changes within seconds */
+let opsT=null;
+function opsStart(){clearInterval(opsT);if(!LIVE||ROLE==='master'||ROLE==='driver'||ROLE==='employee')return;
+  opsT=setInterval(async()=>{try{if(!loaded||saving||document.hidden)return;const loc=JSON.stringify(ops);if(snap.settings&&snap.settings.get(2)!==loc)return;
+    const r=await sb.from('settings').select('id,data').eq('id',2).maybeSingle();if(!r||!r.data||!r.data.data)return;const rem=JSON.stringify(Object.assign({day:'',out:{},rt:{}},r.data.data));
+    if(rem===loc||JSON.stringify(ops)!==loc)return;ops=Object.assign({day:'',out:{},rt:{}},r.data.data);snap.settings&&snap.settings.set(2,JSON.stringify(ops));
+    if(['cashier','tables','tbl'].includes(cur().id)&&!$('#overlay').innerHTML.trim()&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))render()}catch(_){}},10000)}
 function printJobs(o){
   const jobs=[],t=o.type;
   printers.forEach(p=>{if(p.kind==='kitchen'||p.kind==='hallcash')return;if(prTypesOf(p).includes(t))jobs.push({p,mode:'full',items:o.items})});
@@ -1984,6 +2055,10 @@ function act(a,d,el){
   case 'mc-pwd-do':{const v=($('#mc-np')||{value:''}).value;if(v.length<6){toast('Password must be at least 6 characters');break}mcall({action:'reset_password',id:Number(d.id),password:v}).then(r=>{if(r){closeOverlay();toast('Password changed')}});break}
   case 'iv-save':ivRead();setInvLogo();toast('Saved');render();setTimeout(ivPreview,50);break;
   case 'iv-nologo':ivRead();invs.logo='';invLogoImg=null;render();setTimeout(ivPreview,50);break;
+  case 'op-close':opSetOut(d.key,true);closeOverlay();render();toast(opKey(d.key).k==='i'?'Product closed':'Section closed');break;
+  case 'op-open':{opSetOut(d.key,false);const{k,id}=opKey(d.key),t=opTarget(k,id);closeOverlay();render();toast(k==='i'&&isOutItem(t)?'The section is closed. Open the section first.':'Opened');break}
+  case 'op-print':opPrintDlg(d.key);break;
+  case 'op-prsave':opPrintSave(d.key);break;
   case 'pr-add':prSheet(0);break;
   case 'pr-edit':prSheet(Number(d.id));break;
   case 'pr-save':{const n=$('#pr-n').value.trim();if(!n){toast('Enter the printer name');break}
@@ -2110,7 +2185,7 @@ function act(a,d,el){
   case 'del-do':{const id=ui.del;const e=emp(id);emps=emps.filter(x=>x.id!==id);recs=recs.filter(r=>r.emp!==id);closeOverlay();toast(e.name+' deleted');render();break}
   case 'pos-cat':ui.pos.cat=Number(d.id);ui.pos.sub=0;render();break;
   case 'pos-sub':ui.pos.sub=Number(d.id);render();break;
-  case 'pos-add':{const i=mitems.find(x=>x.id===Number(d.id)),l=ui.pos.items.find(x=>x.id===i.id);if(l)l.q++;else ui.pos.items.push({id:i.id,n:i.name,p:i.price,q:1});ui.pos.sel=i.id;ui.pos.kb='';render();break}
+  case 'pos-add':{const i=mitems.find(x=>x.id===Number(d.id));if(isOutItem(i)){toast('This item is sold out today');break}const l=ui.pos.items.find(x=>x.id===i.id);if(l)l.q++;else ui.pos.items.push({id:i.id,n:i.name,p:i.price,q:1});ui.pos.sel=i.id;ui.pos.kb='';render();break}
   case 'pos-note':openSheet('<div class="grab"></div><div class="fpad"><h2>Order notes</h2><textarea class="field" id="pos-nt" placeholder="Add notes (optional)" aria-label="Order notes" style="min-height:120px">'+esc(ui.pos.notes||'')+'</textarea><div class="dlg-actions"><button class="btn ghost" data-act="pos-note-clear">Clear</button><button class="btn dark" data-act="pos-note-done">Done</button></div></div>');setTimeout(()=>{const t=$('#pos-nt');if(t)t.focus()},50);break;
   case 'pos-lnote':{const l=ui.pos.items.find(x=>x.id===Number(d.id));if(!l)break;openSheet('<div class="grab"></div><div class="fpad"><h2>Item note</h2><textarea class="field" id="pos-lnt" data-id="'+l.id+'" placeholder="Item note" aria-label="Item note" style="min-height:100px">'+esc(l.nt||'')+'</textarea><div class="dlg-actions"><button class="btn ghost" data-act="pos-lnote-clear" data-id="'+l.id+'">Clear</button><button class="btn dark" data-act="pos-note-done">Done</button></div></div>');setTimeout(()=>{const t=$('#pos-lnt');if(t)t.focus()},50);break}
   case 'pos-lnote-clear':{const l=ui.pos.items.find(x=>x.id===Number(d.id));if(l)l.nt='';closeOverlay();render();break}
@@ -2211,7 +2286,7 @@ const COLL=[
  {t:'menu_cats',items:()=>mcats.map(c=>({id:c.id,data:c})),load:rows=>{mcats=rows.map(r=>Object.assign({},r.data,{id:r.id}))}},
  {t:'menu_items',items:()=>mitems.map(i=>({id:i.id,data:i})),load:rows=>{mitems=rows.map(r=>Object.assign({},r.data,{id:r.id}));mid=Math.max(10,...mcats.map(c=>c.id+1),...mitems.map(i=>i.id+1))}},
  {t:'places',items:()=>places.map((p,i)=>({id:i+1,data:p})),load:rows=>{places=rows.sort((a,b)=>a.id-b.id).map(r=>r.data)}},
- {t:'settings',items:()=>[{id:1,data:invs}],load:rows=>{invs=Object.assign({name:'',logo:'',thanks:'',bph:{},baddr:{}},(rows[0]&&rows[0].data)||{});setInvLogo()}},
+ {t:'settings',items:()=>[{id:1,data:invs},{id:2,data:ops}],load:rows=>{const r1=rows.find(r=>r.id===1),r2=rows.find(r=>r.id===2);invs=Object.assign({name:'',logo:'',thanks:'',bph:{},baddr:{}},(r1&&r1.data)||{});ops=Object.assign({day:'',out:{},rt:{}},(r2&&r2.data)||{});setInvLogo()}},
  {t:'printers',items:()=>printers.map(p=>({id:p.id,data:p})),load:rows=>{printers=rows.sort((a,b)=>a.id-b.id).map(r=>Object.assign({},r.data,{id:r.id}))}},
  {t:'driver_orders',items:()=>dord.map(o=>({id:o.no,data:o})),load:rows=>{dord=rows.map(r=>Object.assign({},r.data,{no:r.id}))}},
  {t:'calls',items:()=>calls.map((c,i)=>({id:i+1,data:c})),load:rows=>{calls.splice(0,calls.length,...rows.sort((a,b)=>a.id-b.id).map(r=>r.data))}},
@@ -2260,7 +2335,7 @@ async function loadAll(){
 }
 async function enter(session){
   ME=session.user;try{lang=localStorage.getItem('sm-lang-'+ME.id)==='en'?'en':'ar';localStorage.setItem('sm-lang',lang)}catch(e){lang='ar'}applyLang();$('#auth').hidden=true;$('#screen').innerHTML='<div class="auth-load">'+T('Loading your data…')+'</div>';
-  try{await loadAll();loaded=true;ui.earn=null;pqStart();dsStart();brStart();stack=[ROLE==='employee'||(ROLE==='cashier'&&EMP_ID&&isMobileDev())?{id:'mylog',p:{id:EMP_ID}}:{id:ROLE==='master'?'master':ROLE==='driver'?'way':ROLE==='captain'?'tables':ROLE==='cashier'?'cashier':ROLE==='super'?firstNav():'pending',p:{}}];render();schedSave();if(ROLE==='master')mrefresh()}
+  try{await loadAll();loaded=true;ui.earn=null;pqStart();dsStart();brStart();opsStart();stack=[ROLE==='employee'||(ROLE==='cashier'&&EMP_ID&&isMobileDev())?{id:'mylog',p:{id:EMP_ID}}:{id:ROLE==='master'?'master':ROLE==='driver'?'way':ROLE==='captain'?'tables':ROLE==='cashier'?'cashier':ROLE==='super'?firstNav():'pending',p:{}}];render();schedSave();if(ROLE==='master')mrefresh()}
   catch(e){loaded=false;try{await sb.auth.signOut()}catch(_){}showAuth();authBox(e&&e.suspended?'Your subscription is suspended. Contact the administrator.':e&&e.noaccess?'This account has no access. Ask the administrator.':'Could not connect. Check your internet and try again.')}
 }
 async function flush(){
@@ -2279,7 +2354,7 @@ async function flush(){
   saving=false;if(saveAgain){saveAgain=false;schedSave()}
 }
 function schedSave(){if(!LIVE||!loaded)return;clearTimeout(saveT);saveT=setTimeout(flush,600)}
-async function signOut(){clearTimeout(saveT);clearInterval(pqT);clearInterval(dsT);clearInterval(brT);await flush();loaded=false;ROLE='super';DRV_NAME='';EMP_ID=0;try{await sb.auth.signOut()}catch(e){}
+async function signOut(){clearTimeout(saveT);clearInterval(pqT);clearInterval(dsT);clearInterval(brT);clearInterval(opsT);await flush();loaded=false;ROLE='super';DRV_NAME='';EMP_ID=0;try{await sb.auth.signOut()}catch(e){}
   emps=[];recs=[];places=[];dord=[];mcats=[];mitems=[];tables=[];calls.splice(0);orders.splice(0);BRANCHES.splice(0);closeOverlay();$('#screen').innerHTML='';showAuth()}
 if(LIVE){
   emps=[];recs=[];places=[];dord=[];mcats=[];mitems=[];tables=[];calls.splice(0);orders.splice(0);BRANCHES.splice(0);rid=288200;
@@ -2290,7 +2365,7 @@ if(LIVE){
 }else{applyLang();render()}
 if(LIVE)applyLang();
 
-Object.assign(AR,{'Delivery manager':'مدير التوصيل','Call center':'كول سنتر','Hall captain':'كابتن صالة','Control':'كنترول','Printers':'الطابعات','Clients':'العملاء','Order No':'طلب رقم','Type':'النوع','Invoice design':'تصميم الفاتورة','These details are printed at the top and bottom of the customer invoice.':'هذه البيانات تُطبع أعلى فاتورة الزبون وأسفلها.','Restaurant name':'اسم المطعم','Logo':'الشعار','Upload logo':'رفع الشعار','Remove logo':'حذف الشعار','Thank-you message':'رسالة الشكر','Branch details':'بيانات الفروع','Address':'العنوان','Preview':'معاينة','The tax-system QR code will be added here once the JoFotara link is set up.':'سيُضاف هنا رمز QR الخاص بنظام الضريبة بعد ربط جو فوترة.','Invoice':'فاتورة','You were moved to branch':'تم نقلك إلى فرع','Your session expired. Sign out and sign in again.':'انتهت الجلسة. سجّل الخروج ثم سجّل الدخول من جديد.','Services':'الخدمات','Staff and attendance':'الموظفون والحضور','Delivery service':'خدمة التوصيل','Cashier service':'الكاشير','Hall and tables':'الصالة والطاولات','Call center service':'الكول سنتر','Branches':'الفروع','Branch name':'اسم الفرع','+ Add branch':'+ إضافة فرع','No branches yet':'لا توجد فروع بعد','This branch already exists':'هذا الفرع موجود مسبقاً','Remove branch':'حذف الفرع','clients':'عميل','overdue':'متأخر','suspended':'موقوف','Paid until':'مدفوع حتى','No end date':'بدون تاريخ انتهاء','branches':'فروع','staff':'موظفين','No clients yet':'لا يوجد عملاء بعد','Suspended':'موقوف','Overdue':'متأخر','Active':'فعّال','Add client':'إضافة عميل','+ Add client':'+ إضافة عميل','Client name':'اسم العميل','Manager name':'اسم المدير','Manager phone (login)':'رقم هاتف المدير (للدخول)','Manager password':'كلمة مرور المدير','At least 6 characters':'6 أحرف على الأقل','Branches (one per line)':'الفروع (فرع في كل سطر)','Plan':'الباقة','Price (JD)':'السعر (دينار)','Billing':'الدفع','Monthly':'شهري','Yearly':'سنوي','Notes':'ملاحظات','Mark as paid (extend)':'تم الدفع (تمديد الاشتراك)','Reset manager password':'إعادة تعيين كلمة مرور المدير','Reactivate service':'إعادة تفعيل الخدمة','Suspend service':'إيقاف الخدمة','Suspend service?':'إيقاف الخدمة؟','Suspend':'إيقاف','Everyone at this client will be blocked from signing in until you reactivate the service.':'سيُمنع جميع موظفي هذا العميل من تسجيل الدخول حتى تعيد تفعيل الخدمة.','New password (at least 6 characters)':'كلمة مرور جديدة (6 أحرف على الأقل)','Password changed':'تم تغيير كلمة المرور','Service suspended':'تم إيقاف الخدمة','Service reactivated':'تمت إعادة تفعيل الخدمة','Client added':'تمت إضافة العميل','Saved':'تم الحفظ','Enter the client name':'أدخل اسم العميل','Enter the manager phone number':'أدخل رقم هاتف المدير','Password must be at least 6 characters':'كلمة المرور 6 أحرف على الأقل','Master':'ماستر','Your subscription is suspended. Contact the administrator.':'اشتراككم موقوف. تواصلوا مع الإدارة.','Could not reach the server. Check your internet and try again.':'تعذّر الوصول للخادم. تحقق من الإنترنت وحاول مجدداً.','e.g. Al-Arrab Restaurant':'مثال: مطعم العراب','Phone number':'رقم الهاتف','New delivery order':'طلب توصيل جديد','Choose from the printers installed on this computer':'اختر من الطابعات المثبّتة على هذا الجهاز','Installed printers':'الطابعات المثبّتة','Sent to the printers':'تم إرسال الطلب للطباعة','Could not send to the printers':'تعذّر إرسال الطلب للطباعة','Printer':'طابعة','Add printer':'إضافة طابعة','+ Add printer':'+ إضافة طابعة','Edit printer':'تعديل الطابعة','Printer name':'اسم الطابعة','Role':'الدور','Connection':'الاتصال','Windows printer (USB or Bluetooth)':'طابعة ويندوز (USB أو بلوتوث)','Network (IP address)':'شبكة (عنوان IP)','Windows printer name':'اسم الطابعة في ويندوز','Leave empty for the default printer':'اتركه فارغاً لطابعة ويندوز الافتراضية','IP address':'عنوان IP','Port':'المنفذ','Prints these order types':'تطبع أنواع الطلبات التالية','Cashier printer':'طابعة الكاش','Call-center printer':'طابعة الكول سنتر','Control printer':'طابعة الكنترول','Hall cashier printer':'طابعة كاش الصالة','Kitchen printer':'طابعة مطبخ','On request':'عند الطلب','Default Windows printer':'طابعة ويندوز الافتراضية','Each printer prints the order types you choose. Printing is done by the Windows app; orders from tablets and phones are sent to it automatically.':'كل طابعة تطبع أنواع الطلبات التي تختارها. الطباعة تعمل من تطبيق ويندوز.','No printers yet. Add your first printer.':'لا توجد طابعات بعد. أضف أول طابعة.','Enter the printer name':'أدخل اسم الطابعة','Enter a valid IP address':'أدخل عنوان IP صحيحاً','Printer updated':'تم تحديث الطابعة','Printer added':'تمت إضافة الطابعة','Delete printer':'حذف الطابعة','Printer deleted':'تم حذف الطابعة','Printer error':'خطأ في الطابعة','Printing works from the Windows app':'الطباعة تعمل من تطبيق ويندوز','Print routing':'توجيه الطباعة','Cash invoice only (no kitchen copy)':'فاتورة الكاش فقط (بدون نسخة مطبخ)','Dependent (prints with another item)':'تابع (يطبع مع صنف آخر في الطلب)','Printer not set':'الطابعة غير محددة','Add kitchen printers from the Printers page to send items to a kitchen.':'أضف طابعات المطبخ من صفحة الطابعات لتوجيه الأصناف إلى المطابخ.','Invoice':'فاتورة','Issue invoice':'إصدار فاتورة','Test print':'اختبار الطباعة','Test item':'صنف تجريبي','Creating the login account…':'جارٍ إنشاء حساب الدخول…','Could not create the account. Check your internet and try again.':'تعذّر إنشاء الحساب. تحقق من الإنترنت وحاول مرة أخرى.','This phone number is already used':'رقم الهاتف مستخدم لحساب آخر','Enter a password (at least 6 characters)':'أدخل كلمة مرور (6 أحرف على الأقل)','Only the manager can add accounts':'المدير فقط يستطيع إضافة حسابات','Enter a valid phone number':'أدخل رقم هاتف صحيح','Item note':'ملاحظة على الصنف','Order sent to the outdoor hall':'تم إرسال الطلب إلى الصالة الخارجية'});
+Object.assign(AR,{'Delivery manager':'مدير التوصيل','Call center':'كول سنتر','Hall captain':'كابتن صالة','Control':'كنترول','Printers':'الطابعات','Clients':'العملاء','Sold out today':'نفذ اليوم','Sold out today (section)':'القسم نفذ اليوم','Available now':'متوفر حالياً','Section available':'القسم متوفر','Open the product (available now)':'فتح المنتج (متوفر حالياً)','Close the product (sold out)':'إغلاق المنتج (نفذت الكمية)','Open the section (available now)':'فتح القسم (متوفر حالياً)','Close the section (sold out)':'إغلاق القسم (نفذت الكمية)','Change print settings':'تغيير إعدادات الطباعة','Print settings':'إعدادات الطباعة','Currently printing on':'يطبع حالياً على','Move to printer':'نقل إلى طابعة','This change applies to this branch only.':'هذا التغيير لهذا الفرع فقط.','As set on each item':'حسب إعداد كل منتج','Print settings saved':'تم حفظ إعدادات الطباعة','Product closed':'تم إغلاق المنتج','Section closed':'تم إغلاق القسم','Opened':'تم الفتح','This item is sold out today':'هذا المنتج نفذ اليوم','The section is closed. Open the section first.':'القسم مغلق، افتح القسم أولاً.','Save':'حفظ','Order No':'طلب رقم','Type':'النوع','Invoice design':'تصميم الفاتورة','These details are printed at the top and bottom of the customer invoice.':'هذه البيانات تُطبع أعلى فاتورة الزبون وأسفلها.','Restaurant name':'اسم المطعم','Logo':'الشعار','Upload logo':'رفع الشعار','Remove logo':'حذف الشعار','Thank-you message':'رسالة الشكر','Branch details':'بيانات الفروع','Address':'العنوان','Preview':'معاينة','The tax-system QR code will be added here once the JoFotara link is set up.':'سيُضاف هنا رمز QR الخاص بنظام الضريبة بعد ربط جو فوترة.','Invoice':'فاتورة','You were moved to branch':'تم نقلك إلى فرع','Your session expired. Sign out and sign in again.':'انتهت الجلسة. سجّل الخروج ثم سجّل الدخول من جديد.','Services':'الخدمات','Staff and attendance':'الموظفون والحضور','Delivery service':'خدمة التوصيل','Cashier service':'الكاشير','Hall and tables':'الصالة والطاولات','Call center service':'الكول سنتر','Branches':'الفروع','Branch name':'اسم الفرع','+ Add branch':'+ إضافة فرع','No branches yet':'لا توجد فروع بعد','This branch already exists':'هذا الفرع موجود مسبقاً','Remove branch':'حذف الفرع','clients':'عميل','overdue':'متأخر','suspended':'موقوف','Paid until':'مدفوع حتى','No end date':'بدون تاريخ انتهاء','branches':'فروع','staff':'موظفين','No clients yet':'لا يوجد عملاء بعد','Suspended':'موقوف','Overdue':'متأخر','Active':'فعّال','Add client':'إضافة عميل','+ Add client':'+ إضافة عميل','Client name':'اسم العميل','Manager name':'اسم المدير','Manager phone (login)':'رقم هاتف المدير (للدخول)','Manager password':'كلمة مرور المدير','At least 6 characters':'6 أحرف على الأقل','Branches (one per line)':'الفروع (فرع في كل سطر)','Plan':'الباقة','Price (JD)':'السعر (دينار)','Billing':'الدفع','Monthly':'شهري','Yearly':'سنوي','Notes':'ملاحظات','Mark as paid (extend)':'تم الدفع (تمديد الاشتراك)','Reset manager password':'إعادة تعيين كلمة مرور المدير','Reactivate service':'إعادة تفعيل الخدمة','Suspend service':'إيقاف الخدمة','Suspend service?':'إيقاف الخدمة؟','Suspend':'إيقاف','Everyone at this client will be blocked from signing in until you reactivate the service.':'سيُمنع جميع موظفي هذا العميل من تسجيل الدخول حتى تعيد تفعيل الخدمة.','New password (at least 6 characters)':'كلمة مرور جديدة (6 أحرف على الأقل)','Password changed':'تم تغيير كلمة المرور','Service suspended':'تم إيقاف الخدمة','Service reactivated':'تمت إعادة تفعيل الخدمة','Client added':'تمت إضافة العميل','Saved':'تم الحفظ','Enter the client name':'أدخل اسم العميل','Enter the manager phone number':'أدخل رقم هاتف المدير','Password must be at least 6 characters':'كلمة المرور 6 أحرف على الأقل','Master':'ماستر','Your subscription is suspended. Contact the administrator.':'اشتراككم موقوف. تواصلوا مع الإدارة.','Could not reach the server. Check your internet and try again.':'تعذّر الوصول للخادم. تحقق من الإنترنت وحاول مجدداً.','e.g. Al-Arrab Restaurant':'مثال: مطعم العراب','Phone number':'رقم الهاتف','New delivery order':'طلب توصيل جديد','Choose from the printers installed on this computer':'اختر من الطابعات المثبّتة على هذا الجهاز','Installed printers':'الطابعات المثبّتة','Sent to the printers':'تم إرسال الطلب للطباعة','Could not send to the printers':'تعذّر إرسال الطلب للطباعة','Printer':'طابعة','Add printer':'إضافة طابعة','+ Add printer':'+ إضافة طابعة','Edit printer':'تعديل الطابعة','Printer name':'اسم الطابعة','Role':'الدور','Connection':'الاتصال','Windows printer (USB or Bluetooth)':'طابعة ويندوز (USB أو بلوتوث)','Network (IP address)':'شبكة (عنوان IP)','Windows printer name':'اسم الطابعة في ويندوز','Leave empty for the default printer':'اتركه فارغاً لطابعة ويندوز الافتراضية','IP address':'عنوان IP','Port':'المنفذ','Prints these order types':'تطبع أنواع الطلبات التالية','Cashier printer':'طابعة الكاش','Call-center printer':'طابعة الكول سنتر','Control printer':'طابعة الكنترول','Hall cashier printer':'طابعة كاش الصالة','Kitchen printer':'طابعة مطبخ','On request':'عند الطلب','Default Windows printer':'طابعة ويندوز الافتراضية','Each printer prints the order types you choose. Printing is done by the Windows app; orders from tablets and phones are sent to it automatically.':'كل طابعة تطبع أنواع الطلبات التي تختارها. الطباعة تعمل من تطبيق ويندوز.','No printers yet. Add your first printer.':'لا توجد طابعات بعد. أضف أول طابعة.','Enter the printer name':'أدخل اسم الطابعة','Enter a valid IP address':'أدخل عنوان IP صحيحاً','Printer updated':'تم تحديث الطابعة','Printer added':'تمت إضافة الطابعة','Delete printer':'حذف الطابعة','Printer deleted':'تم حذف الطابعة','Printer error':'خطأ في الطابعة','Printing works from the Windows app':'الطباعة تعمل من تطبيق ويندوز','Print routing':'توجيه الطباعة','Cash invoice only (no kitchen copy)':'فاتورة الكاش فقط (بدون نسخة مطبخ)','Dependent (prints with another item)':'تابع (يطبع مع صنف آخر في الطلب)','Printer not set':'الطابعة غير محددة','Add kitchen printers from the Printers page to send items to a kitchen.':'أضف طابعات المطبخ من صفحة الطابعات لتوجيه الأصناف إلى المطابخ.','Invoice':'فاتورة','Issue invoice':'إصدار فاتورة','Test print':'اختبار الطباعة','Test item':'صنف تجريبي','Creating the login account…':'جارٍ إنشاء حساب الدخول…','Could not create the account. Check your internet and try again.':'تعذّر إنشاء الحساب. تحقق من الإنترنت وحاول مرة أخرى.','This phone number is already used':'رقم الهاتف مستخدم لحساب آخر','Enter a password (at least 6 characters)':'أدخل كلمة مرور (6 أحرف على الأقل)','Only the manager can add accounts':'المدير فقط يستطيع إضافة حسابات','Enter a valid phone number':'أدخل رقم هاتف صحيح','Item note':'ملاحظة على الصنف','Order sent to the outdoor hall':'تم إرسال الطلب إلى الصالة الخارجية'});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pos-lnt'){const l=ui.pos&&ui.pos.items.find(x=>x.id===Number(t.dataset.id));if(l)l.nt=t.value}});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='pl-q'){const v=t.value.trim().toLowerCase();let n=0;document.querySelectorAll('#plmenu .pl-opt').forEach(b=>{const ok=!v||b.dataset.v.toLowerCase().includes(v);b.hidden=!ok;if(ok)n++});const z=document.querySelector('#plmenu .pl-none');if(z)z.hidden=n>0}});
 Object.assign(AR,{'Search areas…':'ابحث عن منطقة','No matches':'لا توجد نتائج','Search areas':'ابحث عن منطقة'});

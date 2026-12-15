@@ -1684,7 +1684,7 @@ SCR.salesres=p=>{
 };
 
 /* ---------- language (English / Arabic) ---------- */
-let lang='en';try{lang=localStorage.getItem('sm-lang')==='ar'?'ar':'en'}catch(e){}
+let lang='ar';try{lang=localStorage.getItem('sm-lang')==='en'?'en':'ar'}catch(e){}
 const AR={
 'Account':'الحساب','Job':'الوظيفة','Personal':'البيانات الشخصية','Name':'الاسم','Email':'البريد الإلكتروني','Username (used to log in)':'اسم المستخدم (لتسجيل الدخول)','Password':'كلمة المرور','Role':'الدور','Branch':'الفرع','Department':'القسم','Monthly salary (JD)':'الراتب الشهري (دينار)','Daily hours':'ساعات اليوم','Days off / month':'أيام الإجازة / الشهر','Phone':'الهاتف','National number':'الرقم الوطني','Birthdate':'تاريخ الميلاد','Nationality':'الجنسية',
 'Employee':'موظف','Cashier':'كاشير','Driver':'سائق','Manager':'مدير','Cashiers':'الكاشير','Cancel':'إلغاء','Close':'إغلاق','Back':'رجوع','Done':'تم','Save':'حفظ','OK':'موافق','Open':'مفتوح',
@@ -1799,7 +1799,7 @@ function applyLang(){
   document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.documentElement.dataset.lang=lang;
   if(lang==='ar')trTree(document.body);
 }
-function setLang(v){lang=v==='ar'?'ar':'en';try{localStorage.setItem('sm-lang',lang)}catch(e){}applyLang();closeOverlay();render()}
+function setLang(v){lang=v==='ar'?'ar':'en';try{localStorage.setItem('sm-lang',lang);if(typeof ME!=='undefined'&&ME&&ME.id)localStorage.setItem('sm-lang-'+ME.id,lang)}catch(e){}applyLang();closeOverlay();render()}
 
 /* ---------- events ---------- */
 function setBind(path,val){const[a,b]=path.split('.');if(ui[a])ui[a][b]=val}
@@ -2096,7 +2096,7 @@ async function loadAll(){
   ui.fb=BRANCHES.includes(ui.fb)?ui.fb:BRANCHES[0];
 }
 async function enter(session){
-  ME=session.user;$('#auth').hidden=true;$('#screen').innerHTML='<div class="auth-load">'+T('Loading your data…')+'</div>';
+  ME=session.user;try{lang=localStorage.getItem('sm-lang-'+ME.id)==='en'?'en':'ar';localStorage.setItem('sm-lang',lang)}catch(e){lang='ar'}applyLang();$('#auth').hidden=true;$('#screen').innerHTML='<div class="auth-load">'+T('Loading your data…')+'</div>';
   try{await loadAll();loaded=true;ui.earn=null;pqStart();dsStart();stack=[ROLE==='employee'?{id:'mylog',p:{id:EMP_ID}}:{id:ROLE==='driver'?'way':ROLE==='captain'?'tables':ROLE==='cashier'?'cashier':'pending',p:{}}];render();schedSave()}
   catch(e){loaded=false;try{await sb.auth.signOut()}catch(_){}showAuth();authBox(e&&e.noaccess?'This account has no access. Ask the administrator.':'Could not connect. Check your internet and try again.')}
 }

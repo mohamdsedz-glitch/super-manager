@@ -1812,8 +1812,8 @@ const rangeLabel=o=>{const t=bizDay();
 SCR.orders=()=>{
   if(!ui.of)ui.of={from:bizDay(),to:bizDay()};
   const o=ui.of,multi=o.from!==o.to,all=ordersInRange(o.from,o.to);
-  const t=ui.orderTab,cnt=k=>k==='all'?all.length:all.filter(x=>x.type===k).length;
-  const list=all.filter(x=>t==='all'||x.type===t);
+  const t=ui.orderTab,flt=(x,k)=>k==='all'||(k==='deleted'?x.del:k==='edited'?(x.edited&&!x.del):(x.type===k&&!x.del)),cnt=k=>all.filter(x=>flt(x,k)).length;
+  const list=all.filter(x=>flt(x,t));
   const done=list.filter(x=>x.ok),sum=done.reduce((a,x)=>a+x.amt,0);
   const tab=(k,l)=>'<button data-act="order-tab" data-v="'+k+'" aria-pressed="'+(t===k)+'">'+l+' · '+cnt(k)+'</button>';
   const lab={delivery:'Delivery',hall:'Hall',takeaway:'Takeaway',pickup:'Pickup',outdoor:'Outdoor hall',branch:'Inside branch'};
@@ -1821,8 +1821,8 @@ SCR.orders=()=>{
   return topbar()+'<main class="content"><h1 class="big">Orders</h1><p class="lead">'+(isToday?'Everything executed today · '+fmtDate(bizDay()):'Past orders · '+rangeLabel(o))+'</p>'+
    '<button class="btn ghost wide filter-btn" data-act="f-open" data-k="of" aria-label="Filter orders by date">'+'<span style="display:flex;align-items:center;gap:10px;color:var(--ink)">'+ic('filter',20)+'Filter by date</span><span>'+rangeLabel(o)+'</span></button>'+
    '<div class="sumrow"><div class="card"><div class="k">Orders</div><div class="v">'+done.length+'</div></div><div class="card"><div class="k">Sales</div><div class="v">'+money(sum)+'</div></div></div>'+
-   '<div class="tabs">'+tab('all','All')+tab('delivery','Delivery')+tab('hall','Hall')+tab('branch','Inside branch')+tab('pickup','Pickup')+'</div>'+
-   '<div>'+(list.length?list.map(x=>'<div class="li"><span class="otype '+x.type+'">'+lab[x.type]+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+dn(x.no)+'</div><div class="sb">'+(multi||x.date!==today()?fmtShort(x.date,x.time).replace(/, (\d\d:\d\d)$/,' · $1'):x.time)+' · '+esc(x.det)+'</div></div><div style="text-align:right"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.ok?'':'<div class="cancelled">Cancelled</div>')+'</div></div>').join(''):'<div class="empty">No orders in this period.</div>')+'</div></main>';
+   '<div class="tabs wrap">'+[['all','All'],['branch','Inside branch'],['outdoor','Outdoor hall'],['pickup','Pickup'],['delivery','Delivery'],['hall','Hall'],['edited','Edited'],['deleted','Deleted']].map(([k,l])=>tab(k,T(l))).join('')+'</div>'+
+   '<div>'+(list.length?list.map(x=>'<div class="li"><span class="otype '+x.type+'">'+T(lab[x.type]||x.type)+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+dn(x.no)+'</div><div class="sb">'+(multi||x.date!==today()?fmtShort(x.date,x.time).replace(/, (\d\d:\d\d)$/,' · $1'):x.time)+' · '+esc(T(x.det))+(x.edited&&!x.del?' · '+T('Edited'):'')+'</div></div><div style="text-align:right"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.del?'<div class="cancelled">'+T('Deleted')+'</div>':x.ok?'':'<div class="cancelled">Cancelled</div>')+'</div></div>').join(''):'<div class="empty">No orders in this period.</div>')+'</div></main>';
 };
 function filterSheet(k){
   if(k==='lf'&&!ui.lfOn){ui.lf={from:bizDay(),to:bizDay()}}

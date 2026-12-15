@@ -1181,7 +1181,7 @@ function wideCashier(){
   const keys=['7','8','9','4','5','6','1','2','3','.','0','C'].map(k=>'<button class="pf-key'+(k==='C'?' c':'')+'" data-act="pos-key" data-v="'+k+'">'+k+'</button>').join('');
   const rows=p.items.length?p.items.map(i=>'<div class="pf-row'+(p.sel===i.id?' sel':'')+'" data-act="pos-sel" data-id="'+i.id+'"><span class="nm" dir="auto">'+esc(i.n)+'</span><span class="num">'+Number(i.p).toFixed(2)+'</span><span class="qty"><button data-act="pos-dec" data-id="'+i.id+'" aria-label="Less">−</button><b>'+i.q+'</b><button data-act="pos-inc" data-id="'+i.id+'" aria-label="More">+</button></span><span class="num">'+(i.p*i.q).toFixed(2)+'</span></div>').join(''):'<div class="empty">No items in the order. Tap items to add them.</div>';
   const d=new Date();
-  return '<div class="pf"><section class="pf-main">'+(crumb?'<div class="pf-search"><span class="pf-crumb" dir="auto">'+crumb+'</span></div>':'')+'
+  return '<div class="pf"><section class="pf-main">'+(crumb?'<div class="pf-search"><span class="pf-crumb" dir="auto">'+crumb+'</span></div>':'')+
    '<div class="pf-tiles">'+(tiles||'<div class="empty">'+(mitems.length?'No items here.':'The menu is empty. Add items from Menu first.')+'</div>')+'</div>'+
    '<div class="pf-secs">'+sec+'</div></section>'+
    '<div class="pf-keys">'+keys+'<button class="pf-key ok" data-act="pos-key" data-v="ok">✓</button></div>'+

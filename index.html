@@ -183,6 +183,11 @@ svg.ic{display:block;flex:none}
 .ddmenu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(10,30,28,.16);padding:6px;display:flex;flex-direction:column;gap:2px}
 .ddopt{min-height:46px;border:0;background:transparent;border-radius:12px;font:inherit;font-weight:500;color:inherit;text-align:left;padding:0 14px;cursor:pointer}
 .ddopt.sel{background:#e3f1ee;color:var(--teal);font-weight:600}
+.pl-list{display:flex;flex-direction:column;gap:2px;overflow:auto;max-height:clamp(110px,calc(100dvh - var(--kbh,0px) - 400px),280px)}
+.pl-opt{display:flex!important;align-items:center;justify-content:space-between;gap:12px;direction:rtl;text-align:right}
+.pl-opt[hidden],.pl-none[hidden]{display:none!important}
+.pl-opt .pr{color:var(--teal-ink);font-weight:700;white-space:nowrap}
+#plbtn .pr{color:var(--teal-ink);font-weight:700}
 .selw::after{content:"";position:absolute;right:16px;top:50%;width:7px;height:7px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:translateY(-70%) rotate(45deg);pointer-events:none}
 
 /* cards, avatars, pills */
@@ -1194,7 +1199,7 @@ function posExtra(p){
   const cust='<div class="two-in"><div><div class="fl" style="margin-bottom:6px">Customer name</div><input class="field" id="pos-cn" dir="auto" placeholder="Customer name" value="'+esc(p.cn||'')+'"></div><div><div class="fl" style="margin-bottom:6px">Phone</div><input class="field" id="pos-cp" type="tel" inputmode="tel" placeholder="07…" dir="ltr" value="'+esc(p.cp||'')+'"></div></div>';
   if(p.type==='hall')return tables.length?'<div class="fl" style="margin:0">Table</div><div class="selw"><select id="pos-tb" aria-label="Table" style="text-align:left;text-align-last:left"><option value="0">Select a table</option>'+tables.map(x=>'<option value="'+x.id+'" '+(p.table===x.id?'selected':'')+'>'+esc(x.name)+(x.st==='busy'?' · Occupied':x.st==='res'?' · Reserved':'')+'</option>').join('')+'</select></div>':'<div class="small" style="margin:0">No tables yet. Add tables from the Tables page.</div>';
   if(p.type==='pickup')return cust;
-  if(p.type==='delivery')return cust+(places.length?'<div class="fl" style="margin:0">Delivery place</div><div class="selw"><select id="pos-pl" aria-label="Delivery place" style="text-align:left;text-align-last:left"><option value="">Select a place</option>'+places.map(x=>'<option '+(p.place===x.name?'selected':'')+' value="'+esc(x.name)+'">'+esc(x.name)+' · JD '+Number(x.price).toFixed(2)+'</option>').join('')+'</select></div>':'<div class="small" style="margin:0">No delivery places yet. Add them from Delivery places.</div>');
+  if(p.type==='delivery')return cust+(places.length?'<div class="fl" style="margin:0">Delivery place</div><div class="ddw selw"><button type="button" class="ddbtn" id="plbtn" data-act="pl-toggle" aria-haspopup="listbox" aria-expanded="false" style="min-height:48px;padding:0 16px 0 34px;text-align:right;display:flex;align-items:center;justify-content:space-between;direction:rtl"><span dir="auto">'+(p.place?esc(p.place):'Select a place')+'</span><span class="pr" dir="ltr">'+(p.place&&places.find(x=>x.name===p.place)?'JD '+Number(places.find(x=>x.name===p.place).price).toFixed(2):'')+'</span></button><div class="ddmenu" id="plmenu" role="listbox" hidden><input class="field" id="pl-q" type="search" dir="auto" placeholder="Search areas…" aria-label="Search areas" style="min-height:44px"><div class="pl-list">'+places.map(x=>'<button type="button" role="option" class="ddopt pl-opt'+(p.place===x.name?' sel':'')+'" data-act="pl-pick" data-v="'+esc(x.name)+'"><span class="n" dir="auto">'+esc(x.name)+'</span><span class="pr" dir="ltr">JD '+Number(x.price).toFixed(2)+'</span></button>').join('')+'<div class="empty pl-none" hidden>No matches</div></div></div></div>':'<div class="small" style="margin:0">No delivery places yet. Add them from Delivery places.</div>');
   return '';
 }
 const delFee=p=>{if(p.type!=='delivery'||!p.place)return 0;const pl=places.find(x=>x.name===p.place);return pl?Number(pl.price):0};
@@ -1579,7 +1584,7 @@ document.addEventListener('change',ev=>{
 document.addEventListener('click',ev=>{
   const k=ev.target.closest('[data-clk]');
   if(k&&clk){clkAct(k.dataset.clk);return}
-  document.querySelectorAll('.ddmenu').forEach(m=>{if(!m.hidden&&!ev.target.closest('.ddw'))m.hidden=true})
+  document.querySelectorAll('.ddmenu').forEach(m=>{if(!m.hidden&&!ev.target.closest('.ddw,#kb'))m.hidden=true})
   const t=ev.target.closest('[data-act]');if(!t)return;
   act(t.dataset.act,t.dataset,t);
 });
@@ -1589,6 +1594,8 @@ function act(a,d,el){
   case 'nav':root(d.to);break;
   case 'fb-toggle':{const m=$('#fbmenu');m.hidden=!m.hidden;$('#fb').setAttribute('aria-expanded',String(!m.hidden));break}
   case 'fb-pick':ui.fb=d.v;$('#fb').textContent='Branch: '+ui.fb;$('#fbmenu').hidden=true;$('#fb').setAttribute('aria-expanded','false');$('#fbmenu').querySelectorAll('.ddopt').forEach(b=>b.classList.toggle('sel',b.dataset.v===ui.fb));drawEmpList();break;
+  case 'pl-toggle':{const m=$('#plmenu');m.hidden=!m.hidden;$('#plbtn').setAttribute('aria-expanded',String(!m.hidden));if(!m.hidden){const q=$('#pl-q');if(q){q.value='';m.querySelectorAll('.pl-opt').forEach(b=>b.hidden=false);setTimeout(()=>q.focus(),30)}}break}
+  case 'pl-pick':ui.pos.place=d.v;if(document.activeElement)document.activeElement.blur();render();break;
   case 'dfb-toggle':{const m=$('#dfbmenu');m.hidden=!m.hidden;$('#dfb').setAttribute('aria-expanded',String(!m.hidden));break}
   case 'dfb-pick':ui.fb=d.v;closeOverlay();render();toast('Branch: '+ui.fb);break;
   case 'drv-eye':receiptSheet(ordNo(d.no));break;
@@ -1849,6 +1856,8 @@ if(LIVE)applyLang();
 
 Object.assign(AR,{'Delivery manager':'مدير التوصيل','Call center':'كول سنتر','Hall captain':'كابتن صالة','Item note':'ملاحظة على الصنف','Order sent to the outdoor hall':'تم إرسال الطلب إلى الصالة الخارجية'});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pos-lnt'){const l=ui.pos&&ui.pos.items.find(x=>x.id===Number(t.dataset.id));if(l)l.nt=t.value}});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='pl-q'){const v=t.value.trim().toLowerCase();let n=0;document.querySelectorAll('#plmenu .pl-opt').forEach(b=>{const ok=!v||b.dataset.v.toLowerCase().includes(v);b.hidden=!ok;if(ok)n++});const z=document.querySelector('#plmenu .pl-none');if(z)z.hidden=n>0}});
+Object.assign(AR,{'Search areas…':'ابحث عن منطقة','No matches':'لا توجد نتائج','Search areas':'ابحث عن منطقة'});
 /* ---- on-screen keyboard (tablet / PC only) ---- */
 (function(){
  const AR=['ضصثقفغعهخحجد','شسيبلاتنمكطذ','ئءؤرىةوزظ'],EN=['qwertyuiop','asdfghjkl','zxcvbnm'];

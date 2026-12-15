@@ -796,7 +796,7 @@ const NAV=[['pending','Driver orders','truck'],['orders','Orders','orders'],['ca
 function openDrawer(){
   const cur0=['pending','way','done','tbl'].includes(stack[0].id)?'pending':stack[0].id;
   $('#overlay').innerHTML='<div class="scrim" data-act="close"></div><aside class="drawer" aria-label="Menu"><div class="brand"><div class="brand-mark" role="img" aria-label="Super Manager logo"></div><div class="grow" style="min-width:0"><div class="nm">'+({super:'Manager',delivery:'Delivery manager',driver:'Driver',employee:'Employee',cashier:'Cashier',callcenter:'Call center',captain:'Hall captain'}[ROLE]||'Manager')+'</div><div class="ddw selw" style="margin-top:6px"><button type="button" class="ddbtn" id="dfb" data-act="dfb-toggle" aria-haspopup="listbox" aria-expanded="false" style="min-height:40px;text-align:left;font-size:14px;padding:0 30px 0 12px;border-radius:12px">Branch: '+esc(ui.fb)+'</button><div class="ddmenu" id="dfbmenu" role="listbox" hidden>'+['All'].concat(BRANCHES).map(v=>'<button type="button" role="option" class="ddopt'+(ui.fb===v?' sel':'')+'" data-act="dfb-pick" data-v="'+v+'">'+esc(v)+'</button>').join('')+'</div></div></div></div>'+
-   NAV.filter(n=>ROLE==='super'||n[0]==='pending').map(([id,l,i])=>'<button class="navrow" data-act="nav" data-to="'+id+'" '+(cur0===id?'aria-current="page"':'')+'>'+ic(i)+'<span>'+l+'</span></button>').join('')+'<div class="langbox"><div class="lbrow"><div class="seg sm"><button data-act="lang" data-v="ar" aria-pressed="'+(lang==='ar')+'">العربية</button><button data-act="lang" data-v="en" aria-pressed="'+(lang==='en')+'">English</button></div>'+(LIVE&&ME?'<button class="lbout" data-act="signout" title="Sign out"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span>Sign out</span></button>':'')+'</div>'+(LIVE&&ME?'<div class="sb lbmail" dir="ltr">'+esc(ME.email)+'</div>':'')+'</div></aside>';
+   NAV.filter(n=>ROLE==='super'||(ROLE==='captain'?n[0]==='tables':n[0]==='pending')).map(([id,l,i])=>'<button class="navrow" data-act="nav" data-to="'+id+'" '+(cur0===id?'aria-current="page"':'')+'>'+ic(i)+'<span>'+l+'</span></button>').join('')+'<div class="langbox"><div class="lbrow"><div class="seg sm"><button data-act="lang" data-v="ar" aria-pressed="'+(lang==='ar')+'">العربية</button><button data-act="lang" data-v="en" aria-pressed="'+(lang==='en')+'">English</button></div>'+(LIVE&&ME?'<button class="lbout" data-act="signout" title="Sign out"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span>Sign out</span></button>':'')+'</div>'+(LIVE&&ME?'<div class="sb lbmail" dir="ltr">'+esc(ME.email)+'</div>':'')+'</div></aside>';
 }
 
 /* ---------- salary maths ---------- */
@@ -1131,7 +1131,7 @@ AFTER.idcard=p=>{
 };
 
 /* edit / add employee */
-const ROLES=['Employee','Cashier','Driver','Manager'];
+const ROLES=['Employee','Cashier','Driver','Manager','Control','Hall captain'];
 const rateOf=x=>{const sal=parseFloat(x.salary),dh=parseFloat(x.dh),off=parseFloat(x.off);const h=dh*(30-off);return(sal>=0&&h>0)?Math.round(sal/h*100)/100:NaN};
 const blankEdit=()=>({id:null,name:'',pass:'',role:'Employee',branch:ui.fb==='All'?'main':ui.fb,dept:'',salary:'',dh:'8',off:'8',phone:'',nat:'',bday:'',country:'',active:true});
 SCR.edit=()=>{
@@ -1346,21 +1346,21 @@ function posSheet(){if(isWide()){render();return}openSheet('<div class="grab"></
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!ui.pos)return;if(t.id==='pos-tb')ui.pos.table=Number(t.value);else if(t.id==='pos-pl')ui.pos.place=t.value;else return;render()});
 document.addEventListener('input',ev=>{const t=ev.target;if(!t||!ui.pos)return;if(t.id==='pos-nt')ui.pos.notes=t.value;else if(t.id==='pos-cn')ui.pos.cn=t.value;else if(t.id==='pos-cp')ui.pos.cp=t.value;else if(t.id==='pos-pt')ui.pos.pt=t.value});
 const tcardHtml=t=>{const tot=posTot(t.items),b=tbBusy(t),r=t.st==='res';
-    return '<div class="card tcard '+(b?'tbusy':r?'tres':'tfree')+'"><div class="orow"><div class="nm" dir="auto" style="font-size:20px">'+esc(t.name)+'</div><span class="tg '+(b?'wait':r?'way':'ok')+'">'+(b?'Occupied':r?'Reserved':'Available')+'</span><button class="sq-btn" data-act="tb-edit" data-id="'+t.id+'" aria-label="Edit '+esc(t.name)+'">'+ic('pencil',19)+'</button></div>'+
+    return '<div class="card tcard '+(b?'tbusy':r?'tres':'tfree')+'"><div class="orow"><div class="nm" dir="auto" style="font-size:20px">'+esc(t.name)+'</div><span class="tg '+(b?'wait':r?'way':'ok')+'">'+(b?'Occupied':r?'Reserved':'Available')+'</span><button class="sq-btn" data-act="tb-edit" data-id="'+t.id+'"'+(ROLE==='captain'?' hidden':'')+' aria-label="Edit '+esc(t.name)+'">'+ic('pencil',19)+'</button></div>'+
      (b?'<div class="sb">'+posCnt(t.items)+(posCnt(t.items)===1?' item':' items')+' · '+money(tot)+(t.since?' · since '+t.since:'')+'</div>':r&&t.res?'<div class="sb" dir="auto">'+esc(t.res.name)+(t.res.time?' · '+esc(t.res.time):'')+(t.res.phone?' · '+esc(t.res.phone):'')+'</div>':'')+
      '<button class="btn deep wide tbtn" data-act="tb-take" data-id="'+t.id+'">'+ic('orders',20)+' '+(b?'Add to order':'Take order')+'</button>'+
      '<button class="btn ghost wide tbtn" data-act="tb-details" data-id="'+t.id+'"'+(b?'':' disabled')+'>Order details</button>'+
      '<div class="grid2"><button class="btn ghost tbtn" data-act="tb-move" data-id="'+t.id+'"'+(b?'':' disabled')+'>Move</button>'+(r?'<button class="btn ghost tbtn" data-act="tb-res-cancel" data-id="'+t.id+'">Cancel reservation</button>':'<button class="btn ghost tbtn" data-act="tb-res" data-id="'+t.id+'"'+(b?' disabled':'')+'>Reserve</button>')+'</div></div>'};
 function tablesWide(){
   const vis=tables,occ=vis.filter(tbBusy).length;
-  return '<div class="tf"><section class="tf-main"><div class="tf-head"><div><h1>Tables</h1><p class="lead" style="margin:4px 0 0">'+occ+' of '+vis.length+' tables occupied</p></div><button class="btn deep" style="min-height:48px;font-size:16px;padding:0 22px" data-act="tb-add">+ Add table</button></div>'+
+  return '<div class="tf"><section class="tf-main"><div class="tf-head"><div><h1>Tables</h1><p class="lead" style="margin:4px 0 0">'+occ+' of '+vis.length+' tables occupied</p></div><button class="btn deep" style="min-height:48px;font-size:16px;padding:0 22px" data-act="tb-add"'+(ROLE==='captain'?' hidden':'')+'>+ Add table</button></div>'+
    (vis.length?'<div class="tf-grid">'+vis.map(tcardHtml).join('')+'</div>':'<div class="empty">No tables yet. Add your first table.</div>')+'</section>'+
    '<div class="pf-bar"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',24)+'</button><b>'+esc(BRANCHES[0]===undefined?'':(ui.fb==='All'?BRANCHES[0]:ui.fb))+'</b><span class="grow"></span></div></div>';
 }
 function tablesBody(tab){
   if(isWide())return tablesWide();
   const vis=tables,occ=vis.filter(tbBusy).length;
-  return topbar()+'<main class="content'+(tab?' tabpage':'')+'"><div class="orow" style="align-items:flex-start"><div><h1 class="big" style="font-size:28px;margin:0">Tables</h1><p class="lead" style="margin:4px 0 0">'+occ+' of '+vis.length+' tables occupied</p></div><button class="btn deep" style="min-height:46px;font-size:15px;padding:0 18px" data-act="tb-add">+ Add table</button></div>'+
+  return topbar()+'<main class="content'+(tab?' tabpage':'')+'"><div class="orow" style="align-items:flex-start"><div><h1 class="big" style="font-size:28px;margin:0">Tables</h1><p class="lead" style="margin:4px 0 0">'+occ+' of '+vis.length+' tables occupied</p></div><button class="btn deep" style="min-height:46px;font-size:15px;padding:0 18px" data-act="tb-add"'+(ROLE==='captain'?' hidden':'')+'>+ Add table</button></div>'+
    (vis.length?'<div class="tgrid">'+vis.map(tcardHtml).join('')+'</div>':'<div class="empty">No tables yet. Add your first table.</div>')+'</main>'+(tab?tabbar('tbl'):'');
 }
 SCR.tables=()=>tablesBody(false);
@@ -1742,7 +1742,7 @@ function act(a,d,el){
   case 'edit-save':{
     const x=ui.edit,isNew=x.id==null;
     if(!x.name.trim()){toast('Enter the employee name');break}
-    if((x.role==='Driver'||x.role==='Manager')&&!normPhone(x.phone)){toast('Enter the phone number used to log in');break}
+    if(['Driver','Manager','Control','Hall captain'].includes(x.role)&&!normPhone(x.phone)){toast('Enter the phone number used to log in');break}
     if((isNew||x.pass)&&x.pass.length<6){toast('Password must be at least 6 characters');break}
     if(x.nat.trim()&&!/^\d{10}$/.test(x.nat.trim())){toast('National number must be 10 digits');break}
     const rate=rateOf(x);if(isNaN(rate)){toast('Enter the monthly salary, daily hours and days off');break}
@@ -1839,7 +1839,7 @@ function act(a,d,el){
   case 'tb-res-do':{const n=$('#rs-n').value.trim();if(!n){toast('Enter a name');break}const t=tables.find(x=>x.id===Number(d.id));t.st='res';t.res={name:n,phone:$('#rs-p').value.trim(),time:$('#rs-t').value};closeOverlay();render();toast('Table reserved');break}
   case 'tb-res-cancel':{const t=tables.find(x=>x.id===Number(d.id));confirmDlg('Cancel reservation','Cancel the reservation for <b dir="auto">'+esc(t.res?t.res.name:'')+'</b> on '+esc(t.name)+'?','tb-res-cancel-do','Cancel reservation','data-id="'+t.id+'"',true);break}
   case 'tb-res-cancel-do':{clearTb(tables.find(x=>x.id===Number(d.id)));closeOverlay();render();toast('Reservation cancelled');break}
-  case 'tb-edit':{const t=tables.find(x=>x.id===Number(d.id));openSheet('<div class="grab"></div><div class="fpad"><h2>Edit table</h2><div class="fl" style="margin:0">Name</div><input class="field" id="tb-n" dir="auto" value="'+esc(t.name)+'"><div class="dlg-actions"><button class="btn danger" data-act="tb-del" data-id="'+t.id+'"'+(tbBusy(t)?' disabled':'')+'>Delete</button><button class="btn dark" style="min-height:50px;font-size:16px" data-act="tb-edit-do" data-id="'+t.id+'">Save</button></div></div>');break}
+  case 'tb-edit':{const t=tables.find(x=>x.id===Number(d.id));openSheet('<div class="grab"></div><div class="fpad"><h2>Edit table</h2><div class="fl" style="margin:0">Name</div><input class="field" id="tb-n" dir="auto" value="'+esc(t.name)+'"><div class="dlg-actions"><button class="btn danger" data-act="tb-del" data-id="'+t.id+'"'+(ROLE==='captain'?' hidden':'')+(tbBusy(t)?' disabled':'')+'>Delete</button><button class="btn dark" style="min-height:50px;font-size:16px" data-act="tb-edit-do" data-id="'+t.id+'">Save</button></div></div>');break}
   case 'tb-edit-do':{const n=$('#tb-n').value.trim();if(!n){toast('Enter a name');break}tables.find(x=>x.id===Number(d.id)).name=n;closeOverlay();render();toast('Saved');break}
   case 'tb-del':{const t=tables.find(x=>x.id===Number(d.id));confirmDlg('Delete table','You are about to delete <b dir="auto">'+esc(t.name)+'</b>.','tb-del-do','Delete','data-id="'+t.id+'"',true);break}
   case 'tb-del-do':tables=tables.filter(x=>x.id!==Number(d.id));closeOverlay();render();toast('Table deleted');break;
@@ -1938,7 +1938,7 @@ async function loadAll(){
 }
 async function enter(session){
   ME=session.user;$('#auth').hidden=true;$('#screen').innerHTML='<div class="auth-load">'+T('Loading your data…')+'</div>';
-  try{await loadAll();loaded=true;ui.earn=null;stack=[ROLE==='employee'?{id:'mylog',p:{id:EMP_ID}}:{id:ROLE==='driver'?'way':'pending',p:{}}];render();schedSave()}
+  try{await loadAll();loaded=true;ui.earn=null;stack=[ROLE==='employee'?{id:'mylog',p:{id:EMP_ID}}:{id:ROLE==='driver'?'way':ROLE==='captain'?'tables':'pending',p:{}}];render();schedSave()}
   catch(e){loaded=false;try{await sb.auth.signOut()}catch(_){}showAuth();authBox(e&&e.noaccess?'This account has no access. Ask the administrator.':'Could not connect. Check your internet and try again.')}
 }
 async function flush(){
@@ -1948,7 +1948,7 @@ async function flush(){
       const now=new Map(c.items().map(x=>[x.id,x])),old=snap[c.t]||new Map(),up=[],del=[];
       now.forEach((x,id)=>{const j=JSON.stringify(x.data);if(old.get(id)!==j)up.push({id,data:x.data})});
       old.forEach((j,id)=>{if(!now.has(id))del.push(id)});
-      if(up.length&&ROLE!=='super'){for(const x of up){const r=await sb.from(c.t).update({data:x.data,updated_at:new Date().toISOString()}).eq('id',x.id);if(r.error)throw r.error}}
+      if(up.length&&ROLE!=='super'&&ROLE!=='captain'){for(const x of up){const r=await sb.from(c.t).update({data:x.data,updated_at:new Date().toISOString()}).eq('id',x.id);if(r.error)throw r.error}}
       else if(up.length){const r=await sb.from(c.t).upsert(up.map(x=>({id:x.id,data:x.data,updated_at:new Date().toISOString()})),{onConflict:'owner_id,id'});if(r.error)throw r.error}
       if(del.length&&ROLE==='super'){const r=await sb.from(c.t).delete().in('id',del);if(r.error)throw r.error}
       snap[c.t]=new Map([...now].map(([id,x])=>[id,JSON.stringify(x.data)]));
@@ -1968,7 +1968,7 @@ if(LIVE){
 }else{applyLang();render()}
 if(LIVE)applyLang();
 
-Object.assign(AR,{'Delivery manager':'مدير التوصيل','Call center':'كول سنتر','Hall captain':'كابتن صالة','Item note':'ملاحظة على الصنف','Order sent to the outdoor hall':'تم إرسال الطلب إلى الصالة الخارجية'});
+Object.assign(AR,{'Delivery manager':'مدير التوصيل','Call center':'كول سنتر','Hall captain':'كابتن صالة','Control':'كنترول','Item note':'ملاحظة على الصنف','Order sent to the outdoor hall':'تم إرسال الطلب إلى الصالة الخارجية'});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pos-lnt'){const l=ui.pos&&ui.pos.items.find(x=>x.id===Number(t.dataset.id));if(l)l.nt=t.value}});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='pl-q'){const v=t.value.trim().toLowerCase();let n=0;document.querySelectorAll('#plmenu .pl-opt').forEach(b=>{const ok=!v||b.dataset.v.toLowerCase().includes(v);b.hidden=!ok;if(ok)n++});const z=document.querySelector('#plmenu .pl-none');if(z)z.hidden=n>0}});
 Object.assign(AR,{'Search areas…':'ابحث عن منطقة','No matches':'لا توجد نتائج','Search areas':'ابحث عن منطقة'});

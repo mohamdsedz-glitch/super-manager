@@ -432,7 +432,11 @@ tbody tr:last-child td{border-bottom:1px solid var(--line)}
 .seg.sm{padding:3px;gap:2px;border-radius:11px;flex:0 0 auto}
 .seg.sm button{min-height:30px;padding:0 9px;border-radius:8px;font-size:12px}
 .lbout{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1;min-width:0;white-space:nowrap;min-height:36px;padding:0 8px;border:1px solid var(--line);border-radius:11px;font-size:12px;font-weight:600;color:var(--ink2)}
-.lbout:active{background:var(--chip)}
+.lbout{background:var(--teal);border-color:var(--teal);color:var(--on-teal);font-weight:700}
+.lbout:active{filter:brightness(.92)}
+.langbox .seg.sm{background:transparent;padding:0;gap:6px}
+.langbox .seg.sm button{background:var(--teal);color:var(--on-teal);font-weight:700;border-radius:10px;min-height:36px;padding:0 12px;box-shadow:none}
+.langbox .seg.sm button[aria-pressed="true"]{background:var(--teal-ink);box-shadow:0 0 0 2px #fff inset}
 .lbmail{font-size:11px;margin:6px 2px 0;overflow-wrap:anywhere;opacity:.8}
 html[data-lang="ar"] body{font-family:'Noto Sans Arabic',Inter,system-ui,sans-serif}
 html[data-lang="ar"] .mono,html[data-lang="ar"] .amt,html[data-lang="ar"] td.n,html[data-lang="ar"] .field,html[data-lang="ar"] .code{direction:ltr;unicode-bidi:isolate}

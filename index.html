@@ -60,11 +60,17 @@ svg.ic{display:block;flex:none}
  .pf-tile.folder.up{background:var(--chip);border-color:var(--line);color:var(--ink2)}
  .pf-tile .pq{position:absolute;top:8px;inset-inline-end:8px;min-width:26px;height:26px;border-radius:13px;background:var(--teal);color:var(--on-teal);font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px}
  .pf-secs{flex:0 0 clamp(300px,27vw,460px);display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:clamp(64px,9vh,92px);gap:10px;align-content:start;overflow:auto;border-left:2px solid var(--line);padding-left:12px}
- .pf-sec{text-align:center;min-height:50px;font-size:clamp(15px,1.4vw,21px);border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:600;padding:0 10px}
- .pf-sec.on{background:var(--teal);border-color:var(--teal);color:var(--on-teal)}
+ .pf-sec{text-align:center;min-height:50px;font-size:clamp(15px,1.4vw,21px);border:2px solid var(--teal);border-radius:10px;background:var(--teal);color:var(--on-teal);font-weight:700;padding:0 10px}
+ .pf-sec.on{background:var(--teal-ink,#0b5a50);border-color:var(--teal-ink,#0b5a50);box-shadow:0 0 0 3px #fff inset}
  .pf-keys{grid-row:1;display:grid;grid-template-columns:1fr;grid-auto-rows:minmax(48px,1fr);gap:8px;align-content:start}
  .pf-key{display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:700;font-size:20px;min-height:48px}.pf-key.c{color:#b3261e}.pf-key.ok{background:var(--teal);color:var(--on-teal);border-color:var(--teal)}
- .pf-keys{display:flex;flex-direction:column;overflow:auto}
+ .pf-keys{display:flex;flex-direction:column;overflow:hidden}
+ .pf-keys .pf-key{flex:1 1 0;min-height:34px}
+ .pf-keys .pf-key.ok{flex:1.4 1 0;font-size:18px}
+ .pf-rw{border-bottom:1px solid var(--line)}.pf-rw .pf-row{border-bottom:0}
+ .pf-lnote{width:calc(100% - 12px);margin:0 6px 8px;min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px}
+ .pf-ln{padding:0 8px 8px;font-size:12px;color:var(--ink2)}
+ .pf-bar{direction:rtl}
  .pf-order{grid-row:1;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
  .pf-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--ink2);font-weight:600}
  .pf-extra{display:flex;flex-direction:column;gap:6px}.pf-extra .field{min-height:42px}
@@ -73,7 +79,7 @@ svg.ic{display:block;flex:none}
  .pf-rows{flex:1;min-height:80px;overflow:auto;border:1px solid var(--line);border-radius:10px}
  .pf-row{padding:6px;border-bottom:1px solid var(--line);cursor:pointer}.pf-row.sel{background:var(--teal-soft)}
  .pf-row .nm{font-weight:600;overflow-wrap:anywhere}.pf-row .num{font-variant-numeric:tabular-nums;text-align:center}
- .pf-row .qty{display:flex;align-items:center;justify-content:center;gap:6px}.pf-row .qty button{width:28px;height:28px;border-radius:8px;background:var(--chip);font-weight:700}
+ .pf-row .qty{display:flex;align-items:center;justify-content:center;font-size:16px}
  .pf-tots{display:flex;flex-direction:column;gap:4px;font-size:14px}.pf-tots div{display:flex;justify-content:space-between}
  .pf-tots .big{font-size:22px;font-weight:800;border-top:1px solid var(--line);padding-top:8px}
  .pf-acts{display:flex;gap:8px}.pf-ib{width:54px;min-height:54px;border-radius:12px;border:1px solid var(--line);background:var(--chip);display:flex;align-items:center;justify-content:center}.pf-ib.on{background:var(--teal-soft);color:var(--teal-ink);border-color:var(--teal)}.pf-note{font-size:13px;color:var(--ink2);background:var(--chip);border-radius:10px;padding:8px 10px;overflow-wrap:anywhere}.pf-ib.del{color:#b3261e;background:#fbe9e7}
@@ -1149,11 +1155,12 @@ const nextNo=()=>Math.max(1001,...orders.map(o=>o.no+1),...dord.map(o=>o.no+1));
 const POS0=()=>({type:'branch',table:0,place:'',cn:'',cp:'',pt:'',items:[],notes:'',cat:0,sub:0,q:'',sel:0,kb:''});
 const posTot=l=>Math.round(l.reduce((a,i)=>a+i.p*i.q,0)*100)/100;
 const posCnt=l=>l.reduce((a,i)=>a+i.q,0);
-const TYPES=[['branch','Inside branch'],['hall','Hall'],['pickup','Pickup'],['delivery','Delivery']];
+const TYPES=[['branch','Inside branch'],['outdoor','Outdoor hall'],['hall','Hall'],['pickup','Pickup'],['delivery','Delivery']];
+const segTypes=p=>TYPES.filter(x=>x[0]!=='hall'||p.type==='hall');
 const isWide=()=>window.matchMedia&&window.matchMedia('(min-width:820px)').matches&&document.body.classList.contains('wide');
 const hm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 const clearTb=t=>{t.st='free';t.items=[];t.notes='';t.res=null;t.since=''};
-const addLines=(dst,src)=>{src.forEach(i=>{const l=dst.find(x=>x.id===i.id);if(l)l.q+=i.q;else dst.push({id:i.id,n:i.n,p:i.p,q:i.q})})};
+const addLines=(dst,src)=>{src.forEach(i=>{const l=dst.find(x=>x.id===i.id);if(l)l.q+=i.q;else dst.push({id:i.id,n:i.n,p:i.p,q:i.q,nt:i.nt||''})})};
 const tbBusy=t=>t.st==='busy';
 function mobileCashier(){
   const p=ui.pos||(ui.pos=POS0());
@@ -1196,24 +1203,24 @@ function wideCashier(){
   else{tiles=(p.cat?subsOf(p.cat):[]).map(ftile).join('')+mitems.filter(i=>i.cat===p.cat&&!i.sub).map(itile).join('');crumb=cc?esc(cc.name):''}
   const tot=posTot(p.items),fee=delFee(p),sec=secs.map(c=>'<button class="pf-sec'+(p.cat===c.id&&!q?' on':'')+'" data-act="pos-cat" data-id="'+c.id+'" dir="auto">'+esc(c.name)+'</button>').join('');
   const keys=['7','8','9','4','5','6','1','2','3','.','0','C'].map(k=>'<button class="pf-key'+(k==='C'?' c':'')+'" data-act="pos-key" data-v="'+k+'">'+k+'</button>').join('');
-  const rows=p.items.length?p.items.map(i=>'<div class="pf-row'+(p.sel===i.id?' sel':'')+'" data-act="pos-sel" data-id="'+i.id+'"><span class="nm" dir="auto">'+esc(i.n)+'</span><span class="num">'+Number(i.p).toFixed(2)+'</span><span class="qty"><button data-act="pos-dec" data-id="'+i.id+'" aria-label="Less">−</button><b>'+i.q+'</b><button data-act="pos-inc" data-id="'+i.id+'" aria-label="More">+</button></span><span class="num">'+(i.p*i.q).toFixed(2)+'</span></div>').join(''):'<div class="empty">No items in the order. Tap items to add them.</div>';
+  const rows=p.items.length?p.items.map(i=>'<div class="pf-rw"><div class="pf-row'+(p.sel===i.id?' sel':'')+'" data-act="pos-sel" data-id="'+i.id+'"><span class="nm" dir="auto">'+esc(i.n)+'</span><span class="num">'+Number(i.p).toFixed(2)+'</span><span class="qty"><b>'+i.q+'</b></span><span class="num">'+(i.p*i.q).toFixed(2)+'</span></div>'+(p.sel===i.id?'<input class="pf-lnote" data-id="'+i.id+'" dir="auto" placeholder="Item note" value="'+esc(i.nt||'')+'">':(i.nt?'<div class="pf-ln" dir="auto">'+esc(i.nt)+'</div>':''))+'</div>').join(''):'<div class="empty">No items in the order. Tap items to add them.</div>';
   const d=new Date();
   return '<div class="pf"><section class="pf-main"><div class="pf-body">'+
    '<div class="pf-tiles">'+tiles+'</div></div>'+
    '<div class="pf-secs">'+sec+'</div></section>'+
-   '<div class="pf-keys">'+keys+'<button class="pf-key ok" data-act="pos-key" data-v="ok">✓</button></div>'+
+   '<div class="pf-keys">'+keys+'<button class="pf-key ok" data-act="pos-key" data-v="ok">Done</button></div>'+
    '<aside class="pf-order"><div class="pf-head"><span id="pf-clock" dir="ltr">'+today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+'</span><span>'+T('Business day')+' · '+fmtDate(bizDay())+'</span></div>'+
-   '<div class="seg" role="group" aria-label="Order type">'+TYPES.map(([v,l])=>'<button data-act="pos-type" data-v="'+v+'" aria-pressed="'+(p.type===v)+'">'+l+'</button>').join('')+'</div>'+
+   '<div class="seg" role="group" aria-label="Order type">'+segTypes(p).map(([v,l])=>'<button data-act="pos-type" data-v="'+v+'" aria-pressed="'+(p.type===v)+'">'+l+'</button>').join('')+'</div>'+
    '<div class="pf-extra">'+posExtra(p)+'</div>'+
    '<div class="pf-thead"><span>Item</span><span>Price</span><span>Qty</span><span>Total</span></div><div class="pf-rows">'+rows+'</div>'+
    (p.notes?'<div class="pf-note" dir="auto"><b>'+T('Notes')+':</b> '+esc(p.notes)+'</div>':'')+
    '<div class="pf-tots">'+(fee?'<div><span>Subtotal</span><b>'+money(tot)+'</b></div><div><span>Delivery fee</span><b>'+money(fee)+'</b></div>':'')+'<div class="big"><span>Total</span><b>'+money(tot+fee)+'</b></div></div>'+
    '<div class="pf-acts"><button class="pf-ib del" data-act="pos-clear" aria-label="Clear">'+ic('trash',22)+'</button><button class="pf-ib'+(p.notes?' on':'')+'" data-act="pos-note" aria-label="Add order notes"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="btn dark pf-send" data-act="pos-send"'+(p.items.length?'':' disabled')+'>Send order</button></div></aside>'+
-   '<div class="pf-bar"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',24)+'</button><b>'+esc(BRANCHES[0]===undefined?'':(ui.fb==='All'?BRANCHES[0]:ui.fb))+'</b><span class="grow"></span><span>'+posCnt(p.items)+' · '+money(tot+fee)+'</span></div></div>';
+   '<div class="pf-bar"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',24)+'</button><span class="grow"></span><b>'+esc(BRANCHES[0]===undefined?'':(ui.fb==='All'?BRANCHES[0]:ui.fb))+'</b></div></div>';
 }
 function printTicket(o){
   try{
-    const rtl=lang==='ar',L=x=>T(x),rows=(o.items||[]).map(i=>'<tr><td>'+esc(i.n)+'</td><td>'+i.q+'</td><td>'+(i.p*i.q).toFixed(2)+'</td></tr>').join('');
+    const rtl=lang==='ar',L=x=>T(x),rows=(o.items||[]).map(i=>'<tr><td>'+esc(i.n)+(i.nt?'<div style="font-size:11px">'+esc(i.nt)+'</div>':'')+'</td><td>'+i.q+'</td><td>'+(i.p*i.q).toFixed(2)+'</td></tr>').join('');
     const info=[o.table?L('Table')+': '+esc(o.table):'',o.cn?L('Customer name')+': '+esc(o.cn):'',o.cp?L('Phone')+': '+esc(o.cp):'',o.place?L('Delivery place')+': '+esc(o.place):''].filter(Boolean).map(x=>'<div>'+x+'</div>').join('');
     const html='<!doctype html><html dir="'+(rtl?'rtl':'ltr')+'"><head><meta charset="utf-8"><style>@page{size:80mm auto;margin:3mm}body{font:13px/1.4 Arial,sans-serif;margin:0;color:#000}h1{font-size:16px;text-align:center;margin:0 0 4px}.c{text-align:center}table{width:100%;border-collapse:collapse;margin:6px 0}td{padding:2px 0;border-bottom:1px dashed #999}td:nth-child(2),td:nth-child(3){text-align:end;white-space:nowrap;padding-inline-start:6px}.t{font-size:16px;font-weight:bold;text-align:end}</style></head><body><h1>Super Manager</h1><div class="c"><b>#'+(o.no||'')+' · '+L(o.typeLabel||'')+'</b></div><div class="c">'+today()+' '+hm()+'</div><hr>'+info+'<table>'+rows+'</table>'+(o.notes?'<div>'+L('Notes')+': '+esc(o.notes)+'</div>':'')+(o.fee?'<div>'+L('Delivery fee')+': '+Number(o.fee).toFixed(2)+'</div>':'')+'<div class="t">'+L('Total')+': JD '+Number(o.total).toFixed(2)+'</div></body></html>';
     const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);
@@ -1225,7 +1232,7 @@ setInterval(()=>{const c=document.getElementById('pf-clock');if(c){const d=new D
 let _w=window.innerWidth>=820;window.addEventListener('resize',()=>{const n=window.innerWidth>=820;if(n!==_w){_w=n;if(cur().id==='cashier')render()}});
 function posPanel(){
   const p=ui.pos,t=posTot(p.items);
-  const seg=TYPES.map(([v,l])=>'<button data-act="pos-type" data-v="'+v+'" aria-pressed="'+(p.type===v)+'">'+l+'</button>').join('');
+  const seg=segTypes(p).map(([v,l])=>'<button data-act="pos-type" data-v="'+v+'" aria-pressed="'+(p.type===v)+'">'+l+'</button>').join('');
   const extra=posExtra(p);
   return ('<h2 style="margin:0">Current order</h2><div class="seg" role="group" aria-label="Order type">'+seg+'</div>'+extra+
    (p.items.length?'<div class="pos-lines">'+p.items.map(i=>'<div class="pos-line"><div class="grow" style="min-width:0"><div class="nm" dir="auto" style="font-size:16px;overflow-wrap:anywhere">'+esc(i.n)+'</div><div class="sb">JD '+(i.p*i.q).toFixed(2)+'</div></div><div class="qty"><button data-act="pos-dec" data-id="'+i.id+'" aria-label="Less">−</button><b>'+i.q+'</b><button data-act="pos-inc" data-id="'+i.id+'" aria-label="More">+</button></div></div>').join('')+'</div>':'<div class="empty">No items in the order. Tap items to add them.</div>')+
@@ -1674,8 +1681,9 @@ function act(a,d,el){
   case 'pos-inc':case 'pos-dec':{const l=ui.pos.items.find(x=>x.id===Number(d.id));l.q+=a==='pos-inc'?1:-1;if(l.q<1)ui.pos.items=ui.pos.items.filter(x=>x!==l);posSheet();render();break}
   case 'pos-clear':ui.pos.items=[];ui.pos.notes='';closeOverlay();render();break;
   case 'pos-send':{const p=ui.pos,tot=posTot(p.items);if(!p.items.length)break;
-    const items=p.items.map(i=>({n:i.n,q:i.q,p:i.p})),tl=TYPES.find(x=>x[0]===p.type)[1];let pt=null;
+    const items=p.items.map(i=>({n:i.n,q:i.q,p:i.p,nt:i.nt||''})),tl=TYPES.find(x=>x[0]===p.type)[1];let pt=null;
     if(p.type==='branch'){const no=nextNo();orders.unshift({no,type:'branch',date:today(),time:hm(),amt:tot,det:'Inside branch',ok:true,notes:p.notes||'',items});pt={no,typeLabel:tl,items,notes:p.notes,total:tot};toast('Order sent to the branch')}
+    else if(p.type==='outdoor'){orders.unshift({no:nextNo(),type:'outdoor',date:today(),time:hm(),amt:tot,det:'Outdoor hall',ok:true,notes:p.notes||'',items});toast('Order sent to the outdoor hall')}
     else if(p.type==='hall'){if(!p.table){toast(tables.length?'Select a table':'Add a table first');break}
       const t=tables.find(x=>x.id===p.table);addLines(t.items,p.items);if(p.notes)t.notes=(t.notes?t.notes+' · ':'')+p.notes;if(!tbBusy(t))t.since=hm();t.st='busy';t.res=null;
       toast('Order sent to '+t.name)}
@@ -1826,6 +1834,8 @@ if(LIVE){
 }else{applyLang();render()}
 if(LIVE)applyLang();
 
+Object.assign(AR,{'Item note':'ملاحظة على الصنف','Order sent to the outdoor hall':'تم إرسال الطلب إلى الصالة الخارجية'});
+document.addEventListener('input',e=>{const t=e.target;if(t.classList&&t.classList.contains('pf-lnote')){const l=ui.pos&&ui.pos.items.find(x=>x.id===Number(t.dataset.id));if(l)l.nt=t.value}});
 /* ---- on-screen keyboard (tablet / PC only) ---- */
 (function(){
  const AR=['ضصثقفغعهخحجد','شسيبلاتنمكطذ','ئءؤرىةوزظ'],EN=['qwertyuiop','asdfghjkl','zxcvbnm'];

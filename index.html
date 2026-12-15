@@ -1823,7 +1823,7 @@ async function loadAll(){
   if(!pr.data){const e=new Error('NOACCESS');e.noaccess=true;throw e}
   ROLE=pr.data.role;DRV_NAME=pr.data.driver_name||'';
   const res=await Promise.all(COLL.map(c=>sb.from(c.t).select('id,data').limit(5000)));
-  res.forEach((r,i)=>{if(r.error)throw r.error;const c=COLL[i];c.load(r.data||[]);snap[c.t]=new Map(c.items().map(x=>[x.id,JSON.stringify(x.data)]))});
+  res.forEach((r,i)=>{const c=COLL[i];if(r.error){if(c.t.indexOf('menu_')===0){r.data=[]}else throw r.error}c.load(r.data||[]);snap[c.t]=new Map(c.items().map(x=>[x.id,JSON.stringify(x.data)]))});
   if(!BRANCHES.length){BRANCHES.push('main')}
   ui.fb=BRANCHES.includes(ui.fb)?ui.fb:BRANCHES[0];
 }

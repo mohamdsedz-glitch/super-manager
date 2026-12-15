@@ -1485,10 +1485,10 @@ function histApply(){
 function editDiff(oldI,newI){
   const key=i=>i.id!=null?'i'+i.id:'n'+i.n,om=new Map(oldI.map(i=>[key(i),i])),out=[];
   newI.forEach(i=>{const w=om.get(key(i));om.delete(key(i));
-    if(!w)out.push(Object.assign({},i,{n:T('Item added')+' '+i.n}));
-    else if(Number(w.q)!==Number(i.q))out.push(Object.assign({},i,{n:i.n+' ('+T('Item modified')+')'}));
+    if(!w)out.push(Object.assign({},i,{n:T('Item added')+' ** '+i.n}));
+    else if(Number(w.q)!==Number(i.q))out.push(Object.assign({},i,{n:i.n+' ('+T('Item modified')+' **)'}));
     else out.push(i)});
-  om.forEach(w=>out.push(Object.assign({},w,{n:w.n+' ('+T('Item removed')+')',p:0})));
+  om.forEach(w=>out.push(Object.assign({},w,{n:w.n+' ('+T('Item removed')+' **)',p:0})));
   return out}
 function saveEdit(){
   const p=ui.pos,o=orders.find(x=>x.no===p.edit);

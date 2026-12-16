@@ -1389,31 +1389,25 @@ const typeArea=ty=>ty==='outdoor'?'out':'in';
 /* Order numbers restart at #1 every business day (06:00). The saved id is day*10000+number so it stays unique. */
 const bizNum=d=>{const [y,m,x]=d.split('-').map(Number);return Math.round((Date.UTC(y,m-1,x)-Date.UTC(2025,0,1))/864e5)+1};
 const dn=n=>n>=1e6?n%1e4:n;
-/* ---- order numbers: each device reserves a small block of numbers from the server, so two devices can never use the same number ---- */
-let nPool=null,nBusy=false;
-const POOL_N=window.smDesktop?30:10,POOL_LOW=window.smDesktop?10:4;
-const poolLeft=()=>nPool?Math.max(0,nPool.e-nPool.n+1)+(nPool.q||[]).reduce((a,r)=>a+r[1]-r[0]+1,0):0;
-function poolLoad(){try{const p=JSON.parse(localStorage.getItem('sm-pool')||'null');nPool=p&&ME&&p.u===ME.id&&p.b===bizNum(bizDay())?p:null}catch(e){nPool=null}}
-function poolSave(){try{localStorage.setItem('sm-pool',JSON.stringify(nPool))}catch(e){}}
-async function poolRefill(){
-  if(nBusy||!LIVE||OFFLINE||!ME||typeof sb==='undefined')return;const b=bizNum(bizDay());poolLoad();if(poolLeft()>POOL_LOW)return;
-  nBusy=true;
-  try{const r=await sb.rpc('reserve_nos',{p_key:'o'+b,p_count:POOL_N});
-    if(!r.error&&r.data!=null){const s=Number(r.data);poolLoad();if(nPool&&poolLeft()>0)nPool.q=(nPool.q||[]).concat([[s,s+POOL_N-1]]);else nPool={u:ME.id,b,n:s,e:s+POOL_N-1,q:[]};poolSave()}}
-  catch(e){}
-  nBusy=false}
-function poolTake(peek){
-  poolLoad();if(!nPool)return 0;
-  if(nPool.n>nPool.e&&nPool.q&&nPool.q.length){const [s,e]=nPool.q[0];if(!peek){nPool.q.shift();nPool.n=s;nPool.e=e}else return s}
-  if(nPool.n>nPool.e)return 0;
-  const v=nPool.n;if(peek)return v;nPool.n++;poolSave();if(poolLeft()<=POOL_LOW)poolRefill();return v}
+const brTag=x=>(x&&x.br&&BRANCHES.length>1&&!brFilter())?' <span style="font-size:12px;font-weight:500;opacity:.7">· '+esc(x.br)+'</span>':'';
+/* ---- order numbers: every branch has its own sequence (#1, #2, #3 ... each day). The number is taken from the server at the moment the order is sent, so numbers follow the real order of sending with no gaps and no two devices can get the same one. Without internet the device continues from its own last number. ---- */
+const FB={};let jit=null,jitBusy=false;
+const BNO=()=>Math.max(0,Math.min(99,BRANCHES.indexOf(curBranch())));
+function poolRefill(){}
+async function jitReserve(){const d=bizNum(bizDay()),bi=BNO(),key='o'+d+'b'+bi;
+  try{const r=await Promise.race([sb.rpc('reserve_nos',{p_key:key,p_count:1}),new Promise(res=>setTimeout(()=>res({error:1}),2500))]);
+    if(r&&!r.error&&r.data!=null){jit={key,d,bi,s:Number(r.data),used:false};return}}catch(e){}
+  jit=null}
+async function jitRelease(){const j=jit;jit=null;if(j&&!j.used){try{await sb.rpc('release_no',{p_key:j.key,p_seq:j.s})}catch(e){}}}
 const noUsed=n=>orders.some(o=>o.no===n)||dord.some(o=>o.no===n);
-const nextNo=(peek)=>{const b=bizNum(bizDay()),base=b*1e4;let v=poolTake(peek);
-  if(!peek)for(let k=0;k<20&&v>0&&noUsed(base+v);k++)v=poolTake(false);
-  if(v>0&&v<=9999&&!noUsed(base+v))return base+v;
-  /* no reserved number (offline for a long time): use the next free number here; a clash is fixed automatically when the order is uploaded */
-  let mx=0;[...orders,...dord].forEach(o=>{if(Math.floor(o.no/1e4)===b)mx=Math.max(mx,o.no%1e4)});return base+mx+1};
+const nextNo=(peek)=>{const d=bizNum(bizDay()),bi=BNO(),base=d*1e6+bi*1e4;
+  if(!peek&&jit&&!jit.used&&jit.d===d&&jit.bi===bi&&jit.s<=9999&&!noUsed(base+jit.s)){jit.used=true;return base+jit.s}
+  /* no number from the server (offline, or the server did not answer): continue this branch's sequence from the last number here; a clash is fixed automatically when the order is uploaded */
+  let mx=0;[...orders,...dord].forEach(o=>{if(o.no>=base&&o.no<base+1e4)mx=Math.max(mx,o.no-base)});
+  if(!peek){const k='o'+d+'b'+bi;FB[k]=Math.max(FB[k]||0,mx+1)}
+  return base+mx+1};
 const peekNo=()=>nextNo(true);
+async function bumpFallback(){for(const k of Object.keys(FB)){try{const r=await sb.rpc('bump_no',{p_key:k,p_min:FB[k]});if(!r.error)delete FB[k]}catch(e){}}}
 /* orders belong to a branch: staff see only their own branch, the manager sees the branch picked in the menu */
 const curBranch=()=>(ROLE==='cashier'||ROLE==='captain')?((typeof emp==='function'&&emp(EMP_ID)||{}).branch||BRANCHES[0]):(ui.fb==='All'?BRANCHES[0]:ui.fb);
 const brFilter=()=>(ROLE==='cashier'||ROLE==='captain')?curBranch():(ui.fb==='All'?null:ui.fb);
@@ -1496,7 +1490,7 @@ function histPanel(){
   const lab={delivery:'Delivery',hall:'Hall',takeaway:'Takeaway',pickup:'Pickup',outdoor:'Outdoor hall',branch:'Inside branch'};
   const tabs=[['all','All'],['branch','Inside branch'],['outdoor','Outdoor hall'],['pickup','Pickup'],['delivery','Delivery'],['hall','Hall'],['edited','Edited'],['deleted','Deleted']];
   const cnt=k=>all.filter(x=>flt(x,k)).length;
-  const rows=all.slice(0,600).map(x=>'<div class="li hrow'+(x.del?' dl':'')+'" data-act="hist-edit" data-no="'+x.no+'" data-dn="'+dn(x.no)+'" data-t="'+x.type+'" data-ed="'+(x.edited&&!x.del?1:0)+'" data-dl="'+(x.del?1:0)+'"'+(!flt(x,t)||(q&&String(dn(x.no)).indexOf(q)<0)?' hidden':'')+'><span class="otype '+x.type+'">'+T(lab[x.type]||x.type)+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+dn(x.no)+'</div><div class="sb">'+x.time+' · '+esc(T(x.det))+(x.edited&&!x.del?' · '+T('Edited'):'')+'</div></div><div style="text-align:end"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.del?'<div class="cancelled">'+T('Deleted')+'</div>':x.ok?'':'<div class="cancelled">'+T('Cancelled')+'</div>')+'</div></div>').join('');
+  const rows=all.slice(0,600).map(x=>'<div class="li hrow'+(x.del?' dl':'')+'" data-act="hist-edit" data-no="'+x.no+'" data-dn="'+dn(x.no)+'" data-t="'+x.type+'" data-ed="'+(x.edited&&!x.del?1:0)+'" data-dl="'+(x.del?1:0)+'"'+(!flt(x,t)||(q&&String(dn(x.no)).indexOf(q)<0)?' hidden':'')+'><span class="otype '+x.type+'">'+T(lab[x.type]||x.type)+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+dn(x.no)+brTag(x)+'</div><div class="sb">'+x.time+' · '+esc(T(x.det))+(x.edited&&!x.del?' · '+T('Edited'):'')+'</div></div><div style="text-align:end"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.del?'<div class="cancelled">'+T('Deleted')+'</div>':x.ok?'':'<div class="cancelled">'+T('Cancelled')+'</div>')+'</div></div>').join('');
   return '<div class="scrim hscrim" data-act="hist-close"></div><aside class="hist" role="dialog" aria-label="Order history"><div class="hist-h"><b>'+T('Order history')+'</b><button class="pf-ico" data-act="hist-close" aria-label="Close">'+ic('x',20)+'</button></div>'+
    '<div class="hist-d"><button data-act="hist-day" data-v="-1" class="hd-prev" aria-label="'+T('Previous day')+'"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><label class="hd-l"><b>'+(hd===bizDay()?T('Today'):hd===addDays(bizDay(),-1)?T('Yesterday'):fmtDate(hd))+'</b><input type="date" id="hs-d" data-act="hist-pick" value="'+hd+'" max="'+bizDay()+'" aria-label="Order date"></label><button data-act="hist-day" data-v="1" class="hd-next" aria-label="'+T('Next day')+'"'+(hd>=bizDay()?' disabled':'')+'><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div>'+
    '<input class="field" id="hs-q" type="text" inputmode="numeric" autocomplete="off" placeholder="'+T('Search by order number')+'" value="'+esc(ui.histQ||'')+'" aria-label="Search by order number">'+
@@ -1531,7 +1525,7 @@ function saveEdit(){
   else if(nt==='outdoor')o.det='Outdoor hall';
   else if(nt==='pickup'){o.det=nm+' · '+ph;o.pickup={name:nm,phone:ph,time:(o.pickup&&o.pickup.time)||''}}
   else{o.amt=Math.round((tot+delFee(p))*100)/100;o.place=p.place;o.det=p.place+' · '+nm;o.cust={name:nm,phone:ph};
-    if(od){od.items=items;od.amt=tot;od.place=p.place;od.cn=nm;od.cp=ph}else dord.unshift({uid:newUid(),no:o.no,place:p.place,date:o.date||today(),time:o.time,amt:tot,st:'pending',drv:'',cn:nm,cp:ph,items})}
+    if(od){od.items=items;od.amt=tot;od.place=p.place;od.cn=nm;od.cp=ph}else dord.unshift({uid:o.uid||newUid(),br:curBranch(),no:o.no,place:p.place,date:o.date||today(),time:o.time,amt:tot,st:'pending',drv:'',cn:nm,cp:ph,items})}
   if(nt!=='pickup')delete o.pickup;if(nt!=='delivery'){delete o.cust;delete o.place;if(od)dord.splice(dord.indexOf(od),1)}
   ui.pos=Object.assign(POS0(),{cat:p.cat,sub:p.sub});closeOverlay();render();toast('Order updated');
   const dif=editDiff(oldIt,items);
@@ -1721,7 +1715,7 @@ async function dsTick(){
   const dirty=()=>{const m=snap.driver_orders||new Map();return m.size!==dord.length||dord.some(o=>m.get(o.no)!==JSON.stringify(o))};
   try{
     if(dirty())return;
-    const full=!dsTs||(++dsN%12===0),lo=winLo(2)*1e4;let rows;
+    const full=!dsTs||(++dsN%12===0),lo=winLo(2)*1e6;let rows;
     if(full)rows=await pageAll('driver_orders',q=>q.gte('id',lo),'id,data,updated_at');
     else{const r=await sb.from('driver_orders').select('id,data,updated_at').gte('id',lo).gt('updated_at',dsTs).order('updated_at').limit(500);if(r.error)return;rows=r.data}
     if(dirty()||saving)return;
@@ -1960,7 +1954,7 @@ SCR.orders=()=>{
    '<button class="btn ghost wide filter-btn" data-act="f-open" data-k="of" aria-label="Filter orders by date">'+'<span style="display:flex;align-items:center;gap:10px;color:var(--ink)">'+ic('filter',20)+'Filter by date</span><span>'+rangeLabel(o)+'</span></button>'+
    '<div class="sumrow"><div class="card"><div class="k">Orders</div><div class="v">'+done.length+'</div></div><div class="card"><div class="k">Sales</div><div class="v">'+money(sum)+'</div></div></div>'+
    '<div class="tabs wrap">'+[['all','All'],['branch','Inside branch'],['outdoor','Outdoor hall'],['pickup','Pickup'],['delivery','Delivery'],['hall','Hall'],['edited','Edited'],['deleted','Deleted']].map(([k,l])=>tab(k,T(l))).join('')+'</div>'+
-   '<div>'+(list.length?list.slice(0,ui.ordN||200).map(x=>'<div class="li"><span class="otype '+x.type+'">'+T(lab[x.type]||x.type)+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+dn(x.no)+'</div><div class="sb">'+(multi||x.date!==today()?fmtShort(x.date,x.time).replace(/, (\d\d:\d\d)$/,' · $1'):x.time)+' · '+esc(T(x.det))+(x.edited&&!x.del?' · '+T('Edited'):'')+'</div></div><div style="text-align:right"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.del?'<div class="cancelled">'+T('Deleted')+'</div>':x.ok?'':'<div class="cancelled">Cancelled</div>')+'</div></div>').join(''):'<div class="empty">No orders in this period.</div>')+(list.length>(ui.ordN||200)?'<button class="btn ghost wide" style="margin-top:12px" data-act="ord-more">'+T('Show more')+' · '+(list.length-(ui.ordN||200))+'</button>':'')+'</div></main>';
+   '<div>'+(list.length?list.slice(0,ui.ordN||200).map(x=>'<div class="li"><span class="otype '+x.type+'">'+T(lab[x.type]||x.type)+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+dn(x.no)+brTag(x)+'</div><div class="sb">'+(multi||x.date!==today()?fmtShort(x.date,x.time).replace(/, (\d\d:\d\d)$/,' · $1'):x.time)+' · '+esc(T(x.det))+(x.edited&&!x.del?' · '+T('Edited'):'')+'</div></div><div style="text-align:right"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.del?'<div class="cancelled">'+T('Deleted')+'</div>':x.ok?'':'<div class="cancelled">Cancelled</div>')+'</div></div>').join(''):'<div class="empty">No orders in this period.</div>')+(list.length>(ui.ordN||200)?'<button class="btn ghost wide" style="margin-top:12px" data-act="ord-more">'+T('Show more')+' · '+(list.length-(ui.ordN||200))+'</button>':'')+'</div></main>';
 };
 function filterSheet(k){
   if(k==='lf'&&!ui.lfOn){ui.lf={from:bizDay(),to:bizDay()}}
@@ -1993,7 +1987,7 @@ let dord=(()=>{
 const ordNo=n=>dord.find(o=>o.no===Number(n));
 const TABS=[['pending','Pending','clock'],['way','Delivery','truck'],['done','Delivered','check'],['tbl','Table','table']];
 const tabbar=cur=>'<nav class="tabbar" aria-label="Driver sections">'+TABS.filter(t=>ROLE==='super'||(ROLE==='delivery'?t[0]!=='tbl':t[0]==='way'||t[0]==='done')).map(([id,l,i])=>'<button data-act="nav" data-to="'+id+'" '+(cur===id?'aria-current="page"':'')+'>'+ic(i,26)+'<span>'+l+'</span></button>').join('')+'</nav>';
-const ocard=(o,btns)=>'<div class="card ocard"><div class="orow"><div class="nm">'+esc(o.place)+'</div><div class="amt">'+usd(o.amt)+'</div></div><div class="sb">#'+dn(o.no)+' · '+dmy(o.date)+' · '+o.time+'</div><div class="tags">'+
+const ocard=(o,btns)=>'<div class="card ocard"><div class="orow"><div class="nm">'+esc(o.place)+'</div><div class="amt">'+usd(o.amt)+'</div></div><div class="sb">#'+dn(o.no)+(o.br&&BRANCHES.length>1?' · '+esc(o.br):'')+' · '+dmy(o.date)+' · '+o.time+'</div><div class="tags">'+
   (o.st==='pending'?'<span class="tg wait">Waiting</span>':o.st==='way'?'<span class="tg way">On the way</span>':'<span class="tg ok">Delivered</span>')+(o.drv?'<span class="tg drv">'+esc(o.drv)+'</span>':'')+'</div><div class="obtns">'+btns+'</div></div>';
 const eyeB=o=>'<button class="obtn" data-act="drv-eye" data-no="'+o.no+'" aria-label="View order #'+dn(o.no)+'">'+ic('eye',24)+'</button>';
 SCR.pending=()=>{const l=dord.filter(o=>o.st==='pending');
@@ -2206,6 +2200,7 @@ document.addEventListener('click',ev=>{
 });
 const TB_FULL_ACTS=['tb-details','tb-move','tb-move-do','tb-res','tb-res-do','tb-res-cancel','tb-res-cancel-do','tb-pay','tb-pay-do','tb-print'];
 function act(a,d,el){
+  if((a==='pos-send'||a==='tb-pay-do')&&LIVE&&!OFFLINE&&!(d&&d.jit)){if(jitBusy)return;jitBusy=true;jitReserve().then(()=>{try{act(a,Object.assign({},d,{jit:'1'}),el)}finally{jitBusy=false;jitRelease()}});return}
   if(!tbFull()&&TB_FULL_ACTS.includes(a)){toast(T('Available in the Windows app'));return}
   switch(a){
   case 'menu':openDrawer();break;
@@ -2392,9 +2387,9 @@ function act(a,d,el){
     else if(p.type==='pickup'){const nm=(p.cn||'').trim(),ph=(p.cp||'').trim();if(!nm){toast('Enter the customer name');break}if(!ph){toast('Enter the customer phone number');break}
       orders.unshift({no:nextNo(),type:'pickup',date:today(),time:hm(),amt:tot,det:nm+' · '+ph,ok:true,notes:p.notes||'',pickup:{name:nm,phone:ph,time:''},items});toast('Pickup order saved')}
     else{const nm=(p.cn||'').trim(),ph=(p.cp||'').trim();if(!nm){toast('Enter the customer name');break}if(!ph){toast('Enter the customer phone number');break}if(!p.place){toast('Select a delivery place');break}
-      const no=nextNo(),amt=Math.round((tot+delFee(p))*100)/100;
-      dord.unshift({uid:newUid(),no,place:p.place,date:today(),time:hm(),amt:tot,st:'pending',drv:'',cn:nm,cp:ph,items});
-      orders.unshift({no,type:'delivery',date:today(),time:hm(),amt,det:p.place+' · '+nm,ok:true,notes:p.notes||'',place:p.place,cust:{name:nm,phone:ph},items});toast('Delivery order sent to Pending')}
+      const no=nextNo(),amt=Math.round((tot+delFee(p))*100)/100,ou=newUid();
+      dord.unshift({uid:ou,br:curBranch(),no,place:p.place,date:today(),time:hm(),amt:tot,st:'pending',drv:'',cn:nm,cp:ph,items});
+      orders.unshift({uid:ou,no,type:'delivery',date:today(),time:hm(),amt,det:p.place+' · '+nm,ok:true,notes:p.notes||'',place:p.place,cust:{name:nm,phone:ph},items});toast('Delivery order sent to Pending')}
     const wasHall=p.type==='hall';ui.pos=Object.assign(POS0(),{cat:p.cat,sub:p.sub});closeOverlay();if(wasHall&&stack.length>1)back();else render();
     {const hb=wasHall?tables.find(x=>x.id===p.table):null,od=wasHall?null:orders[0];printOrder({jfRef:od&&od.jf?od:null,no:od?od.no:0,type:p.type,typeLabel:tl,items:wasHall?hallAdd.map(i=>({id:i.id,n:i.n,q:i.q,p:i.p,nt:i.nt})):items,notes:p.notes,total:wasHall?posTot(hallAdd):Math.round((tot+delFee(p))*100)/100,fee:wasHall?0:delFee(p),table:hb?hb.name:'',cn:p.cn,cp:p.cp,place:p.place})}
     break}
@@ -2507,7 +2502,7 @@ async function offProbe(){
     const r=await fetch(window.SM_CONFIG.url+'/auth/v1/health',{headers:{apikey:window.SM_CONFIG.key},signal:ac.signal});clearTimeout(tm);if(r.status>=500)return;
     const s=(await sb.auth.getSession()).data.session;if(!s){offBadge(true,'login');return}
     saving=true;
-    try{await offResolve();await flushCore();await flushCore()}finally{saving=false}
+    try{await bumpFallback();await flushCore();await flushCore()}finally{saving=false}
     clearInterval(offT);OFFLINE=false;offBadge(false);
     await loadAll();fixBranch();poolRefill();pqStart();dsStart();brStart();opsStart();jfStart();cacheSave(true);render();toast(T('Back online - saved orders uploaded'))
   }catch(e){if(!isNetErr(e)){offBadge(true,'login')}else offBadge(true)}
@@ -2551,8 +2546,8 @@ function showAuth(){
 const winLo=days=>bizNum(bizDay())-days+1;
 let ordCov={},dordCov={},dsTs='',dsN=0;
 async function pageAll(t,mk,cols){const out=[];for(let f=0;;f+=1000){let q=sb.from(t).select(cols||'id,data');if(mk)q=mk(q);const r=await q.order('id').range(f,f+999);if(r.error)throw r.error;out.push(...r.data);if(r.data.length<1000)break}return out}
-const fetchOrders=(fromB,toB,br)=>pageAll('orders',q=>{q=q.gte('id',fromB*1e4);if(toB!=null)q=q.lt('id',(toB+1)*1e4);if(br)q=q.eq('data->>br',br);return q});
-const fetchDord=(fromB,toB,drv,done)=>pageAll('driver_orders',q=>{q=q.gte('id',fromB*1e4);if(toB!=null)q=q.lt('id',(toB+1)*1e4);if(drv)q=q.eq('data->>drv',drv);if(done)q=q.eq('data->>st','done');return q},'id,data,updated_at');
+const fetchOrders=(fromB,toB,br)=>pageAll('orders',q=>{q=q.gte('id',fromB*1e6);if(toB!=null)q=q.lt('id',(toB+1)*1e6);if(br)q=q.eq('data->>br',br);return q});
+const fetchDord=(fromB,toB,drv,done)=>pageAll('driver_orders',q=>{q=q.gte('id',fromB*1e6);if(toB!=null)q=q.lt('id',(toB+1)*1e6);if(drv)q=q.eq('data->>drv',drv);if(done)q=q.eq('data->>st','done');return q},'id,data,updated_at');
 const winBr=()=>(ROLE==='cashier'||ROLE==='captain')?curBranch():null;
 function setCov(){ordCov={};ordCov[winBr()||'*']=winLo(ROLE==='super'?1:2);dordCov={};dordCov['*']=winLo(2)}
 async function loadWin(){
@@ -2572,9 +2567,10 @@ async function ensureDord(from,drv){
   const cov=Math.min(dordCov['*']==null?1e9:dordCov['*'],dordCov[key]==null?1e9:dordCov[key]);if(fb>=cov)return;
   try{const rows=await fetchDord(fb,cov-1,drv,true);const have=new Set(dord.map(o=>o.no));rows.forEach(r=>{if(have.has(r.id))return;const o=Object.assign({},r.data,{no:r.id});dord.push(o);snap.driver_orders.set(r.id,JSON.stringify(o))});dord.sort((a,b)=>a.no-b.no);dordCov[key]=fb}catch(e){toast(T('Could not load older orders'))}}
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((a,y)=>(a[y]=x[y],a),{}):x);
-async function renumberNo(oldNo){
-  const b=Math.floor(oldNo/1e4),r=await sb.rpc('reserve_nos',{p_key:'o'+b,p_count:1});if(r.error||r.data==null)throw r.error||new Error('network: could not reserve a number');
-  const nn=b*1e4+Number(r.data);orders.forEach(o=>{if(o.no===oldNo)o.no=nn});dord.forEach(o=>{if(o.no===oldNo)o.no=nn});
+async function renumberNo(oldNo,uid){
+  const b=Math.floor(oldNo/1e6),bi=Math.floor(oldNo/1e4)%100;let nn=0;
+  for(let k=0;k<8;k++){const r=await sb.rpc('reserve_nos',{p_key:'o'+b+'b'+bi,p_count:1});if(r.error||r.data==null)throw r.error||new Error('network: could not reserve a number');nn=b*1e6+bi*1e4+Number(r.data);if(!noUsed(nn))break}
+  const mine=o=>o.no===oldNo&&(!uid||o.uid===uid);orders.forEach(o=>{if(mine(o))o.no=nn});dord.forEach(o=>{if(mine(o))o.no=nn});
   try{toast(T('An order number was changed because another device used it'))}catch(e){}return nn}
 async function loadAll(){
   const pr=await sb.from('profiles').select('role,driver_name,emp_id').maybeSingle();
@@ -2592,13 +2588,13 @@ async function loadAll(){
   await loadWin();
 }
 function bootUi(){
-  loaded=true;poolLoad();poolRefill();ui.earn=null;pqStart();dsStart();brStart();opsStart();jfStart();
+  loaded=true;poolRefill();ui.earn=null;pqStart();dsStart();brStart();opsStart();jfStart();
   stack=[ROLE==='employee'||(ROLE==='cashier'&&EMP_ID&&isMobileDev())?{id:'mylog',p:{id:EMP_ID}}:{id:ROLE==='master'?'master':ROLE==='driver'?'way':ROLE==='captain'?'tables':ROLE==='cashier'?'cashier':ROLE==='super'?firstNav():'pending',p:{}}];
   render();schedSave();cacheSave()}
 async function enter(session){
   ME=session.user;try{lang=localStorage.getItem('sm-lang-'+ME.id)==='en'?'en':'ar';localStorage.setItem('sm-lang',lang)}catch(e){lang='ar'}applyLang();try{window.smDesktop&&smDesktop.setFullscreen&&smDesktop.setFullscreen(true)}catch(e){}$('#auth').hidden=true;$('#screen').innerHTML='<div class="auth-load">'+T('Loading your data…')+'</div>';
   try{
-    {const pc=offOk()?offRead('data'):null;if(pc&&pc.uid===ME.id&&offDiffs(pc)>0){offRestore(pc);await offResolve();await flushCore()}}
+    {const pc=offOk()?offRead('data'):null;if(pc&&pc.uid===ME.id&&offDiffs(pc)>0){offRestore(pc);await flushCore()}}
     await loadAll();bootUi();if(ROLE==='master')mrefresh()}
   catch(e){
     const pc=offOk()?offRead('data'):null;
@@ -2624,7 +2620,7 @@ async function flushOnce(){
               if(r1.error.code!=='23505')throw r1.error;
               const ex=await sb.from(c.t).select('data').eq('id',x.id).maybeSingle();if(ex.error)throw ex.error;
               if(ex.data&&canon(ex.data.data)===canon(x.data)){old.set(x.id,JSON.stringify(x.data));continue}
-              await renumberNo(x.id);redo=true}
+              await renumberNo(x.id,x.data&&x.data.uid);redo=true}
             if(redo){const e=new Error('redo');e.redo=true;throw e}
           }else throw r.error}
       }
@@ -2637,7 +2633,7 @@ async function flushOnce(){
 async function flushCore(){for(let k=0;k<6;k++){try{await flushOnce();return}catch(e){if(e&&e.redo)continue;throw e}}throw new Error('network: could not settle order numbers')}
 async function flush(){
   if(!LIVE||!loaded)return;if(OFFLINE){cacheSave(true);return}if(saving){saveAgain=true;return}saving=true;
-  try{await flushCore();cacheSave()}catch(e){if(offOk()&&isNetErr(e))goOffline();else toast(T('Could not save. Your last change may be lost.'))}
+  try{if(Object.keys(FB).length)await bumpFallback();await flushCore();cacheSave()}catch(e){if(offOk()&&isNetErr(e))goOffline();else toast(T('Could not save. Your last change may be lost.'))}
   saving=false;if(saveAgain){saveAgain=false;schedSave()}
 }
 function schedSave(){if(!LIVE||!loaded)return;clearTimeout(saveT);saveT=setTimeout(flush,600)}

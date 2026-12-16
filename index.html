@@ -1448,10 +1448,12 @@ function posExtra(p){
   const cust='<div class="two-in"><div><div class="fl" style="margin-bottom:6px">Customer name</div><input class="field" id="pos-cn" dir="auto" placeholder="Customer name" value="'+esc(p.cn||'')+'"></div><div><div class="fl" style="margin-bottom:6px">Phone</div><input class="field" id="pos-cp" type="tel" inputmode="tel" placeholder="07…" dir="ltr" value="'+esc(p.cp||'')+'"></div></div>';
   if(p.type==='hall'){const tb=tables.find(x=>x.id===p.table);return tb?'<div class="fl" style="margin:0">Table</div><div class="tb-fixed" dir="auto"><b>'+esc(tb.name)+'</b><span>'+(tbBusy(tb)?T('Occupied'):T('Available'))+'</span></div>':'<div class="small" style="margin:0">Open the Tables page and press Take order on a table.</div>'}
   if(p.type==='pickup')return cust;
-  if(p.type==='delivery')return cust+(places.length?'<div class="fl" style="margin:0">Delivery place</div><div class="ddw selw"><button type="button" class="ddbtn" id="plbtn" data-act="pl-toggle" aria-haspopup="listbox" aria-expanded="false" style="min-height:48px;padding:0 16px 0 34px;text-align:right;display:flex;align-items:center;justify-content:space-between;direction:rtl"><span dir="auto">'+(p.place?esc(p.place):'Select a place')+'</span><span class="pr" dir="ltr">'+(p.place&&places.find(x=>x.name===p.place)?'JD '+Number(places.find(x=>x.name===p.place).price).toFixed(2):'')+'</span></button><div class="ddmenu" id="plmenu" role="listbox" hidden><input class="field" id="pl-q" type="search" dir="auto" placeholder="Search areas…" aria-label="Search areas" style="min-height:44px"><div class="pl-list">'+places.map(x=>'<button type="button" role="option" class="ddopt pl-opt'+(p.place===x.name?' sel':'')+'" data-act="pl-pick" data-v="'+esc(x.name)+'"><span class="n" dir="auto">'+esc(x.name)+'</span><span class="pr" dir="ltr">JD '+Number(x.price).toFixed(2)+'</span></button>').join('')+'<div class="empty pl-none" hidden>No matches</div></div></div></div>':'<div class="small" style="margin:0">No delivery places yet. Add them from Delivery places.</div>');
+  if(p.type==='delivery')return cust+(plIn(curBranch()).length?'<div class="fl" style="margin:0">Delivery place</div><div class="ddw selw"><button type="button" class="ddbtn" id="plbtn" data-act="pl-toggle" aria-haspopup="listbox" aria-expanded="false" style="min-height:48px;padding:0 16px 0 34px;text-align:right;display:flex;align-items:center;justify-content:space-between;direction:rtl"><span dir="auto">'+(p.place?esc(p.place):'Select a place')+'</span><span class="pr" dir="ltr">'+(p.place&&plIn(curBranch()).find(x=>x.name===p.place)?'JD '+Number(plIn(curBranch()).find(x=>x.name===p.place).price).toFixed(2):'')+'</span></button><div class="ddmenu" id="plmenu" role="listbox" hidden><input class="field" id="pl-q" type="search" dir="auto" placeholder="Search areas…" aria-label="Search areas" style="min-height:44px"><div class="pl-list">'+plIn(curBranch()).map(x=>'<button type="button" role="option" class="ddopt pl-opt'+(p.place===x.name?' sel':'')+'" data-act="pl-pick" data-v="'+esc(x.name)+'"><span class="n" dir="auto">'+esc(x.name)+'</span><span class="pr" dir="ltr">JD '+Number(x.price).toFixed(2)+'</span></button>').join('')+'<div class="empty pl-none" hidden>No matches</div></div></div></div>':'<div class="small" style="margin:0">No delivery places yet. Add them from Delivery places.</div>');
   return '';
 }
-const delFee=p=>{if(p.type!=='delivery'||!p.place)return 0;const pl=places.find(x=>x.name===p.place);return pl?Number(pl.price):0};
+/* delivery places belong to a branch; places saved before this had no branch and belong to the first one */
+const plIn=br=>places.filter(x=>(x.br||BRANCHES[0])===br);
+const delFee=p=>{if(p.type!=='delivery'||!p.place)return 0;const pl=plIn(curBranch()).find(x=>x.name===p.place);return pl?Number(pl.price):0};
 function wideCashier(){
   const p=ui.pos||(ui.pos=POS0());
   const secs=topCats(),q=(p.q||'').trim().toLowerCase();
@@ -1830,9 +1832,9 @@ function tbForm(title,body,act,id){openSheet('<div class="grab"></div><div class
 
 SCR.delivery=()=>{
   const ed=ui.pl.edit>=0?places[ui.pl.edit]:null;
-  return topbar()+'<main class="content"><h1 class="big" style="font-size:28px">Delivery places (main)</h1><p class="lead">Destinations and prices for this branch.<br>They appear in delivery orders.</p>'+
+  return topbar()+'<main class="content"><h1 class="big" style="font-size:28px">Delivery places <span style="font-size:18px;font-weight:600;opacity:.65">· '+esc(curBranch())+'</span></h1><p class="lead">Destinations and prices for this branch.<br>They appear in delivery orders.</p>'+
    '<div class="card addbox"><div class="full"><label for="pn">Place name</label><input class="in" id="pn" placeholder="e.g. Downtown" value="'+esc(ed?ed.name:'')+'" dir="auto"></div><div><label for="pp">Delivery price</label><input class="in" id="pp" type="number" step="0.25" min="0" inputmode="decimal" placeholder="0.00" value="'+(ed?ed.price:'')+'"></div><button class="btn deep" style="min-height:52px;border-radius:14px;font-size:16px;padding:0 26px" data-act="pl-save">'+(ed?'Save':'+ Add')+'</button></div>'+
-   '<div id="pl">'+places.map((p,i)=>'<div class="li"><div class="nm grow" dir="auto" style="font-size:16px">'+esc(p.name)+'</div><span class="price">JD'+Number(p.price).toFixed(2)+'</span><button class="sq-btn" data-act="pl-edit" data-i="'+i+'" aria-label="Edit '+esc(p.name)+'">'+ic('pencil',19)+'</button><button class="sq-btn red" data-act="pl-del" data-i="'+i+'" aria-label="Delete '+esc(p.name)+'">'+ic('trash',19)+'</button></div>').join('')+'</div></main>';
+   '<div id="pl">'+places.map((p,i)=>({p,i})).filter(o=>(o.p.br||BRANCHES[0])===curBranch()).map(({p,i})=>'<div class="li"><div class="nm grow" dir="auto" style="font-size:16px">'+esc(p.name)+'</div><span class="price">JD'+Number(p.price).toFixed(2)+'</span><button class="sq-btn" data-act="pl-edit" data-i="'+i+'" aria-label="Edit '+esc(p.name)+'">'+ic('pencil',19)+'</button><button class="sq-btn red" data-act="pl-del" data-i="'+i+'" aria-label="Delete '+esc(p.name)+'">'+ic('trash',19)+'</button></div>').join('')+'</div></main>';
 };
 
 /* ---------- screens: printers ---------- */
@@ -2434,7 +2436,7 @@ function act(a,d,el){
   case 'pl-save':{
     const n=$('#pn').value.trim(),pr=parseFloat($('#pp').value);
     if(!n){toast('Enter the place name');break}if(isNaN(pr)||pr<0){toast('Enter the delivery price');break}
-    if(ui.pl.edit>=0){places[ui.pl.edit]={name:n,price:pr};ui.pl.edit=-1;toast('Place updated')}else{places.unshift({name:n,price:pr});toast('Place added')}
+    if(ui.pl.edit>=0){places[ui.pl.edit]=Object.assign({},places[ui.pl.edit],{name:n,price:pr,br:places[ui.pl.edit].br||curBranch()});ui.pl.edit=-1;toast('Place updated')}else{places.unshift({name:n,price:pr,br:curBranch()});toast('Place added')}
     render();break}
   case 'pl-edit':ui.pl.edit=Number(d.i);render();window.scrollTo(0,0);$('#pn').focus();break;
   case 'pl-del':{const p=places[d.i];confirmDlg('Delete place','You are about to delete the delivery place <b dir="auto">'+esc(p.name)+'</b>.','pl-del-do','Delete','data-i="'+d.i+'"',true);break}

@@ -1276,22 +1276,25 @@ SCR.transfer=p=>{
 /* ---------- screens: delivery places ---------- */
 /* ---------- screens: menu management ---------- */
 const catName=id=>{const c=mcats.find(x=>x.id===id);return c?c.name:''};
-const topCats=()=>mcats.filter(c=>!c.parent);
-const subsOf=id=>mcats.filter(c=>c.parent===id);
-const itemsIn=id=>mitems.filter(i=>i.cat===id);
+const mIn=x=>(x.br||BRANCHES[0])===curBranch();
+const MC=()=>mcats.filter(mIn),MI=()=>mitems.filter(mIn);
+const topCats=()=>MC().filter(c=>!c.parent);
+const subsOf=id=>MC().filter(c=>c.parent===id);
+const itemsIn=id=>MI().filter(i=>i.cat===id);
 SCR.menu=()=>{
   const m=ui.menu||(ui.menu={cat:0,sub:0,q:''});
+  if(m.cat&&!MC().some(c=>c.id===m.cat)){m.cat=0;m.sub=0}if(m.sub&&!MC().some(c=>c.id===m.sub))m.sub=0;
   const q=(m.q||'').trim().toLowerCase();
-  const list=mitems.filter(i=>(!m.cat||i.cat===m.cat)&&(!m.sub||i.sub===m.sub)&&(!q||i.name.toLowerCase().includes(q)||catName(i.cat).toLowerCase().includes(q)));
+  const list=MI().filter(i=>(!m.cat||i.cat===m.cat)&&(!m.sub||i.sub===m.sub)&&(!q||i.name.toLowerCase().includes(q)||catName(i.cat).toLowerCase().includes(q)));
   const chip=(id,name,n,edit)=>'<span class="mchip'+(m.cat===id?' on':'')+'"><button data-act="menu-cat" data-id="'+id+'" class="mc-b" dir="auto">'+esc(name)+' ('+n+')</button>'+(edit?'<button class="mc-i" data-act="cat-edit" data-id="'+id+'" aria-label="Edit '+esc(name)+'">'+ic('pencil',17)+'</button><button class="mc-i red" data-act="cat-del" data-id="'+id+'" aria-label="Delete '+esc(name)+'">'+ic('trash',17)+'</button>':'')+'</span>';
   const subs=m.cat?subsOf(m.cat):[];
-  return topbar()+'<main class="content"><h1 class="big" style="font-size:28px">Menu management</h1><div class="menu-wrap"><div class="menu-side">'+
+  return topbar()+'<main class="content"><h1 class="big" style="font-size:28px">Menu management <span style="font-size:18px;font-weight:600;opacity:.65">· '+esc(curBranch())+'</span></h1><div class="menu-wrap"><div class="menu-side">'+
    '<button class="btn deep wide" data-act="item-add">+ Add menu item</button>'+
    '<div class="grid2" style="margin-top:10px"><button class="btn ghost" data-act="cat-add">+ Add section</button><button class="btn ghost" data-act="sub-add">+ Add sub-section</button></div>'+
-   '<div class="fl">Sections</div><div class="mchips">'+chip(0,T('All'),mitems.length,false)+topCats().map(c=>chip(c.id,c.name,itemsIn(c.id).length,true)).join('')+'</div>'+
-   (subs.length?'<div class="fl">Sub-sections</div><div class="mchips sm"><span class="mchip'+(!m.sub?' on':'')+'"><button class="mc-b" data-act="menu-sub" data-id="0">'+T('All')+'</button></span>'+subs.map(c=>'<span class="mchip'+(m.sub===c.id?' on':'')+'"><button class="mc-b" data-act="menu-sub" data-id="'+c.id+'" dir="auto">'+esc(c.name)+' ('+mitems.filter(i=>i.sub===c.id).length+')</button><button class="mc-i" data-act="cat-edit" data-id="'+c.id+'" aria-label="Edit '+esc(c.name)+'">'+ic('pencil',17)+'</button><button class="mc-i red" data-act="cat-del" data-id="'+c.id+'" aria-label="Delete '+esc(c.name)+'">'+ic('trash',17)+'</button></span>').join('')+'</div>':'')+
+   '<div class="fl">Sections</div><div class="mchips">'+chip(0,T('All'),MI().length,false)+topCats().map(c=>chip(c.id,c.name,itemsIn(c.id).length,true)).join('')+'</div>'+
+   (subs.length?'<div class="fl">Sub-sections</div><div class="mchips sm"><span class="mchip'+(!m.sub?' on':'')+'"><button class="mc-b" data-act="menu-sub" data-id="0">'+T('All')+'</button></span>'+subs.map(c=>'<span class="mchip'+(m.sub===c.id?' on':'')+'"><button class="mc-b" data-act="menu-sub" data-id="'+c.id+'" dir="auto">'+esc(c.name)+' ('+MI().filter(i=>i.sub===c.id).length+')</button><button class="mc-i" data-act="cat-edit" data-id="'+c.id+'" aria-label="Edit '+esc(c.name)+'">'+ic('pencil',17)+'</button><button class="mc-i red" data-act="cat-del" data-id="'+c.id+'" aria-label="Delete '+esc(c.name)+'">'+ic('trash',17)+'</button></span>').join('')+'</div>':'')+
    '</div><div class="menu-main"><input class="field" id="mq" type="search" placeholder="Search items…" value="'+esc(m.q||'')+'" data-bind="menu.q" aria-label="Search items" style="margin:12px 0">'+
-   '<div id="mlist">'+(list.length?list.map(i=>'<div class="li"><div class="grow" style="min-width:0"><div class="nm" dir="auto" style="font-size:17px;overflow-wrap:anywhere">'+esc(i.name)+'</div><div class="sb" dir="auto">'+esc(catName(i.cat)||'—')+(i.sub?' · '+esc(catName(i.sub)):'')+(printers.length&&!i.route?' · <span style="color:#b3261e">'+T('Printer not set')+'</span>':'')+'</div></div><span class="price">JD'+Number(i.price).toFixed(2)+'</span><button class="sq-btn" data-act="item-edit" data-id="'+i.id+'" aria-label="Edit '+esc(i.name)+'">'+ic('pencil',19)+'</button><button class="sq-btn red" data-act="item-del" data-id="'+i.id+'" aria-label="Delete '+esc(i.name)+'">'+ic('trash',19)+'</button></div>').join(''):'<div class="empty">'+(mitems.length?'No items match.':'No menu items yet. Add your first item.')+'</div>')+'</div></div></div></main>';
+   '<div id="mlist">'+(list.length?list.map(i=>'<div class="li"><div class="grow" style="min-width:0"><div class="nm" dir="auto" style="font-size:17px;overflow-wrap:anywhere">'+esc(i.name)+'</div><div class="sb" dir="auto">'+esc(catName(i.cat)||'—')+(i.sub?' · '+esc(catName(i.sub)):'')+(printers.length&&!i.route?' · <span style="color:#b3261e">'+T('Printer not set')+'</span>':'')+'</div></div><span class="price">JD'+Number(i.price).toFixed(2)+'</span><button class="sq-btn" data-act="item-edit" data-id="'+i.id+'" aria-label="Edit '+esc(i.name)+'">'+ic('pencil',19)+'</button><button class="sq-btn red" data-act="item-del" data-id="'+i.id+'" aria-label="Delete '+esc(i.name)+'">'+ic('trash',19)+'</button></div>').join(''):'<div class="empty">'+(MI().length?'No items match.':'No menu items yet. Add your first item.')+'</div>')+'</div></div></div></main>';
 };
 const catOpts=(sel,withNone)=>(withNone?'<option value="0">—</option>':'')+topCats().map(c=>'<option value="'+c.id+'" '+(sel===c.id?'selected':'')+'>'+esc(c.name)+'</option>').join('');
 const subOpts=(cat,sel)=>'<option value="0">—</option>'+subsOf(cat).map(c=>'<option value="'+c.id+'" '+(sel===c.id?'selected':'')+'>'+esc(c.name)+'</option>').join('');
@@ -1428,7 +1431,7 @@ const tbBusy=t=>t.st==='busy';
 function mobileCashier(){
   const p=ui.pos||(ui.pos=POS0());
   const q=(p.q||'').trim().toLowerCase(),secs=topCats(),subs=p.cat?subsOf(p.cat):[];
-  const list=mitems.filter(i=>(!p.cat||i.cat===p.cat)&&(!p.sub||i.sub===p.sub)&&(!q||i.name.toLowerCase().includes(q)));
+  const list=MI().filter(i=>(!p.cat||i.cat===p.cat)&&(!p.sub||i.sub===p.sub)&&(!q||i.name.toLowerCase().includes(q)));
   const qty=id=>{const l=p.items.find(x=>x.id===id);return l?l.q:0};
   const tb=p.type==='hall'&&p.table?tables.find(t=>t.id===p.table):null;
   const modeLbl=TYPES.find(x=>x[0]===p.type)[1]+(tb?' · '+tb.name:p.type==='delivery'&&p.place?' · '+p.place:'');
@@ -1436,9 +1439,9 @@ function mobileCashier(){
   const cnt=posCnt(p.items);
   return topbar()+'<main class="content pos"><div class="pos-wrap"><div class="pos-main"><div class="orow"><h1 class="big" style="font-size:28px;margin:0">Cashier</h1><button class="pos-mode" data-act="pos-open" aria-label="Order settings">'+esc(modeLbl)+'</button></div>'+
    '<input class="field" id="pq" type="search" placeholder="Search items…" value="'+esc(p.q||'')+'" data-bind="pos.q" aria-label="Search items" style="margin:12px 0 10px">'+
-   (secs.length?'<div class="pos-secs">'+sec(0,T('All'),mitems.length,'pos-cat',!p.cat)+secs.map(c=>sec(c.id,c.name,itemsIn(c.id).length,'pos-cat',p.cat===c.id)).join('')+'</div>':'')+
-   (subs.length?'<div class="pos-secs sm">'+sec(0,T('All'),itemsIn(p.cat).length,'pos-sub',!p.sub)+subs.map(c=>sec(c.id,c.name,mitems.filter(i=>i.sub===c.id).length,'pos-sub',p.sub===c.id)).join('')+'</div>':'')+
-   (list.length?'<div class="pos-grid">'+list.map(i=>{const n=qty(i.id),o=isOutItem(i);return '<button class="pos-item'+(n?' on':'')+(o?' out':'')+'" data-act="pos-add" data-id="'+i.id+'" data-lp="i:'+i.id+'"><span class="pn" dir="auto">'+(o?'🚫 ':'')+esc(i.name)+'</span><span class="pp">JD '+Number(i.price).toFixed(2)+'</span>'+(n?'<span class="pq">'+n+'</span>':'')+'</button>'}).join('')+'</div>':'<div class="empty">'+(mitems.length?'No items match.':'The menu is empty. Add items from Menu first.')+'</div>')+
+   (secs.length?'<div class="pos-secs">'+sec(0,T('All'),MI().length,'pos-cat',!p.cat)+secs.map(c=>sec(c.id,c.name,itemsIn(c.id).length,'pos-cat',p.cat===c.id)).join('')+'</div>':'')+
+   (subs.length?'<div class="pos-secs sm">'+sec(0,T('All'),itemsIn(p.cat).length,'pos-sub',!p.sub)+subs.map(c=>sec(c.id,c.name,MI().filter(i=>i.sub===c.id).length,'pos-sub',p.sub===c.id)).join('')+'</div>':'')+
+   (list.length?'<div class="pos-grid">'+list.map(i=>{const n=qty(i.id),o=isOutItem(i);return '<button class="pos-item'+(n?' on':'')+(o?' out':'')+'" data-act="pos-add" data-id="'+i.id+'" data-lp="i:'+i.id+'"><span class="pn" dir="auto">'+(o?'🚫 ':'')+esc(i.name)+'</span><span class="pp">JD '+Number(i.price).toFixed(2)+'</span>'+(n?'<span class="pq">'+n+'</span>':'')+'</button>'}).join('')+'</div>':'<div class="empty">'+(MI().length?'No items match.':'The menu is empty. Add items from Menu first.')+'</div>')+
    '</div><aside class="pos-side">'+posPanel()+'</aside></div>'+(cnt?'<div class="bottom-bar pos-bar"><button class="btn deep wide" data-act="pos-open"><span>View order</span><span class="pos-cnt">'+cnt+'</span><span style="margin-inline-start:auto">'+money(posTot(p.items))+'</span></button></div>':'')+'</main>';
 }
 SCR.cashier=()=>isWide()?wideCashier():mobileCashier();
@@ -1460,13 +1463,13 @@ function wideCashier(){
   if(!p.cat&&secs.length)p.cat=secs[0].id;
   const qty=id=>{const l=p.items.find(x=>x.id===id);return l?l.q:0};
   const itile=i=>{const n=qty(i.id),o=isOutItem(i);return '<button class="pf-tile'+(n?' on':'')+(o?' out':'')+'" data-act="pos-add" data-id="'+i.id+'" data-lp="i:'+i.id+'"><span class="pn" dir="auto">'+(o?'🚫 ':'')+esc(i.name)+'</span><span class="pp">JD '+Number(i.price).toFixed(2)+'</span>'+'</button>'};
-  const ftile=c=>'<button class="pf-tile folder'+(isOutCat(c)?' out':'')+'" data-act="pos-sub" data-id="'+c.id+'" data-lp="c:'+c.id+'">'+FOLDER+'<span class="pn" dir="auto">'+(isOutCat(c)?'🚫 ':'')+esc(c.name)+'</span><span class="pp">'+mitems.filter(i=>i.sub===c.id).length+' '+T('items')+'</span></button>';
+  const ftile=c=>'<button class="pf-tile folder'+(isOutCat(c)?' out':'')+'" data-act="pos-sub" data-id="'+c.id+'" data-lp="c:'+c.id+'">'+FOLDER+'<span class="pn" dir="auto">'+(isOutCat(c)?'🚫 ':'')+esc(c.name)+'</span><span class="pp">'+MI().filter(i=>i.sub===c.id).length+' '+T('items')+'</span></button>';
   let tiles='',crumb='';
   const cc=secs.find(c=>c.id===p.cat);
-  if(q){tiles=mitems.filter(i=>i.name.toLowerCase().includes(q)).map(itile).join('')}
-  else{tiles=(p.cat?subsOf(p.cat):[]).map(ftile).join('')+mitems.filter(i=>i.cat===p.cat&&!i.sub).map(itile).join('');crumb=cc?esc(cc.name):''}
+  if(q){tiles=MI().filter(i=>i.name.toLowerCase().includes(q)).map(itile).join('')}
+  else{tiles=(p.cat?subsOf(p.cat):[]).map(ftile).join('')+MI().filter(i=>i.cat===p.cat&&!i.sub).map(itile).join('');crumb=cc?esc(cc.name):''}
   let subPanel='';if(!(p.sub&&!q))ui.subShown=0;
-  if(p.sub&&!q){const sc=mcats.find(c=>c.id===p.sub);if(sc){const fresh=ui.subShown!==p.sub;ui.subShown=p.sub;subPanel='<div class="pf-subbg" data-act="pos-sub" data-id="0"></div><div class="pf-sub'+(fresh?' anim':'')+'"><div class="sh"><b dir="auto">'+esc(sc.name)+'</b><button data-act="pos-sub" data-id="0" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button></div>'+(opCanEdit()?'<div class="pf-ops sp"><button class="pf-opb open" data-act="op-sub" data-v="open" data-id="'+p.sub+'">'+T('Open all')+'</button><button class="pf-opb close" data-act="op-sub" data-v="close" data-id="'+p.sub+'">'+T('Close all')+'</button></div>':'')+'<div class="sl">'+mitems.filter(i=>i.sub===p.sub).map(i=>{const n=qty(i.id),o=isOutItem(i);return '<button class="sr'+(n?' on':'')+(o?' out':'')+'" data-act="pos-add" data-id="'+i.id+'" data-lp="i:'+i.id+'"><span class="nm" dir="auto">'+(o?'🚫 ':'')+esc(i.name)+'</span><span class="pr">'+Number(i.price).toFixed(2)+'</span><span class="pl">+</span></button>'}).join('')+'</div></div>'}}
+  if(p.sub&&!q){const sc=mcats.find(c=>c.id===p.sub);if(sc){const fresh=ui.subShown!==p.sub;ui.subShown=p.sub;subPanel='<div class="pf-subbg" data-act="pos-sub" data-id="0"></div><div class="pf-sub'+(fresh?' anim':'')+'"><div class="sh"><b dir="auto">'+esc(sc.name)+'</b><button data-act="pos-sub" data-id="0" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button></div>'+(opCanEdit()?'<div class="pf-ops sp"><button class="pf-opb open" data-act="op-sub" data-v="open" data-id="'+p.sub+'">'+T('Open all')+'</button><button class="pf-opb close" data-act="op-sub" data-v="close" data-id="'+p.sub+'">'+T('Close all')+'</button></div>':'')+'<div class="sl">'+MI().filter(i=>i.sub===p.sub).map(i=>{const n=qty(i.id),o=isOutItem(i);return '<button class="sr'+(n?' on':'')+(o?' out':'')+'" data-act="pos-add" data-id="'+i.id+'" data-lp="i:'+i.id+'"><span class="nm" dir="auto">'+(o?'🚫 ':'')+esc(i.name)+'</span><span class="pr">'+Number(i.price).toFixed(2)+'</span><span class="pl">+</span></button>'}).join('')+'</div></div>'}}
   const tot=posTot(p.items),fee=delFee(p),sec=secs.map(c=>'<button class="pf-sec'+(p.cat===c.id&&!q?' on':'')+(isOutCat(c)?' out':'')+'" data-act="pos-cat" data-id="'+c.id+'" data-lp="c:'+c.id+'" dir="auto">'+(isOutCat(c)?'🚫 ':'')+esc(c.name)+'</button>').join('');
   const keys=['1','2','3','4','5','6','7','8','9','0','.','C'].map(k=>'<button class="pf-key'+(k==='C'?' c':'')+'" data-act="pos-key" data-v="'+k+'">'+k+'</button>').join('');
   const NOTE_IC='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>';
@@ -1544,7 +1547,7 @@ function printTicket(o){
   }catch(e){}
 }
 /* ---------- printing: routing, ticket image, sending ---------- */
-function itemRoute(i){const m=(i.id&&mitems.find(x=>x.id===i.id))||mitems.find(x=>x.name===i.n);return m?effRoute(m):'cash'}
+function itemRoute(i){const m=(i.id&&mitems.find(x=>x.id===i.id))||MI().find(x=>x.name===i.n)||mitems.find(x=>x.name===i.n);return m?effRoute(m):'cash'}
 // Who prints what: full copies by order type, kitchen copies by item. A dependent item follows the last independent item added before it
 // (or the first independent item if none came before). Edited orders reprint only the full copies.
 
@@ -2226,7 +2229,7 @@ function act(a,d,el){
   case 'iv-save':ivRead();setInvLogo();toast('Saved');render();setTimeout(ivPreview,50);break;
   case 'iv-nologo':ivRead();invs.logo='';invLogoImg=null;render();setTimeout(ivPreview,50);break;
   case 'op-all':{const c=d.v==='close';confirmDlg(c?'Close all products':'Open all products',c?'All products of this branch will show as sold out today.':'All products of this branch will be available again.','op-all-do',c?'Close all':'Open all','data-v="'+d.v+'"',c)}break;
-  case 'op-all-do':{const n=opsCopy(),b=opsBr();if(n.day!==bizDay()){n.day=bizDay();n.out={}}n.out[b]=d.v==='close'?{i:mitems.map(x=>x.id),c:[]}:{i:[],c:[]};ops=n;closeOverlay();render();toast(d.v==='close'?'All products closed':'All products opened')}break;
+  case 'op-all-do':{const n=opsCopy(),b=opsBr();if(n.day!==bizDay()){n.day=bizDay();n.out={}}n.out[b]=d.v==='close'?{i:MI().map(x=>x.id),c:[]}:{i:[],c:[]};ops=n;closeOverlay();render();toast(d.v==='close'?'All products closed':'All products opened')}break;
   case 'op-sub':{const id=Number(d.id),on=d.v==='close',n=opsCopy(),b=opsBr();if(n.day!==bizDay()){n.day=bizDay();n.out={}}const l=n.out[b]||(n.out[b]={i:[],c:[]}),ids=mitems.filter(x=>x.sub===id).map(x=>x.id);
     l.i=l.i.filter(x=>!ids.includes(x));if(on)l.i=l.i.concat(ids);else l.c=l.c.filter(x=>x!==id);ops=n;render();toast(on?'All products closed':'All products opened')}break;
   case 'op-close':opSetOut(d.key,true);closeOverlay();render();toast(opKey(d.key).k==='i'?'Product closed':'Section closed');break;
@@ -2250,7 +2253,7 @@ function act(a,d,el){
     if((o.date?bizOf(o.date,o.time):bizDay())!==bizDay()){toast('Orders from previous days cannot be edited');break}
     const dr=dord.find(x=>x.no===o.no),its=o.items||(dr&&dr.items);
     if(!its||!its.length||o.type==='hall'||o.type==='takeaway'){toast('This order cannot be edited');break}
-    const used={};let k=0;const lines=its.map(i=>{const m=mitems.find(x=>x.name===i.n);let id=m&&!used[m.id]?m.id:-(++k);used[id]=1;return {id,n:i.n,p:i.p,q:i.q,nt:i.nt||''}});
+    const used={};let k=0;const lines=its.map(i=>{const m=MI().find(x=>x.name===i.n)||mitems.find(x=>x.name===i.n);let id=m&&!used[m.id]?m.id:-(++k);used[id]=1;return {id,n:i.n,p:i.p,q:i.q,nt:i.nt||''}});
     ui.pos=Object.assign(POS0(),{type:o.type,items:lines,notes:o.notes||'',cn:(o.cust&&o.cust.name)||(o.pickup&&o.pickup.name)||'',cp:(o.cust&&o.cust.phone)||(o.pickup&&o.pickup.phone)||'',place:o.place||(dr&&dr.place)||'',edit:o.no});
     ui.histOpen=false;render();toast(T('Editing order')+' #'+dn(o.no));break}
   case 'pos-edit-exit':ui.pos=Object.assign(POS0(),{cat:ui.pos.cat,sub:ui.pos.sub});render();break;
@@ -2419,7 +2422,7 @@ function act(a,d,el){
   case 'item-edit':itemSheet(Number(d.id));break;
   case 'item-save':{const n=$('#mi-n').value.trim(),pr=parseFloat($('#mi-p').value);if(!n){toast('Enter the item name');break}if(!isFinite(pr)||pr<0){toast('Enter a valid price');break}
     const o={name:n,cat:Number($('#mi-c').value),sub:Number($('#mi-s').value)||0,price:Math.round(pr*100)/100,route:(rv=>rv==='cash'||rv==='dep'?rv:Number(rv))($('#mi-r').value)},id=Number(d.id);ui.lastRoute=o.route;
-    if(id)Object.assign(mitems.find(x=>x.id===id),o);else mitems.push(Object.assign({id:mid++},o));
+    if(id)Object.assign(mitems.find(x=>x.id===id),o);else mitems.push(Object.assign({id:mid++,br:curBranch()},o));
     closeOverlay();render();toast(id?'Item updated':'Item added');break}
   case 'item-del':{const i=mitems.find(x=>x.id===Number(d.id));confirmDlg('Delete menu item','You are about to delete <b dir="auto">'+esc(i.name)+'</b> from the menu.','item-del-do','Delete','data-id="'+i.id+'"',true);break}
   case 'item-del-do':mitems=mitems.filter(x=>x.id!==Number(d.id));closeOverlay();render();toast('Item deleted');break;
@@ -2427,8 +2430,8 @@ function act(a,d,el){
   case 'sub-add':catSheet(0,true);break;
   case 'cat-edit':catSheet(Number(d.id));break;
   case 'cat-save':{const n=$('#ct-n').value.trim();if(!n){toast('Enter a name');break}const id=Number(d.id),isSub=d.sub==='1',par=isSub?Number($('#ct-p').value):0;
-    if(mcats.some(c=>c.id!==id&&c.parent===par&&c.name.toLowerCase()===n.toLowerCase())){toast('This name already exists');break}
-    if(id){const c=mcats.find(x=>x.id===id);c.name=n;if(isSub&&c.parent!==par){c.parent=par;mitems.forEach(i=>{if(i.sub===id)i.cat=par})}}else mcats.push({id:mid++,name:n,parent:par});
+    if(MC().some(c=>c.id!==id&&c.parent===par&&c.name.toLowerCase()===n.toLowerCase())){toast('This name already exists');break}
+    if(id){const c=mcats.find(x=>x.id===id);c.name=n;if(isSub&&c.parent!==par){c.parent=par;mitems.forEach(i=>{if(i.sub===id)i.cat=par})}}else mcats.push({id:mid++,name:n,parent:par,br:curBranch()});
     closeOverlay();render();toast('Saved');break}
   case 'cat-del':{const c=mcats.find(x=>x.id===Number(d.id));const has=c.parent?mitems.some(i=>i.sub===c.id):(itemsIn(c.id).length||subsOf(c.id).length);confirmDlg(c.parent?'Delete sub-section':'Delete section','You are about to delete <b dir="auto">'+esc(c.name)+'</b>'+(has?'. Everything inside it will be removed too.':'.'),'cat-del-do','Delete','data-id="'+c.id+'"',true);break}
   case 'cat-del-do':{const id=Number(d.id),c=mcats.find(x=>x.id===id);if(c.parent){mitems=mitems.filter(i=>i.sub!==id);mcats=mcats.filter(x=>x.id!==id)}else{mitems=mitems.filter(i=>i.cat!==id);mcats=mcats.filter(x=>x.id!==id&&x.parent!==id)}

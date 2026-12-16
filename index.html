@@ -1338,6 +1338,7 @@ async function jfSend(o){
   if(!jf.on||!LIVE||!o||!o.jf||o.jf.st==='ok'||o.jf.st==='err'||o.ok===false||jfBusy.has(o.jf.u))return;
   const u=o.jf.u;jfBusy.add(u);
   try{
+    if(!o.jf.i){const q=await sb.rpc('reserve_nos',{p_key:'icv',p_count:1});if(q.error||q.data==null)return;o.jf.i=Number(q.data);schedSave()}
     const items=(o.items||[]).map(i=>({n:i.n,q:Number(i.q)||1,p:Number(i.p)||0})),sum=items.reduce((a,i)=>a+i.q*i.p,0),fee=Math.round((Number(o.amt)-sum)*1000)/1000,dt=/^\d{4}-\d{2}-\d{2}$/.test(o.date)?o.date:today();
     const r=await jfCall({action:'submit',order:{id:dt.replace(/-/g,'')+'-'+(Math.max(0,BRANCHES.indexOf(o.br||BRANCHES[0]))+1)+'-'+o.no,uuid:u,icv:o.jf.i,date:dt,items,fee:fee>0.0005?fee:0,cn:(o.cust&&o.cust.name)||''}});
     if(r.ok){const q=r.qr||'';if(/^iVBOR/.test(q))await jfLoadImg(q);o.jf={u,i:o.jf.i,st:'ok',qr:q,num:r.num||''}}
@@ -1388,12 +1389,37 @@ const typeArea=ty=>ty==='outdoor'?'out':'in';
 /* Order numbers restart at #1 every business day (06:00). The saved id is day*10000+number so it stays unique. */
 const bizNum=d=>{const [y,m,x]=d.split('-').map(Number);return Math.round((Date.UTC(y,m-1,x)-Date.UTC(2025,0,1))/864e5)+1};
 const dn=n=>n>=1e6?n%1e4:n;
-const nextNo=()=>{const b=bizNum(bizDay()),base=b*1e4;let mx=0;[...orders,...dord].forEach(o=>{if(Math.floor(o.no/1e4)===b)mx=Math.max(mx,o.no%1e4)});return base+mx+1};
+/* ---- order numbers: each device reserves a small block of numbers from the server, so two devices can never use the same number ---- */
+let nPool=null,nBusy=false;
+const POOL_N=window.smDesktop?30:10,POOL_LOW=window.smDesktop?10:4;
+const poolLeft=()=>nPool?Math.max(0,nPool.e-nPool.n+1)+(nPool.q||[]).reduce((a,r)=>a+r[1]-r[0]+1,0):0;
+function poolLoad(){try{const p=JSON.parse(localStorage.getItem('sm-pool')||'null');nPool=p&&ME&&p.u===ME.id&&p.b===bizNum(bizDay())?p:null}catch(e){nPool=null}}
+function poolSave(){try{localStorage.setItem('sm-pool',JSON.stringify(nPool))}catch(e){}}
+async function poolRefill(){
+  if(nBusy||!LIVE||OFFLINE||!ME||typeof sb==='undefined')return;const b=bizNum(bizDay());poolLoad();if(poolLeft()>POOL_LOW)return;
+  nBusy=true;
+  try{const r=await sb.rpc('reserve_nos',{p_key:'o'+b,p_count:POOL_N});
+    if(!r.error&&r.data!=null){const s=Number(r.data);poolLoad();if(nPool&&poolLeft()>0)nPool.q=(nPool.q||[]).concat([[s,s+POOL_N-1]]);else nPool={u:ME.id,b,n:s,e:s+POOL_N-1,q:[]};poolSave()}}
+  catch(e){}
+  nBusy=false}
+function poolTake(peek){
+  poolLoad();if(!nPool)return 0;
+  if(nPool.n>nPool.e&&nPool.q&&nPool.q.length){const [s,e]=nPool.q[0];if(!peek){nPool.q.shift();nPool.n=s;nPool.e=e}else return s}
+  if(nPool.n>nPool.e)return 0;
+  const v=nPool.n;if(peek)return v;nPool.n++;poolSave();if(poolLeft()<=POOL_LOW)poolRefill();return v}
+const noUsed=n=>orders.some(o=>o.no===n)||dord.some(o=>o.no===n);
+const nextNo=(peek)=>{const b=bizNum(bizDay()),base=b*1e4;let v=poolTake(peek);
+  if(!peek)for(let k=0;k<20&&v>0&&noUsed(base+v);k++)v=poolTake(false);
+  if(v>0&&v<=9999&&!noUsed(base+v))return base+v;
+  /* no reserved number (offline for a long time): use the next free number here; a clash is fixed automatically when the order is uploaded */
+  let mx=0;[...orders,...dord].forEach(o=>{if(Math.floor(o.no/1e4)===b)mx=Math.max(mx,o.no%1e4)});return base+mx+1};
+const peekNo=()=>nextNo(true);
 /* orders belong to a branch: staff see only their own branch, the manager sees the branch picked in the menu */
 const curBranch=()=>(ROLE==='cashier'||ROLE==='captain')?((typeof emp==='function'&&emp(EMP_ID)||{}).branch||BRANCHES[0]):(ui.fb==='All'?BRANCHES[0]:ui.fb);
 const brFilter=()=>(ROLE==='cashier'||ROLE==='captain')?curBranch():(ui.fb==='All'?null:ui.fb);
 const brOk=o=>{const b=brFilter();return !b||o.br===b};
-{const _u=orders.unshift.bind(orders);orders.unshift=function(...a){a.forEach(o=>{if(o&&o.no!=null){if(!o.br)o.br=curBranch();if(!o.by)o.by=curUserName();if(jf.on&&!o.jf)o.jf={u:jfUuid(),i:jfNextIcv(),st:'pending'}}});return _u(...a)}}
+const newUid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+{const _u=orders.unshift.bind(orders);orders.unshift=function(...a){a.forEach(o=>{if(o&&o.no!=null){if(!o.uid)o.uid=newUid();if(!o.br)o.br=curBranch();if(!o.by)o.by=curUserName();if(jf.on&&!o.jf)o.jf={u:jfUuid(),i:0,st:'pending'}}});return _u(...a)}}
 const histOrders=d=>orders.filter(o=>(o.date?bizOf(o.date,o.time):bizDay())===d&&brOk(o)).sort((a,b)=>b.no-a.no);
 const POS0=()=>({type:'branch',table:0,place:'',cn:'',cp:'',pt:'',items:[],notes:'',cat:0,sub:0,q:'',sel:0,kb:''});
 const posTot=l=>Math.round(l.reduce((a,i)=>a+i.p*i.q,0)*100)/100;
@@ -1470,7 +1496,7 @@ function histPanel(){
   const lab={delivery:'Delivery',hall:'Hall',takeaway:'Takeaway',pickup:'Pickup',outdoor:'Outdoor hall',branch:'Inside branch'};
   const tabs=[['all','All'],['branch','Inside branch'],['outdoor','Outdoor hall'],['pickup','Pickup'],['delivery','Delivery'],['hall','Hall'],['edited','Edited'],['deleted','Deleted']];
   const cnt=k=>all.filter(x=>flt(x,k)).length;
-  const rows=all.map(x=>'<div class="li hrow'+(x.del?' dl':'')+'" data-act="hist-edit" data-no="'+x.no+'" data-dn="'+dn(x.no)+'" data-t="'+x.type+'" data-ed="'+(x.edited&&!x.del?1:0)+'" data-dl="'+(x.del?1:0)+'"'+(!flt(x,t)||(q&&String(dn(x.no)).indexOf(q)<0)?' hidden':'')+'><span class="otype '+x.type+'">'+T(lab[x.type]||x.type)+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+dn(x.no)+'</div><div class="sb">'+x.time+' · '+esc(T(x.det))+(x.edited&&!x.del?' · '+T('Edited'):'')+'</div></div><div style="text-align:end"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.del?'<div class="cancelled">'+T('Deleted')+'</div>':x.ok?'':'<div class="cancelled">'+T('Cancelled')+'</div>')+'</div></div>').join('');
+  const rows=all.slice(0,600).map(x=>'<div class="li hrow'+(x.del?' dl':'')+'" data-act="hist-edit" data-no="'+x.no+'" data-dn="'+dn(x.no)+'" data-t="'+x.type+'" data-ed="'+(x.edited&&!x.del?1:0)+'" data-dl="'+(x.del?1:0)+'"'+(!flt(x,t)||(q&&String(dn(x.no)).indexOf(q)<0)?' hidden':'')+'><span class="otype '+x.type+'">'+T(lab[x.type]||x.type)+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+dn(x.no)+'</div><div class="sb">'+x.time+' · '+esc(T(x.det))+(x.edited&&!x.del?' · '+T('Edited'):'')+'</div></div><div style="text-align:end"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.del?'<div class="cancelled">'+T('Deleted')+'</div>':x.ok?'':'<div class="cancelled">'+T('Cancelled')+'</div>')+'</div></div>').join('');
   return '<div class="scrim hscrim" data-act="hist-close"></div><aside class="hist" role="dialog" aria-label="Order history"><div class="hist-h"><b>'+T('Order history')+'</b><button class="pf-ico" data-act="hist-close" aria-label="Close">'+ic('x',20)+'</button></div>'+
    '<div class="hist-d"><button data-act="hist-day" data-v="-1" class="hd-prev" aria-label="'+T('Previous day')+'"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><label class="hd-l"><b>'+(hd===bizDay()?T('Today'):hd===addDays(bizDay(),-1)?T('Yesterday'):fmtDate(hd))+'</b><input type="date" id="hs-d" data-act="hist-pick" value="'+hd+'" max="'+bizDay()+'" aria-label="Order date"></label><button data-act="hist-day" data-v="1" class="hd-next" aria-label="'+T('Next day')+'"'+(hd>=bizDay()?' disabled':'')+'><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div>'+
    '<input class="field" id="hs-q" type="text" inputmode="numeric" autocomplete="off" placeholder="'+T('Search by order number')+'" value="'+esc(ui.histQ||'')+'" aria-label="Search by order number">'+
@@ -1505,7 +1531,7 @@ function saveEdit(){
   else if(nt==='outdoor')o.det='Outdoor hall';
   else if(nt==='pickup'){o.det=nm+' · '+ph;o.pickup={name:nm,phone:ph,time:(o.pickup&&o.pickup.time)||''}}
   else{o.amt=Math.round((tot+delFee(p))*100)/100;o.place=p.place;o.det=p.place+' · '+nm;o.cust={name:nm,phone:ph};
-    if(od){od.items=items;od.amt=tot;od.place=p.place;od.cn=nm;od.cp=ph}else dord.unshift({no:o.no,place:p.place,date:o.date||today(),time:o.time,amt:tot,st:'pending',drv:'',cn:nm,cp:ph,items})}
+    if(od){od.items=items;od.amt=tot;od.place=p.place;od.cn=nm;od.cp=ph}else dord.unshift({uid:newUid(),no:o.no,place:p.place,date:o.date||today(),time:o.time,amt:tot,st:'pending',drv:'',cn:nm,cp:ph,items})}
   if(nt!=='pickup')delete o.pickup;if(nt!=='delivery'){delete o.cust;delete o.place;if(od)dord.splice(dord.indexOf(od),1)}
   ui.pos=Object.assign(POS0(),{cat:p.cat,sub:p.sub});closeOverlay();render();toast('Order updated');
   const dif=editDiff(oldIt,items);
@@ -1691,15 +1717,24 @@ async function enqueuePrint(kind,o){
 // Live delivery orders: control, drivers and the manager see new orders and status changes within a few seconds (without overwriting unsaved local changes).
 let dsT=null,dsLast='',dsFirst=true;
 async function dsTick(){
-  if(!LIVE||!loaded||saving||document.hidden)return;
+  if(!LIVE||!loaded||saving||OFFLINE||document.hidden)return;
   const dirty=()=>{const m=snap.driver_orders||new Map();return m.size!==dord.length||dord.some(o=>m.get(o.no)!==JSON.stringify(o))};
   try{
     if(dirty())return;
-    const r=await sb.from('driver_orders').select('id,data').order('id').limit(5000);
-    if(r.error||!r.data||dirty()||saving)return;
-    const sig=JSON.stringify(r.data.map(x=>[x.id,x.data]));if(sig===dsLast)return;dsLast=sig;
-    const before=dord.filter(o=>o.st==='pending').length;
-    COLL.find(c=>c.t==='driver_orders').load(r.data);snap.driver_orders=new Map(dord.map(o=>[o.no,JSON.stringify(o)]));
+    const full=!dsTs||(++dsN%12===0),lo=winLo(2)*1e4;let rows;
+    if(full)rows=await pageAll('driver_orders',q=>q.gte('id',lo),'id,data,updated_at');
+    else{const r=await sb.from('driver_orders').select('id,data,updated_at').gte('id',lo).gt('updated_at',dsTs).order('updated_at').limit(500);if(r.error)return;rows=r.data}
+    if(dirty()||saving)return;
+    rows.forEach(x=>{if(x.updated_at>dsTs)dsTs=x.updated_at});
+    const before=dord.filter(o=>o.st==='pending').length;let ch=false;
+    if(full){
+      const sig=JSON.stringify(rows.map(x=>[x.id,x.data]));if(sig===dsLast)return;dsLast=sig;
+      const older=dord.filter(o=>o.no<lo);
+      COLL.find(c=>c.t==='driver_orders').load(rows);older.forEach(o=>dord.push(o));dord.sort((a,b)=>a.no-b.no);snap.driver_orders=new Map(dord.map(o=>[o.no,JSON.stringify(o)]));ch=true}
+    else{
+      rows.forEach(x=>{const o=Object.assign({},x.data,{no:x.id}),j=JSON.stringify(o);if(snap.driver_orders.get(x.id)===j)return;const i=dord.findIndex(y=>y.no===x.id);if(i>=0)dord[i]=o;else dord.push(o);snap.driver_orders.set(x.id,j);ch=true});
+      if(ch)dord.sort((a,b)=>a.no-b.no)}
+    if(!ch)return;
     const after=dord.filter(o=>o.st==='pending').length;
     if(!dsFirst&&after>before&&ROLE!=='driver')toast('New delivery order');
     dsFirst=false;
@@ -1925,7 +1960,7 @@ SCR.orders=()=>{
    '<button class="btn ghost wide filter-btn" data-act="f-open" data-k="of" aria-label="Filter orders by date">'+'<span style="display:flex;align-items:center;gap:10px;color:var(--ink)">'+ic('filter',20)+'Filter by date</span><span>'+rangeLabel(o)+'</span></button>'+
    '<div class="sumrow"><div class="card"><div class="k">Orders</div><div class="v">'+done.length+'</div></div><div class="card"><div class="k">Sales</div><div class="v">'+money(sum)+'</div></div></div>'+
    '<div class="tabs wrap">'+[['all','All'],['branch','Inside branch'],['outdoor','Outdoor hall'],['pickup','Pickup'],['delivery','Delivery'],['hall','Hall'],['edited','Edited'],['deleted','Deleted']].map(([k,l])=>tab(k,T(l))).join('')+'</div>'+
-   '<div>'+(list.length?list.map(x=>'<div class="li"><span class="otype '+x.type+'">'+T(lab[x.type]||x.type)+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+dn(x.no)+'</div><div class="sb">'+(multi||x.date!==today()?fmtShort(x.date,x.time).replace(/, (\d\d:\d\d)$/,' · $1'):x.time)+' · '+esc(T(x.det))+(x.edited&&!x.del?' · '+T('Edited'):'')+'</div></div><div style="text-align:right"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.del?'<div class="cancelled">'+T('Deleted')+'</div>':x.ok?'':'<div class="cancelled">Cancelled</div>')+'</div></div>').join(''):'<div class="empty">No orders in this period.</div>')+'</div></main>';
+   '<div>'+(list.length?list.slice(0,ui.ordN||200).map(x=>'<div class="li"><span class="otype '+x.type+'">'+T(lab[x.type]||x.type)+'</span><div class="grow"><div class="nm" style="font-size:16px">#'+dn(x.no)+'</div><div class="sb">'+(multi||x.date!==today()?fmtShort(x.date,x.time).replace(/, (\d\d:\d\d)$/,' · $1'):x.time)+' · '+esc(T(x.det))+(x.edited&&!x.del?' · '+T('Edited'):'')+'</div></div><div style="text-align:right"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.del?'<div class="cancelled">'+T('Deleted')+'</div>':x.ok?'':'<div class="cancelled">Cancelled</div>')+'</div></div>').join(''):'<div class="empty">No orders in this period.</div>')+(list.length>(ui.ordN||200)?'<button class="btn ghost wide" style="margin-top:12px" data-act="ord-more">'+T('Show more')+' · '+(list.length-(ui.ordN||200))+'</button>':'')+'</div></main>';
 };
 function filterSheet(k){
   if(k==='lf'&&!ui.lfOn){ui.lf={from:bizDay(),to:bizDay()}}
@@ -2013,6 +2048,9 @@ SCR.sales=()=>{
 };
 function salesFor(branch,id,from,to){
   const e=emp(id),nm=e&&e.name,r2=v=>Math.round(v*100)/100,t={hall:0,inside:0,delivery:0,takeaway:0,total:0,n:0,cancelled:0};
+  if(ui.salesSrv&&ui.salesSrv.k===branch+'|'+from+'|'+to&&nm){
+    ui.salesSrv.rows.forEach(r=>{if(r.by!==nm)return;if(r.bad){t.cancelled+=Number(r.n);return}const a=Number(r.total)||0;t.n+=Number(r.n);t.total+=a;if(r.type==='hall')t.hall+=a;else if(r.type==='delivery')t.delivery+=a;else if(r.type==='branch'||r.type==='outdoor')t.inside+=a;else t.takeaway+=a});
+    ['hall','inside','delivery','takeaway','total'].forEach(k=>t[k]=r2(t[k]));return t}
   orders.forEach(o=>{
     if(!o||o.no==null||!nm||o.by!==nm||(o.br||BRANCHES[0])!==branch)return;
     const d=o.date?bizOf(o.date,o.time):bizDay();if(d<from||d>to)return;
@@ -2155,7 +2193,7 @@ function setBind(path,val){const[a,b]=path.split('.');if(ui[a])ui[a][b]=val}
 document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.bind){setBind(t.dataset.bind,t.value);const rn=document.getElementById('rate-note');if(rn&&t.dataset.bind.startsWith('edit.'))rn.innerHTML=rateNote(ui.edit)}});
 document.addEventListener('change',ev=>{
   const t=ev.target;
-  if(t.dataset.bind){setBind(t.dataset.bind,t.value);if(t.dataset.mirror&&t.value)$(t.dataset.mirror).textContent=fmtDate(t.value);if(t.dataset.bind.startsWith('earn.')){if(t.dataset.bind!=='earn.drv')ui.earn.q='';earnSheet()}}
+  if(t.dataset.bind){setBind(t.dataset.bind,t.value);if(t.dataset.mirror&&t.value)$(t.dataset.mirror).textContent=fmtDate(t.value);if(t.dataset.bind.startsWith('earn.')){if(t.dataset.bind!=='earn.drv')ui.earn.q='';ensureDord(ui.earn.from,ui.earn.drv).then(()=>earnSheet())}}
   if(t.id==='sb'){ui.sales.branch=t.value;ui.sales.sel=new Set(cashiersOf(t.value).map(e=>e.id));render()}
   if(t.dataset.cash){const id=Number(t.dataset.cash);t.checked?ui.sales.sel.add(id):ui.sales.sel.delete(id)}
 });
@@ -2224,7 +2262,7 @@ function act(a,d,el){
     ui.pos=Object.assign(POS0(),{cat:ui.pos.cat,sub:ui.pos.sub});closeOverlay();render();toast('Order deleted');break}
   case 'hist-open':ui.histOpen=true;ui.histT='all';ui.histQ='';ui.histD=bizDay();render();break;
   case 'hist-pick':{const i=$('#hs-d');try{i&&i.showPicker&&i.showPicker()}catch(e){}break}
-  case 'hist-day':{let x=addDays(ui.histD||bizDay(),Number(d.v));if(x>bizDay())x=bizDay();ui.histD=x;render();break}
+  case 'hist-day':{let x=addDays(ui.histD||bizDay(),Number(d.v));if(x>bizDay())x=bizDay();ui.histD=x;ensureOrders(x,x).then(()=>render());break}
   case 'hist-close':ui.histOpen=false;if(document.activeElement)document.activeElement.blur();render();break;
   case 'hist-tab':ui.histT=d.v;histApply();break;
   case 'pl-toggle':{const m=$('#plmenu');m.hidden=!m.hidden;$('#plbtn').setAttribute('aria-expanded',String(!m.hidden));if(!m.hidden){const q=$('#pl-q');if(q){q.value='';m.querySelectorAll('.pl-opt').forEach(b=>b.hidden=false);if(document.activeElement)document.activeElement.blur()}}break}
@@ -2239,7 +2277,7 @@ function act(a,d,el){
   case 'drv-done-ask':{const o=ordNo(d.no);confirmDlg('Mark as delivered','Order #'+dn(o.no)+' was received by the customer.','drv-done','Delivered','data-no="'+o.no+'"');break}
   case 'drv-done':{const o=ordNo(d.no),n=new Date();o.st='done';o.date=today();o.time=pad(n.getHours())+':'+pad(n.getMinutes());closeOverlay();render();toast('Order #'+dn(o.no)+' delivered');break}
   case 'earn-open':earnSheet();break;
-  case 'earn-q':{const e=ui.earn,t=bizDay();e.q=d.v;e.to=t;e.from=d.v==='today'?t:d.v==='7'?addDays(t,-6):d.v==='30'?addDays(t,-29):'2000-01-01';earnSheet();break}
+  case 'earn-q':{const e=ui.earn,t=bizDay();e.q=d.v;e.to=t;e.from=d.v==='today'?t:d.v==='7'?addDays(t,-6):d.v==='30'?addDays(t,-29):'2000-01-01';ensureDord(e.from,e.drv).then(()=>earnSheet());break}
   case 'idsave':saveIdCard(d.id);break;
   case 'lang':setLang(d.v);break;
   case 'signout':signOut();break;
@@ -2339,7 +2377,7 @@ function act(a,d,el){
     if(d.v==='C'){if(l.l0){l.q=l.l0}else p.items=p.items.filter(x=>x!==l);p.sel=0;p.kb='';render();break}
     if(d.v==='.'){if((p.kb||'').includes('.'))break;p.kb=(p.kb||'0')+'.'}else p.kb=((p.kb||'')+d.v).replace(/^0+(?=\d)/,'').slice(0,6);
     l.q=Math.max(parseFloat(p.kb)||0,l.l0||0);render();break}
-  case 'pos-print':{const p=ui.pos;if(!p.items.length){toast('No items in the order. Tap items to add them.');break}const tb=p.table?tables.find(t=>t.id===p.table):null;printTicket({no:nextNo(),typeLabel:TYPES.find(x=>x[0]===p.type)[1],items:p.items,notes:p.notes,total:posTot(p.items)+delFee(p),fee:delFee(p),table:tb?tb.name:'',cn:p.cn,cp:p.cp,place:p.place});break}
+  case 'pos-print':{const p=ui.pos;if(!p.items.length){toast('No items in the order. Tap items to add them.');break}const tb=p.table?tables.find(t=>t.id===p.table):null;printTicket({no:peekNo(),typeLabel:TYPES.find(x=>x[0]===p.type)[1],items:p.items,notes:p.notes,total:posTot(p.items)+delFee(p),fee:delFee(p),table:tb?tb.name:'',cn:p.cn,cp:p.cp,place:p.place});break}
   case 'pos-open':posSheet();break;
   case 'pos-type':ui.pos.type=d.v;if(isWide())render();else{posSheet();render()}break;
   case 'pos-inc':case 'pos-dec':{const l=ui.pos.items.find(x=>x.id===Number(d.id));l.q+=a==='pos-inc'?1:-1;if(l.l0&&l.q<l.l0){l.q=l.l0;toast('Items already sent cannot be removed')}else if(l.q<1)ui.pos.items=ui.pos.items.filter(x=>x!==l);posSheet();render();break}
@@ -2355,7 +2393,7 @@ function act(a,d,el){
       orders.unshift({no:nextNo(),type:'pickup',date:today(),time:hm(),amt:tot,det:nm+' · '+ph,ok:true,notes:p.notes||'',pickup:{name:nm,phone:ph,time:''},items});toast('Pickup order saved')}
     else{const nm=(p.cn||'').trim(),ph=(p.cp||'').trim();if(!nm){toast('Enter the customer name');break}if(!ph){toast('Enter the customer phone number');break}if(!p.place){toast('Select a delivery place');break}
       const no=nextNo(),amt=Math.round((tot+delFee(p))*100)/100;
-      dord.unshift({no,place:p.place,date:today(),time:hm(),amt:tot,st:'pending',drv:'',cn:nm,cp:ph,items});
+      dord.unshift({uid:newUid(),no,place:p.place,date:today(),time:hm(),amt:tot,st:'pending',drv:'',cn:nm,cp:ph,items});
       orders.unshift({no,type:'delivery',date:today(),time:hm(),amt,det:p.place+' · '+nm,ok:true,notes:p.notes||'',place:p.place,cust:{name:nm,phone:ph},items});toast('Delivery order sent to Pending')}
     const wasHall=p.type==='hall';ui.pos=Object.assign(POS0(),{cat:p.cat,sub:p.sub});closeOverlay();if(wasHall&&stack.length>1)back();else render();
     {const hb=wasHall?tables.find(x=>x.id===p.table):null,od=wasHall?null:orders[0];printOrder({jfRef:od&&od.jf?od:null,no:od?od.no:0,type:p.type,typeLabel:tl,items:wasHall?hallAdd.map(i=>({id:i.id,n:i.n,q:i.q,p:i.p,nt:i.nt})):items,notes:p.notes,total:wasHall?posTot(hallAdd):Math.round((tot+delFee(p))*100)/100,fee:wasHall?0:delFee(p),table:hb?hb.name:'',cn:p.cn,cp:p.cp,place:p.place})}
@@ -2407,12 +2445,15 @@ function act(a,d,el){
   case 'pl-del':{const p=places[d.i];confirmDlg('Delete place','You are about to delete the delivery place <b dir="auto">'+esc(p.name)+'</b>.','pl-del-do','Delete','data-i="'+d.i+'"',true);break}
   case 'pl-del-do':places.splice(Number(d.i),1);ui.pl.edit=-1;closeOverlay();render();toast('Place deleted');break;
   case 'call-tab':ui.callTab=d.v;render();break;
-  case 'order-tab':ui.orderTab=d.v;render();break;
+  case 'order-tab':ui.orderTab=d.v;ui.ordN=200;render();break;
+  case 'ord-more':ui.ordN=(ui.ordN||200)+200;render();break;
   case 'f-open':filterSheet(d.k);break;
   case 'f-quick':{const t=bizDay();let f=t,to=t;if(d.v==='yesterday'){f=to=addDays(t,-1)}else if(d.v==='7'){f=addDays(t,-6)}else if(d.v==='month'){f=t.slice(0,8)+'01'}ui[d.k]={from:f,to:to};filterSheet(d.k);break}
-  case 'f-apply':{const o=ui[d.k];if(!o.from||!o.to||o.from>o.to){toast('Pick a valid date range');break}if(daysBetween(o.from,o.to)>61){toast('Pick a range of up to 62 days');break}closeOverlay();if(d.k==='of')ui.orderTab='all';else if(d.k==='lf'){ui.lfOn=true;ui.lfAuto=false}else if(d.k==='df'){}else ui.callTab='all';render();break}
+  case 'f-apply':{const o=ui[d.k];if(!o.from||!o.to||o.from>o.to){toast('Pick a valid date range');break}if(daysBetween(o.from,o.to)>(d.k==='of'?13:61)){toast(d.k==='of'?'Pick a range of up to 14 days':'Pick a range of up to 62 days');break}if(d.k==='of'&&!brFilter()&&daysBetween(o.from,o.to)>2){toast('Choose one branch to view more than 3 days');break}closeOverlay();if(d.k==='of')ui.orderTab='all';else if(d.k==='lf'){ui.lfOn=true;ui.lfAuto=false}else if(d.k==='df'){}else ui.callTab='all';ui.ordN=200;
+    if(d.k==='of'){ensureOrders(o.from,o.to).then(()=>render())}else if(d.k==='df'){ensureDord(o.from,null).then(()=>render())}else render();break}
   case 'f-reset':if(d.k==='lf'){ui.lfOn=false;ui.lfAuto=true;closeOverlay();render();break}ui[d.k]={from:bizDay(),to:bizDay()};if(d.k==='of')ui.orderTab='all';else ui.callTab='all';closeOverlay();render();break;
-  case 'sales-run':{const s=ui.sales;if(!s.sel.size){toast('Select at least one cashier');break}if(!s.from||!s.to||s.from>s.to){toast('Pick a valid date range');break}go('salesres',{branch:s.branch,ids:[...s.sel],from:s.from,to:s.to});break}
+  case 'sales-run':{const s=ui.sales;if(!s.sel.size){toast('Select at least one cashier');break}if(!s.from||!s.to||s.from>s.to){toast('Pick a valid date range');break}toast(T('Calculating…'));
+    flush().then(()=>sb.rpc('sales_by',{p_from:bizNum(s.from),p_to:bizNum(s.to),p_branch:s.branch,p_first:s.branch===BRANCHES[0]})).then(r=>{ui.salesSrv=r&&!r.error&&r.data?{k:s.branch+'|'+s.from+'|'+s.to,rows:r.data}:null}).catch(()=>{ui.salesSrv=null}).then(()=>go('salesres',{branch:s.branch,ids:[...s.sel],from:s.from,to:s.to}));break}
   }
 }
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#overlay').innerHTML)closeOverlay();if(ev.key==='Enter'&&ev.target&&(ev.target.id==='pn'||ev.target.id==='pp'))act('pl-save',{},ev.target)});
@@ -2431,9 +2472,9 @@ const COLL=[
  {t:'places',items:()=>places.map((p,i)=>({id:i+1,data:p})),load:rows=>{places=rows.sort((a,b)=>a.id-b.id).map(r=>r.data)}},
  {t:'settings',items:()=>[{id:1,data:invs},{id:2,data:ops},{id:3,data:jfCfg()}],load:rows=>{const r1=rows.find(r=>r.id===1),r2=rows.find(r=>r.id===2),r3=rows.find(r=>r.id===3);jf=Object.assign({on:false,name:'',tin:'',seq:'',kind:'sales',taxPct:16},(r3&&r3.data)||{});invs=Object.assign({name:'',logo:'',thanks:'',bph:{},baddr:{}},(r1&&r1.data)||{});ops=Object.assign({day:'',out:{},rt:{}},(r2&&r2.data)||{});setInvLogo()}},
  {t:'printers',items:()=>printers.map(p=>({id:p.id,data:p})),load:rows=>{printers=rows.sort((a,b)=>a.id-b.id).map(r=>Object.assign({},r.data,{id:r.id}))}},
- {t:'driver_orders',items:()=>dord.map(o=>({id:o.no,data:o})),load:rows=>{dord=rows.map(r=>Object.assign({},r.data,{no:r.id}))}},
+ {t:'driver_orders',lazy:true,items:()=>dord.map(o=>({id:o.no,data:o})),load:rows=>{dord=rows.map(r=>Object.assign({},r.data,{no:r.id}))}},
  {t:'calls',items:()=>calls.map((c,i)=>({id:i+1,data:c})),load:rows=>{calls.splice(0,calls.length,...rows.sort((a,b)=>a.id-b.id).map(r=>r.data))}},
- {t:'orders',items:()=>orders.map(o=>({id:o.no,data:o})),load:rows=>{orders.splice(0,orders.length,...rows.sort((a,b)=>b.id-a.id).map(r=>Object.assign({},r.data,{no:r.id})))}}
+ {t:'orders',lazy:true,items:()=>orders.map(o=>({id:o.no,data:o})),load:rows=>{orders.splice(0,orders.length,...rows.sort((a,b)=>b.id-a.id).map(r=>Object.assign({},r.data,{no:r.id})))}}
 ];
 const snap={};let saveT=null,saving=false,saveAgain=false,loaded=false;
 /* phone number = login id. Stored in auth as <digits>@supermanager.app */
@@ -2454,12 +2495,11 @@ function cacheSave(now){
 function offDiffs(c){let n=0;COLL.forEach(x=>{const it=new Map((c.data[x.t]||[]).map(r=>[r.id,JSON.stringify(r.data)])),sn=new Map(c.snap[x.t]||[]);it.forEach((j,id)=>{if(sn.get(id)!==j)n++});sn.forEach((j,id)=>{if(!it.has(id))n++})});return n}
 function pendCount(){let n=0;COLL.forEach(x=>{const old=snap[x.t]||new Map(),now=new Map(x.items().map(r=>[r.id,JSON.stringify(r.data)]));now.forEach((j,id)=>{if(old.get(id)!==j)n++});old.forEach((j,id)=>{if(!now.has(id))n++})});return n}
 function fixBranch(){if(!BRANCHES.length)BRANCHES.push('main');ui.fb=BRANCHES.includes(ui.fb)?ui.fb:BRANCHES[0];if(ROLE==='cashier'||ROLE==='captain'){const b=(emp(EMP_ID)||{}).branch;ui.fb=BRANCHES.includes(b)?b:BRANCHES[0]}}
-function offRestore(c){ME=ME||{id:c.uid,email:c.email};ROLE=c.role;DRV_NAME=c.drv||'';EMP_ID=c.emp||0;SERVICES=c.svc;COLL.forEach(x=>x.load(c.data[x.t]||[]));COLL.forEach(x=>{snap[x.t]=new Map(c.snap[x.t]||[])});fixBranch()}
+function offRestore(c){try{setCov()}catch(e){}ME=ME||{id:c.uid,email:c.email};ROLE=c.role;DRV_NAME=c.drv||'';EMP_ID=c.emp||0;SERVICES=c.svc;COLL.forEach(x=>x.load(c.data[x.t]||[]));COLL.forEach(x=>{snap[x.t]=new Map(c.snap[x.t]||[])});fixBranch()}
 function offBadge(on,why){let b=document.getElementById('offb');if(!on){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='offb';b.setAttribute('role','status');document.body.appendChild(b)}
   const n=pendCount();b.textContent=why==='login'?T('Sign in again to upload the saved orders'):T('Offline - orders are saved on this computer and upload when the internet returns')+(n?' · '+n:'')}
 function goOffline(){if(OFFLINE||!offOk())return;OFFLINE=true;[pqT,dsT,brT,opsT,jfT].forEach(t=>clearInterval(t));cacheSave(true);offBadge(true);clearInterval(offT);offT=setInterval(offProbe,15000)}
-async function offResolve(){try{const r=await sb.from('orders').select('id').limit(10000);if(r.error||!r.data)return;const remote=new Set(r.data.map(x=>x.id)),old=snap.orders||new Map();let mx=Math.max(0,...r.data.map(x=>x.id),...orders.map(o=>o.no));
-  orders.forEach(o=>{if(!old.has(o.no)&&remote.has(o.no)){const n=++mx,d=dord.find(x=>x.no===o.no);if(d)d.no=n;o.no=n}})}catch(e){}}
+async function offResolve(){}
 async function offProbe(){
   if(!OFFLINE||saving)return;
   try{
@@ -2469,7 +2509,7 @@ async function offProbe(){
     saving=true;
     try{await offResolve();await flushCore();await flushCore()}finally{saving=false}
     clearInterval(offT);OFFLINE=false;offBadge(false);
-    await loadAll();fixBranch();pqStart();dsStart();brStart();opsStart();jfStart();cacheSave(true);render();toast(T('Back online - saved orders uploaded'))
+    await loadAll();fixBranch();poolRefill();pqStart();dsStart();brStart();opsStart();jfStart();cacheSave(true);render();toast(T('Back online - saved orders uploaded'))
   }catch(e){if(!isNetErr(e)){offBadge(true,'login')}else offBadge(true)}
 }
 async function offHash(salt,pw){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:120000},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
@@ -2507,6 +2547,35 @@ function showAuth(){
   $('#a-in').onclick=()=>go(false);
   $('#a-pass').onkeydown=ev=>{if(ev.key==='Enter')go(false)};
 }
+/* ---- loading: only the recent days come to the device; older days are fetched when asked for ---- */
+const winLo=days=>bizNum(bizDay())-days+1;
+let ordCov={},dordCov={},dsTs='',dsN=0;
+async function pageAll(t,mk,cols){const out=[];for(let f=0;;f+=1000){let q=sb.from(t).select(cols||'id,data');if(mk)q=mk(q);const r=await q.order('id').range(f,f+999);if(r.error)throw r.error;out.push(...r.data);if(r.data.length<1000)break}return out}
+const fetchOrders=(fromB,toB,br)=>pageAll('orders',q=>{q=q.gte('id',fromB*1e4);if(toB!=null)q=q.lt('id',(toB+1)*1e4);if(br)q=q.eq('data->>br',br);return q});
+const fetchDord=(fromB,toB,drv,done)=>pageAll('driver_orders',q=>{q=q.gte('id',fromB*1e4);if(toB!=null)q=q.lt('id',(toB+1)*1e4);if(drv)q=q.eq('data->>drv',drv);if(done)q=q.eq('data->>st','done');return q},'id,data,updated_at');
+const winBr=()=>(ROLE==='cashier'||ROLE==='captain')?curBranch():null;
+function setCov(){ordCov={};ordCov[winBr()||'*']=winLo(ROLE==='super'?1:2);dordCov={};dordCov['*']=winLo(2)}
+async function loadWin(){
+  const lo=winLo(ROLE==='super'?1:2),br=winBr();
+  const [o,d]=await Promise.all([fetchOrders(lo,null,br),fetchDord(winLo(2))]);
+  COLL.find(c=>c.t==='orders').load(o);COLL.find(c=>c.t==='driver_orders').load(d);
+  snap.orders=new Map(orders.map(x=>[x.no,JSON.stringify(x)]));snap.driver_orders=new Map(dord.map(x=>[x.no,JSON.stringify(x)]));
+  dsTs=d.reduce((m,x)=>x.updated_at>m?x.updated_at:m,'');setCov()}
+function mergeOrders(rows){const have=new Set(orders.map(o=>o.no));rows.forEach(r=>{if(have.has(r.id))return;const o=Object.assign({},r.data,{no:r.id});orders.push(o);snap.orders.set(r.id,JSON.stringify(o))});orders.sort((a,b)=>b.no-a.no)}
+async function ensureOrders(from,to){
+  if(!LIVE||OFFLINE||!from)return;const fb=bizNum(from),br=brFilter()||null,key=br||'*';
+  const cov=Math.min(ordCov['*']==null?1e9:ordCov['*'],ordCov[key]==null?1e9:ordCov[key]);if(fb>=cov)return;
+  toast(T('Loading orders…'));
+  try{await flush();mergeOrders(await fetchOrders(fb,cov-1,br));ordCov[key]=fb}catch(e){toast(T('Could not load older orders'))}}
+async function ensureDord(from,drv){
+  if(!LIVE||OFFLINE||!from)return;const fb=Math.max(bizNum(from),winLo(90)),key=drv||'*';
+  const cov=Math.min(dordCov['*']==null?1e9:dordCov['*'],dordCov[key]==null?1e9:dordCov[key]);if(fb>=cov)return;
+  try{const rows=await fetchDord(fb,cov-1,drv,true);const have=new Set(dord.map(o=>o.no));rows.forEach(r=>{if(have.has(r.id))return;const o=Object.assign({},r.data,{no:r.id});dord.push(o);snap.driver_orders.set(r.id,JSON.stringify(o))});dord.sort((a,b)=>a.no-b.no);dordCov[key]=fb}catch(e){toast(T('Could not load older orders'))}}
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((a,y)=>(a[y]=x[y],a),{}):x);
+async function renumberNo(oldNo){
+  const b=Math.floor(oldNo/1e4),r=await sb.rpc('reserve_nos',{p_key:'o'+b,p_count:1});if(r.error||r.data==null)throw r.error||new Error('network: could not reserve a number');
+  const nn=b*1e4+Number(r.data);orders.forEach(o=>{if(o.no===oldNo)o.no=nn});dord.forEach(o=>{if(o.no===oldNo)o.no=nn});
+  try{toast(T('An order number was changed because another device used it'))}catch(e){}return nn}
 async function loadAll(){
   const pr=await sb.from('profiles').select('role,driver_name,emp_id').maybeSingle();
   if(pr.error)throw pr.error;
@@ -2514,14 +2583,16 @@ async function loadAll(){
   ROLE=pr.data.role;DRV_NAME=pr.data.driver_name||'';EMP_ID=pr.data.emp_id||0;
   if(ROLE==='master'){SERVICES=null;return}
   {const st=await sb.rpc('my_status');SERVICES=st&&st.data&&Array.isArray(st.data.services)?st.data.services:null;if(st&&st.data&&st.data.status==='suspended'){const e=new Error('SUSPENDED');e.suspended=true;throw e}}
-  const res=await Promise.all(COLL.map(c=>sb.from(c.t).select('id,data').limit(5000)));
-  res.forEach((r,i)=>{const c=COLL[i];if(r.error){if(c.t.indexOf('menu_')===0||c.t.indexOf('pos_')===0||c.t==='settings'){r.data=[]}else throw r.error}c.load(r.data||[]);snap[c.t]=new Map(c.items().map(x=>[x.id,JSON.stringify(x.data)]))});
+  const base=COLL.filter(c=>!c.lazy);
+  const res=await Promise.all(base.map(c=>pageAll(c.t).then(d=>({data:d}),e=>({error:e}))));
+  res.forEach((r,i)=>{const c=base[i];if(r.error){if(c.t.indexOf('menu_')===0||c.t.indexOf('pos_')===0||c.t==='settings'){r.data=[]}else throw r.error}c.load(r.data||[]);snap[c.t]=new Map(c.items().map(x=>[x.id,JSON.stringify(x.data)]))});
   if(!BRANCHES.length){BRANCHES.push('main')}
   ui.fb=BRANCHES.includes(ui.fb)?ui.fb:BRANCHES[0];
   if(ROLE==='cashier'||ROLE==='captain'){const b=(emp(EMP_ID)||{}).branch;ui.fb=BRANCHES.includes(b)?b:BRANCHES[0]}
+  await loadWin();
 }
 function bootUi(){
-  loaded=true;ui.earn=null;pqStart();dsStart();brStart();opsStart();jfStart();
+  loaded=true;poolLoad();poolRefill();ui.earn=null;pqStart();dsStart();brStart();opsStart();jfStart();
   stack=[ROLE==='employee'||(ROLE==='cashier'&&EMP_ID&&isMobileDev())?{id:'mylog',p:{id:EMP_ID}}:{id:ROLE==='master'?'master':ROLE==='driver'?'way':ROLE==='captain'?'tables':ROLE==='cashier'?'cashier':ROLE==='super'?firstNav():'pending',p:{}}];
   render();schedSave();cacheSave()}
 async function enter(session){
@@ -2534,17 +2605,36 @@ async function enter(session){
     if(isNetErr(e)&&pc&&pc.uid===ME.id){enterOffline(pc);return}
     loaded=false;try{await sb.auth.signOut()}catch(_){}showAuth();authBox(e&&e.suspended?'Your subscription is suspended. Contact the administrator.':e&&e.noaccess?'This account has no access. Ask the administrator.':'Could not connect. Check your internet and try again.')}
 }
-async function flushCore(){
+async function flushOnce(){
     for(const c of COLL){
-      const now=new Map(c.items().map(x=>[x.id,x])),old=snap[c.t]||new Map(),up=[],del=[];
+      const now=new Map(c.items().map(x=>[x.id,x])),old=snap[c.t]||(snap[c.t]=new Map()),up=[],del=[];
       now.forEach((x,id)=>{const j=JSON.stringify(x.data);if(old.get(id)!==j)up.push({id,data:x.data})});
       old.forEach((j,id)=>{if(!now.has(id))del.push(id)});
-      if(up.length&&ROLE!=='super'&&ROLE!=='captain'&&ROLE!=='cashier'){for(const x of up){const r=await sb.from(c.t).update({data:x.data,updated_at:new Date().toISOString()}).eq('id',x.id);if(r.error)throw r.error}}
-      else if(up.length){const r=await sb.from(c.t).upsert(up.map(x=>({id:x.id,data:x.data,updated_at:new Date().toISOString()})),{onConflict:'owner_id,id'});if(r.error)throw r.error}
+      let rest=up;
+      if((c.t==='orders'||c.t==='driver_orders')&&(ROLE==='super'||ROLE==='captain'||ROLE==='cashier')){
+        const fresh=up.filter(x=>!old.has(x.id));rest=up.filter(x=>old.has(x.id));
+        if(fresh.length){
+          const r=await sb.from(c.t).insert(fresh.map(x=>({id:x.id,data:x.data})));
+          if(!r.error)fresh.forEach(x=>old.set(x.id,JSON.stringify(x.data)));
+          else if(r.error.code==='23505'){
+            let redo=false;
+            for(const x of fresh){
+              const r1=await sb.from(c.t).insert({id:x.id,data:x.data});
+              if(!r1.error){old.set(x.id,JSON.stringify(x.data));continue}
+              if(r1.error.code!=='23505')throw r1.error;
+              const ex=await sb.from(c.t).select('data').eq('id',x.id).maybeSingle();if(ex.error)throw ex.error;
+              if(ex.data&&canon(ex.data.data)===canon(x.data)){old.set(x.id,JSON.stringify(x.data));continue}
+              await renumberNo(x.id);redo=true}
+            if(redo){const e=new Error('redo');e.redo=true;throw e}
+          }else throw r.error}
+      }
+      if(rest.length&&ROLE!=='super'&&ROLE!=='captain'&&ROLE!=='cashier'){for(const x of rest){const r=await sb.from(c.t).update({data:x.data,updated_at:new Date().toISOString()}).eq('id',x.id);if(r.error)throw r.error}}
+      else if(rest.length){const r=await sb.from(c.t).upsert(rest.map(x=>({id:x.id,data:x.data,updated_at:new Date().toISOString()})),{onConflict:'owner_id,id'});if(r.error)throw r.error}
       if(del.length&&(ROLE==='super'||ROLE==='cashier')){const r=await sb.from(c.t).delete().in('id',del);if(r.error)throw r.error}
       snap[c.t]=new Map([...now].map(([id,x])=>[id,JSON.stringify(x.data)]));
     }
 }
+async function flushCore(){for(let k=0;k<6;k++){try{await flushOnce();return}catch(e){if(e&&e.redo)continue;throw e}}throw new Error('network: could not settle order numbers')}
 async function flush(){
   if(!LIVE||!loaded)return;if(OFFLINE){cacheSave(true);return}if(saving){saveAgain=true;return}saving=true;
   try{await flushCore();cacheSave()}catch(e){if(offOk()&&isNetErr(e))goOffline();else toast(T('Could not save. Your last change may be lost.'))}
@@ -2565,11 +2655,12 @@ if(LIVE)applyLang();
 Object.assign(AR,{'National invoice':'الفاتورة الوطنية','National invoice (JoFotara)':'الفاتورة الوطنية (جو فوترة)','Each invoice is sent to the Jordan tax system when it is issued, and the tax QR code is printed on it.':'تُرسل كل فاتورة إلى نظام الضريبة الأردني عند إصدارها ويُطبع رمز QR الضريبي عليها.','Linking is ON':'الربط مفعّل','Linking is OFF':'الربط متوقف','Business name (as registered)':'اسم المنشأة (كما هو مسجل)','Tax number':'الرقم الضريبي','Income source sequence':'تسلسل مصدر الدخل','Invoice type':'نوع الفاتورة','Sales (with sales tax)':'مبيعات (مع ضريبة المبيعات)','Income (no sales tax)':'دخل (بدون ضريبة مبيعات)','Sales tax %':'نسبة ضريبة المبيعات %','Portal keys':'مفاتيح البوابة','From the tax portal, devices linking screen. They are stored on the server only and are never shown again.':'من بوابة الضريبة، شاشة ربط الأجهزة. تُحفظ على الخادم فقط ولا تظهر مرة أخرى.','Keys saved':'المفاتيح محفوظة','leave empty to keep them':'اتركها فارغة للإبقاء عليها','Submission status':'حالة الإرسال','Accepted':'مقبولة','Waiting':'بالانتظار','Rejected':'مرفوضة','Retry rejected invoices':'إعادة إرسال المرفوضة','Fill the name, tax number and income source sequence':'عبّئ الاسم والرقم الضريبي وتسلسل مصدر الدخل','Enter the Client ID and Secret Key':'أدخل Client ID و Secret Key','Will retry shortly':'ستُعاد المحاولة بعد قليل','National invoice no':'رقم الفاتورة الوطنية'});
 Object.assign(AR,{'Item added':'إضافة','Item modified':'تعديل','Item removed':'حذف'});
 Object.assign(AR,{'Offline - orders are saved on this computer and upload when the internet returns':'غير متصل بالإنترنت — الطلبات تُحفظ على هذا الجهاز وتُرفع عند عودة الاتصال','Sign in again to upload the saved orders':'سجّل الدخول من جديد لرفع الطلبات المحفوظة','Back online - saved orders uploaded':'عاد الاتصال — تم رفع الطلبات المحفوظة'});
+Object.assign(AR,{'Loading orders…':'جارٍ تحميل الطلبات…','Could not load older orders':'تعذّر تحميل الطلبات الأقدم','Show more':'عرض المزيد','Calculating…':'جارٍ الحساب…','Pick a range of up to 14 days':'اختر فترة لا تزيد عن 14 يوماً','Choose one branch to view more than 3 days':'اختر فرعاً واحداً لعرض أكثر من 3 أيام','An order number was changed because another device used it':'تم تغيير رقم طلب لأن جهازاً آخر استخدمه'});
 Object.assign(AR,{'Delivery manager':'مدير التوصيل','Call center':'كول سنتر','Hall captain':'كابتن صالة','Control':'كنترول','Printers':'الطابعات','Clients':'العملاء','Open all products':'فتح كل المنتجات','Close all products':'إغلاق كل المنتجات','Close all':'إغلاق الكل','Open all':'فتح الكل','All products of this branch will show as sold out today.':'ستظهر كل منتجات هذا الفرع كمنتهية اليوم.','All products of this branch will be available again.':'ستعود كل منتجات هذا الفرع متاحة.','All products closed':'تم إغلاق كل المنتجات','All products opened':'تم فتح كل المنتجات','Sold out today':'نفذ اليوم','Sold out today (section)':'القسم نفذ اليوم','Available now':'متوفر حالياً','Section available':'القسم متوفر','Open the product (available now)':'فتح المنتج (متوفر حالياً)','Close the product (sold out)':'إغلاق المنتج (نفذت الكمية)','Open the section (available now)':'فتح القسم (متوفر حالياً)','Close the section (sold out)':'إغلاق القسم (نفذت الكمية)','Change print settings':'تغيير إعدادات الطباعة','Print settings':'إعدادات الطباعة','Currently printing on':'يطبع حالياً على','Move to printer':'نقل إلى طابعة','This change applies to this branch only.':'هذا التغيير لهذا الفرع فقط.','As set on each item':'حسب إعداد كل منتج','Print settings saved':'تم حفظ إعدادات الطباعة','Product closed':'تم إغلاق المنتج','Section closed':'تم إغلاق القسم','Opened':'تم الفتح','This item is sold out today':'هذا المنتج نفذ اليوم','The section is closed. Open the section first.':'القسم مغلق، افتح القسم أولاً.','Save':'حفظ','Order No':'طلب رقم','Type':'النوع','Invoice design':'تصميم الفاتورة','These details are printed at the top and bottom of the customer invoice.':'هذه البيانات تُطبع أعلى فاتورة الزبون وأسفلها.','Restaurant name':'اسم المطعم','Logo':'الشعار','Upload logo':'رفع الشعار','Remove logo':'حذف الشعار','Thank-you message':'رسالة الشكر','Branch details':'بيانات الفروع','Address':'العنوان','Preview':'معاينة','The tax-system QR code will be added here once the JoFotara link is set up.':'سيُضاف هنا رمز QR الخاص بنظام الضريبة بعد ربط جو فوترة.','Invoice':'فاتورة','You were moved to branch':'تم نقلك إلى فرع','Your session expired. Sign out and sign in again.':'انتهت الجلسة. سجّل الخروج ثم سجّل الدخول من جديد.','Services':'الخدمات','Staff and attendance':'الموظفون والحضور','Delivery service':'خدمة التوصيل','Cashier service':'الكاشير','Hall and tables':'الصالة والطاولات','Call center service':'الكول سنتر','Branches':'الفروع','Branch name':'اسم الفرع','+ Add branch':'+ إضافة فرع','No branches yet':'لا توجد فروع بعد','This branch already exists':'هذا الفرع موجود مسبقاً','Remove branch':'حذف الفرع','clients':'عميل','overdue':'متأخر','suspended':'موقوف','Paid until':'مدفوع حتى','No end date':'بدون تاريخ انتهاء','branches':'فروع','staff':'موظفين','No clients yet':'لا يوجد عملاء بعد','Suspended':'موقوف','Overdue':'متأخر','Active':'فعّال','Add client':'إضافة عميل','+ Add client':'+ إضافة عميل','Client name':'اسم العميل','Manager name':'اسم المدير','Manager phone (login)':'رقم هاتف المدير (للدخول)','Manager password':'كلمة مرور المدير','At least 6 characters':'6 أحرف على الأقل','Branches (one per line)':'الفروع (فرع في كل سطر)','Plan':'الباقة','Price (JD)':'السعر (دينار)','Billing':'الدفع','Monthly':'شهري','Yearly':'سنوي','Notes':'ملاحظات','Mark as paid (extend)':'تم الدفع (تمديد الاشتراك)','Reset manager password':'إعادة تعيين كلمة مرور المدير','Reactivate service':'إعادة تفعيل الخدمة','Suspend service':'إيقاف الخدمة','Suspend service?':'إيقاف الخدمة؟','Suspend':'إيقاف','Everyone at this client will be blocked from signing in until you reactivate the service.':'سيُمنع جميع موظفي هذا العميل من تسجيل الدخول حتى تعيد تفعيل الخدمة.','New password (at least 6 characters)':'كلمة مرور جديدة (6 أحرف على الأقل)','Password changed':'تم تغيير كلمة المرور','Service suspended':'تم إيقاف الخدمة','Service reactivated':'تمت إعادة تفعيل الخدمة','Client added':'تمت إضافة العميل','Saved':'تم الحفظ','Enter the client name':'أدخل اسم العميل','Enter the manager phone number':'أدخل رقم هاتف المدير','Password must be at least 6 characters':'كلمة المرور 6 أحرف على الأقل','Master':'ماستر','Your subscription is suspended. Contact the administrator.':'اشتراككم موقوف. تواصلوا مع الإدارة.','Could not reach the server. Check your internet and try again.':'تعذّر الوصول للخادم. تحقق من الإنترنت وحاول مجدداً.','e.g. Al-Arrab Restaurant':'مثال: مطعم العراب','Phone number':'رقم الهاتف','New delivery order':'طلب توصيل جديد','Choose from the printers installed on this computer':'اختر من الطابعات المثبّتة على هذا الجهاز','Installed printers':'الطابعات المثبّتة','Sent to the printers':'تم إرسال الطلب للطباعة','Could not send to the printers':'تعذّر إرسال الطلب للطباعة','Printer':'طابعة','Add printer':'إضافة طابعة','+ Add printer':'+ إضافة طابعة','Edit printer':'تعديل الطابعة','Printer name':'اسم الطابعة','Role':'الدور','Connection':'الاتصال','Windows printer (USB or Bluetooth)':'طابعة ويندوز (USB أو بلوتوث)','Network (IP address)':'شبكة (عنوان IP)','Windows printer name':'اسم الطابعة في ويندوز','Leave empty for the default printer':'اتركه فارغاً لطابعة ويندوز الافتراضية','IP address':'عنوان IP','Port':'المنفذ','Prints these order types':'تطبع أنواع الطلبات التالية','Cashier printer':'طابعة الكاش','Call-center printer':'طابعة الكول سنتر','Control printer':'طابعة الكنترول','Hall cashier printer':'طابعة كاش الصالة','Kitchen printer':'طابعة مطبخ','On request':'عند الطلب','Default Windows printer':'طابعة ويندوز الافتراضية','Each printer prints the order types you choose. Printing is done by the Windows app; orders from tablets and phones are sent to it automatically.':'كل طابعة تطبع أنواع الطلبات التي تختارها. الطباعة تعمل من تطبيق ويندوز.','No printers yet. Add your first printer.':'لا توجد طابعات بعد. أضف أول طابعة.','Enter the printer name':'أدخل اسم الطابعة','Enter a valid IP address':'أدخل عنوان IP صحيحاً','Printer updated':'تم تحديث الطابعة','Printer added':'تمت إضافة الطابعة','Delete printer':'حذف الطابعة','Printer deleted':'تم حذف الطابعة','Printer error':'خطأ في الطابعة','Printing works from the Windows app':'الطباعة تعمل من تطبيق ويندوز','Print routing':'توجيه الطباعة','Cash invoice only (no kitchen copy)':'فاتورة الكاش فقط (بدون نسخة مطبخ)','Dependent (prints with another item)':'تابع (يطبع مع صنف آخر في الطلب)','Printer not set':'الطابعة غير محددة','Add kitchen printers from the Printers page to send items to a kitchen.':'أضف طابعات المطبخ من صفحة الطابعات لتوجيه الأصناف إلى المطابخ.','Invoice':'فاتورة','Issue invoice':'إصدار فاتورة','Test print':'اختبار الطباعة','Test item':'صنف تجريبي','Creating the login account…':'جارٍ إنشاء حساب الدخول…','Could not create the account. Check your internet and try again.':'تعذّر إنشاء الحساب. تحقق من الإنترنت وحاول مرة أخرى.','This phone number is already used':'رقم الهاتف مستخدم لحساب آخر','Enter a password (at least 6 characters)':'أدخل كلمة مرور (6 أحرف على الأقل)','Only the manager can add accounts':'المدير فقط يستطيع إضافة حسابات','Enter a valid phone number':'أدخل رقم هاتف صحيح','Item note':'ملاحظة على الصنف','Order sent to the outdoor hall':'تم إرسال الطلب إلى الصالة الخارجية'});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pos-lnt'){const l=ui.pos&&ui.pos.items.find(x=>x.id===Number(t.dataset.id));if(l)l.nt=t.value}});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='pl-q'){const v=t.value.trim().toLowerCase();let n=0;document.querySelectorAll('#plmenu .pl-opt').forEach(b=>{const ok=!v||b.dataset.v.toLowerCase().includes(v);b.hidden=!ok;if(ok)n++});const z=document.querySelector('#plmenu .pl-none');if(z)z.hidden=n>0}});
 Object.assign(AR,{'Search areas…':'ابحث عن منطقة','No matches':'لا توجد نتائج','Search areas':'ابحث عن منطقة'});
-document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='hs-d'){let v=t.value||bizDay();if(v>bizDay())v=bizDay();ui.histD=v;render()}});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='hs-d'){let v=t.value||bizDay();if(v>bizDay())v=bizDay();ui.histD=v;ensureOrders(v,v).then(()=>render())}});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='hs-q'){ui.histQ=t.value;histApply()}});
 Object.assign(AR,{'Order history':'سجل الطلبات','Search by order number':'ابحث برقم الطلب','Open cash drawer':'فتح درج الكاش','Cash drawer opened':'تم فتح درج الكاش','Could not open the cash drawer':'تعذر فتح درج الكاش','The cash drawer opens from the Windows app':'درج الكاش يعمل من نسخة ويندوز','Close':'إغلاق','Orders log':'السجل','Items already sent cannot be removed':'لا يمكن حذف أو إنقاص صنف تم إرساله','No new items to send':'لا توجد أصناف جديدة للإرسال','Open the Tables page and press Take order on a table.':'افتح صفحة الطاولات واضغط أخذ طلب على الطاولة.','Print order details':'طباعة تفاصيل الطلب','Previous day':'اليوم السابق','Next day':'اليوم التالي','Orders from previous days cannot be edited':'لا يمكن تعديل طلبات الأيام السابقة','Only a waiting delivery order can change type':'يمكن تغيير نوع طلب التوصيل فقط وهو بانتظار السائق','Careful: you are in edit mode':'انتبه: أنت في وضع التعديل','Exit edit':'خروج من التعديل','Delete order':'حذف الطلب','You are about to delete order':'أنت على وشك حذف الطلب','This cannot be undone.':'لا يمكن التراجع عن هذا.','Order deleted':'تم حذف الطلب','Order updated':'تم تحديث الطلب','Save changes':'حفظ التعديلات','Edited':'معدّلة','Deleted':'محذوفة','Editing order':'تعديل الطلب','This order cannot be edited':'لا يمكن تعديل هذا الطلب','This order was deleted':'هذا الطلب محذوف','Cash drawer':'الدرج'});
 /* ---- on-screen keyboard (tablet / PC only) ---- */

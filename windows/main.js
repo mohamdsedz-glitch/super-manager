@@ -66,14 +66,24 @@ if(StartDocPrinter(h,1,di)){if(StartPagePrinter(h)){IntPtr p=Marshal.AllocCoTask
 $bytes=if($env:SM_FILE){[System.IO.File]::ReadAllBytes($env:SM_FILE)}else{[byte[]](0x1B,0x70,0x00,0x19,0xFA)}
 if(-not [RawP]::Send($name,$bytes)){Write-Error 'send failed';exit 3}
 `;
-ipcMain.handle('open-drawer',()=>new Promise(res=>{
+// Pulse on both drawer pins (pin 2 and pin 5): different drawers are wired to different pins.
+const PULSE=Buffer.from([0x1B,0x70,0x00,0x19,0xFA,0x1B,0x70,0x01,0x19,0xFA]);
+function sendRaw(job,buf,res){
+  if(job.type==='ip'&&job.ip){
+    const s=new net.Socket();let done=false;const fin=r=>{if(!done){done=true;try{s.destroy()}catch(e){}res(r)}};
+    s.setTimeout(5000,()=>fin({ok:false,error:'timeout '+job.ip}));
+    s.on('error',e=>fin({ok:false,error:String(e.message)}));
+    s.connect(Number(job.port)||9100,job.ip,()=>s.end(buf,()=>setTimeout(()=>fin({ok:true}),200)));
+    return;
+  }
   if(process.platform!=='win32')return res({ok:false,error:'windows only'});
-  let printer='';
-  try{printer=fs.readFileSync(path.join(app.getPath('userData'),'printer.txt'),'utf8').trim()}catch(e){}
-  const f=path.join(os.tmpdir(),'sm-drawer.ps1');
-  fs.writeFileSync(f,PS);
-  execFile('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',f],{env:Object.assign({},process.env,{SM_PRINTER:printer}),windowsHide:true,timeout:15000},(err,so,se)=>res({ok:!err,error:err?String(se||err.message):''}));
-}));
+  let printer=job.win||'';
+  if(!printer){try{printer=fs.readFileSync(path.join(app.getPath('userData'),'printer.txt'),'utf8').trim()}catch(e){}}
+  const f=path.join(os.tmpdir(),'sm-drawer-'+Date.now()+'.bin'),ps=path.join(os.tmpdir(),'sm-drawer.ps1');
+  fs.writeFileSync(f,buf);fs.writeFileSync(ps,PS);
+  execFile('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',ps],{env:Object.assign({},process.env,{SM_PRINTER:printer,SM_FILE:f}),windowsHide:true,timeout:15000},(err,so,se)=>{try{fs.unlinkSync(f)}catch(e){}res({ok:!err,error:err?String(se||err.message).slice(0,300):''})});
+}
+ipcMain.handle('open-drawer',(ev,job)=>new Promise(res=>{try{sendRaw(job||{},PULSE,res)}catch(e){res({ok:false,error:String(e.message)})}}));
 
 // ---- Ticket printing: the app draws the ticket as an image (so Arabic prints correctly) and sends it as ESC/POS raster ----
 // job = {type:'win'|'ip', win:'Printer name', ip:'192.168.1.50', port:9100, w:72 (bytes per row), h:rows, data:<base64 1-bit image>}

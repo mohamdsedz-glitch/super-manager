@@ -22,6 +22,11 @@ function create(){
   // Camera (QR scanner) permission
   win.webContents.session.setPermissionRequestHandler((wc,perm,cb)=>cb(['media','fullscreen'].includes(perm)));
 }
+// The PBX uses a self-signed certificate: trust it only for private-network addresses (wss://192.168.x.x:8089 etc.)
+app.on('certificate-error',(e,wc,url,err,cert,cb)=>{
+  let ok=false;try{const u=new URL(url);ok=/^(wss|https):$/.test(u.protocol)&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(u.hostname)}catch(x){}
+  if(ok)e.preventDefault();cb(ok);
+});
 app.on('second-instance',()=>{ if(win){ if(win.isMinimized()) win.restore(); win.focus(); } });
 app.whenReady().then(()=>{
   create();

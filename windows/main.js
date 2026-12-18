@@ -83,6 +83,7 @@ function sendRaw(job,buf,res){
   fs.writeFileSync(f,buf);fs.writeFileSync(ps,PS);
   execFile('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',ps],{env:Object.assign({},process.env,{SM_PRINTER:printer,SM_FILE:f}),windowsHide:true,timeout:15000},(err,so,se)=>{try{fs.unlinkSync(f)}catch(e){}res({ok:!err,error:err?String(se||err.message).slice(0,300):''})});
 }
+ipcMain.handle('open-ext',async(ev,u)=>{if(!/^(https?|whatsapp):/i.test(String(u)))return false;try{await shell.openExternal(String(u));return true}catch(e){return false}});
 ipcMain.handle('open-drawer',(ev,job)=>new Promise(res=>{try{sendRaw(job||{},PULSE,res)}catch(e){res({ok:false,error:String(e.message)})}}));
 
 // ---- Ticket printing: the app draws the ticket as an image (so Arabic prints correctly) and sends it as ESC/POS raster ----

@@ -11,7 +11,8 @@ const get=async(u,ua)=>{const r=await fetch(u,ua?{headers:{'User-Agent':ua}}:{})
   // 1) scripts (required: without them the app cannot start offline)
   const libs=[['https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js','qrcode.min.js'],
               ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js','supabase.js'],
-              ['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js','jsQR.js']];
+              ['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js','jsQR.js'],
+              ['https://cdn.jsdelivr.net/npm/jssip@3.10.1/dist/jssip.min.js','jssip.min.js']];
   for(const [u,n] of libs){
     if(html.indexOf(u)<0)throw new Error('script tag not found in index.html: '+u);
     fs.writeFileSync(path.join(vend,n),Buffer.from(await (await get(u)).arrayBuffer()));

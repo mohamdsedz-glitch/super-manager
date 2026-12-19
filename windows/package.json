@@ -1,9 +1,9 @@
 {
   "name": "super-manager-windows",
   "version": "1.0.0",
-  "description": "Super Manager - Cashier and Hall for Windows",
+  "description": "Hexa tech - Cashier and Hall for Windows",
   "main": "main.js",
-  "author": "Super Manager",
+  "author": "Hexa tech",
   "scripts": {
     "prepare-app": "node prepare.js",
     "start": "node prepare.js && electron .",
@@ -11,7 +11,7 @@
   },
   "build": {
     "appId": "app.supermanager.windows",
-    "productName": "Super Manager",
+    "productName": "Hexa tech",
     "files": ["main.js", "preload.js", "app/**/*"],
     "win": { "target": ["nsis", "portable"], "icon": "app/icons/icon-512.png" },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true }

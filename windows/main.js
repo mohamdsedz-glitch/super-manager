@@ -2,11 +2,12 @@ const {app,BrowserWindow,Menu,globalShortcut,shell,ipcMain}=require('electron');
 const {execFile}=require('child_process');
 const fs=require('fs'),os=require('os');
 const path=require('path');
+app.setPath('userData',path.join(app.getPath('appData'),'Super Manager')); // keep the old data folder so saved settings survive the rename
 if(!app.requestSingleInstanceLock()){app.quit();}
 let win;
 function create(){
   win=new BrowserWindow({width:1280,height:800,minWidth:900,minHeight:600,show:false,backgroundColor:'#ffffff',
-    title:'Super Manager',autoHideMenuBar:true,webPreferences:{contextIsolation:true,sandbox:true,preload:path.join(__dirname,'preload.js')}});
+    title:'Hexa tech',autoHideMenuBar:true,webPreferences:{contextIsolation:true,sandbox:true,preload:path.join(__dirname,'preload.js')}});
   Menu.setApplicationMenu(null);
   win.maximize();
   win.once('ready-to-show',()=>win.show());
@@ -64,7 +65,7 @@ public class RawP{
 [DllImport("winspool.Drv",EntryPoint="StartPagePrinter",SetLastError=true,ExactSpelling=true)]public static extern bool StartPagePrinter(IntPtr h);
 [DllImport("winspool.Drv",EntryPoint="EndPagePrinter",SetLastError=true,ExactSpelling=true)]public static extern bool EndPagePrinter(IntPtr h);
 [DllImport("winspool.Drv",EntryPoint="WritePrinter",SetLastError=true,ExactSpelling=true)]public static extern bool WritePrinter(IntPtr h,IntPtr b,int c,out int w);
-public static bool Send(string printer,byte[] data){IntPtr h;if(!OpenPrinter(printer,out h,IntPtr.Zero))return false;var di=new DOCINFOA();di.pDocName="Super Manager";di.pDataType="RAW";bool ok=false;
+public static bool Send(string printer,byte[] data){IntPtr h;if(!OpenPrinter(printer,out h,IntPtr.Zero))return false;var di=new DOCINFOA();di.pDocName="Hexa tech";di.pDataType="RAW";bool ok=false;
 if(StartDocPrinter(h,1,di)){if(StartPagePrinter(h)){IntPtr p=Marshal.AllocCoTaskMem(data.Length);Marshal.Copy(data,0,p,data.Length);int w;ok=WritePrinter(h,p,data.Length,out w);Marshal.FreeCoTaskMem(p);EndPagePrinter(h);}EndDocPrinter(h);}ClosePrinter(h);return ok;}
 }
 "@

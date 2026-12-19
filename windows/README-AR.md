@@ -1,9 +1,9 @@
-# Super Manager لنظام ويندوز
+# Hexa tech لنظام ويندوز
 
 ## الطريقة 1: بناء تلقائي على GitHub (بدون برمجة)
 1. افتح المستودع على GitHub ← تبويب **Actions** ← **Build Windows app** ← **Run workflow**.
 2. بعد دقائق افتح التشغيلة المكتملة ← **Artifacts** ← حمّل `SuperManager-Windows`.
-3. بداخله ملف التثبيت `Super Manager Setup.exe` ونسخة محمولة `Super Manager.exe`.
+3. بداخله ملف التثبيت `Hexa tech Setup.exe` ونسخة محمولة `Hexa tech.exe`.
 
 ## الطريقة 2: البناء على جهاز ويندوز
 تحتاج تثبيت Node.js 20 ثم:

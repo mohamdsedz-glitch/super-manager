@@ -1,4 +1,4 @@
-# Super Manager
+# Hexa tech
 
 Restaurant and delivery management app (installable PWA, English / Arabic).
 

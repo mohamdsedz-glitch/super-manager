@@ -1092,7 +1092,7 @@ const empCard=(e,sub,extra='')=>'<div class="card emp-card"><div class="av">'+es
 const NAV=[['pending','Driver orders','truck'],['orders','Orders','orders'],['calls','Call log','phone'],['employees','Employees','users'],['delivery','Delivery places','pin'],['sales','Sales calculator','calc'],['cashier','Cashier','calc'],['tables','Tables','table'],['menu','Menu','orders'],['cc','Call center','phone'],['prset','Printing and invoices','printer'],['advances','Daily advances','orders'],['wallet','Wallet payments','trend'],['master','Clients','users']];
 /* ---------- services bought by the client ---------- */
 const SVCS=[['staff','Staff and attendance'],['delivery','Delivery service'],['cashier','Cashier service'],['hall','Hall and tables'],['callcenter','Call center service']];
-const APP_VER='18.40';
+const APP_VER='18.41';
 const isMobileDev=()=>!window.smDesktop&&(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(window.matchMedia&&window.matchMedia('(max-width:820px)').matches));
 async function authHdr(){try{let s=(await sb.auth.getSession()).data.session;if(!s||!s.access_token){const r=await sb.auth.refreshSession();s=r&&r.data&&r.data.session}return s&&s.access_token?{Authorization:'Bearer '+s.access_token}:null}catch(e){return null}}
 let SERVICES=null,PERMS=[];
@@ -2008,7 +2008,7 @@ function histPanel(){
   return '<div class="scrim hscrim" data-act="hist-close"></div><aside class="hist" role="dialog" aria-label="Order history"><div class="hist-h"><b>'+T('Order history')+'</b><button class="pf-ico" data-act="hist-close" aria-label="Close">'+ic('x',20)+'</button></div>'+
    '<div class="hist-d"><button data-act="hist-day" data-v="-1" class="hd-prev" aria-label="'+T('Previous day')+'"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><label class="hd-l"><b>'+(hd===bizDay()?T('Today'):hd===addDays(bizDay(),-1)?T('Yesterday'):fmtDate(hd))+'</b><input type="date" id="hs-d" data-act="hist-pick" value="'+hd+'" max="'+bizDay()+'" aria-label="Order date"></label><button data-act="hist-day" data-v="1" class="hd-next" aria-label="'+T('Next day')+'"'+(hd>=bizDay()?' disabled':'')+'><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div>'+
    '<input class="field" id="hs-q" type="text" inputmode="numeric" autocomplete="off" placeholder="'+T('Search by order number')+'" value="'+esc(ui.histQ||'')+'" aria-label="Search by order number">'+
-   '<div class="hist-tabs">'+tabs.map(([k,l])=>'<button data-act="hist-tab" data-v="'+k+'" aria-pressed="'+(t===k)+'">'+T(l)+' · '+cnt(k)+'</button>').join('')+'</div>'+
+   (ROLE==='captain'?'':'<div class="hist-tabs">'+tabs.map(([k,l])=>'<button data-act="hist-tab" data-v="'+k+'" aria-pressed="'+(t===k)+'">'+T(l)+' · '+cnt(k)+'</button>').join('')+'</div>')+
    '<div class="hist-list">'+rows+'<div class="empty hist-none" hidden>'+T('No orders in this period.')+'</div></div></aside>';
 }
 function histApply(){

@@ -1,0 +1,20 @@
+name: Test Windows app
+on: { push: { branches: [test-drawer] } }
+jobs:
+  t:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - shell: bash
+        working-directory: windows
+        run: |
+          npm install --silent && node prepare.js && npx electron-builder --win --dir >/dev/null
+          npm install --silent --no-save ws
+          for m in "mic --use-fake-device-for-media-stream" "nosrtp --use-fake-device-for-media-stream" "nomic"; do set -- $m
+            "dist/win-unpacked/Hexa tech.exe" --remote-debugging-port=9333 $2 > app.log 2>&1 &
+            sleep 14; timeout 60 node c.js $1 || true
+            taskkill //F //IM "Hexa tech.exe" >/dev/null 2>&1 || true; sleep 3
+          done

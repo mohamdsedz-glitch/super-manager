@@ -5,7 +5,7 @@ app.setPath('userData',path.join(app.getPath('appData'),'Super Manager')); // ke
 if(!app.requestSingleInstanceLock()){app.quit();}
 let win;
 function create(){
-  win=new BrowserWindow({width:1280,height:800,minWidth:900,minHeight:600,show:false,backgroundColor:'#ffffff',
+  win=new BrowserWindow({width:1280,height:800,minWidth:900,minHeight:600,show:false,backgroundColor:'#193944',
     title:'Hexa tech',autoHideMenuBar:true,webPreferences:{contextIsolation:true,sandbox:true,preload:path.join(__dirname,'preload.js')}});
   Menu.setApplicationMenu(null);
   win.maximize();

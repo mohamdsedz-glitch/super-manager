@@ -1092,7 +1092,7 @@ const empCard=(e,sub,extra='')=>'<div class="card emp-card"><div class="av">'+es
 const NAV=[['pending','Driver orders','truck'],['orders','Orders','orders'],['calls','Call log','phone'],['employees','Employees','users'],['delivery','Delivery places','pin'],['sales','Sales calculator','calc'],['cashier','Cashier','calc'],['tables','Tables','table'],['menu','Menu','orders'],['cc','Call center','phone'],['prset','Printing and invoices','printer'],['advances','Daily advances','orders'],['wallet','Wallet payments','trend'],['master','Clients','users']];
 /* ---------- services bought by the client ---------- */
 const SVCS=[['staff','Staff and attendance'],['delivery','Delivery service'],['cashier','Cashier service'],['hall','Hall and tables'],['callcenter','Call center service']];
-const APP_VER='18.41';
+const APP_VER='18.42';
 const isMobileDev=()=>!window.smDesktop&&(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(window.matchMedia&&window.matchMedia('(max-width:820px)').matches));
 async function authHdr(){try{let s=(await sb.auth.getSession()).data.session;if(!s||!s.access_token){const r=await sb.auth.refreshSession();s=r&&r.data&&r.data.session}return s&&s.access_token?{Authorization:'Bearer '+s.access_token}:null}catch(e){return null}}
 let SERVICES=null,PERMS=[];
@@ -2269,7 +2269,7 @@ let devT=0,devPend=-1,devs=[];
 const devName=()=>{const u=navigator.userAgent||'';return window.smDesktop?'Windows app':/iPhone|iPad|iPod/.test(u)?'iPhone / iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows browser':/Mac/.test(u)?'Mac browser':'Browser'};
 async function devKick(msg){
   loaded=false;clearTimeout(saveT);clearInterval(pqT);clearInterval(dsT);clearInterval(tbT);clearInterval(brT);clearInterval(opsT);clearInterval(jfT);clearInterval(offT);clearInterval(advT);clearInterval(dlyT);clearInterval(devT);
-  try{await sb.auth.signOut()}catch(e){}
+  try{await sb.auth.signOut({scope:'local'})}catch(e){}
   try{ccStop()}catch(e){}customers=[];clog=[];ROLE='super';PERMS=[];DRV_NAME='';EMP_ID=0;emps=[];recs=[];places=[];dord=[];mcats=[];mitems=[];advances=[];dsheets=[];wpay=[];STAFF=[];tables=[];calls.splice(0);orders.splice(0);BRANCHES.splice(0);
   closeOverlay();$('#screen').innerHTML='';showAuth();authBox(msg)}
 async function devTick(){
@@ -3722,7 +3722,7 @@ async function enter(session){
   catch(e){
     const pc=offOk()?offRead('data'):null;
     if(isNetErr(e)&&pc&&pc.uid===ME.id){enterOffline(pc);return}
-    loaded=false;try{await sb.auth.signOut()}catch(_){}showAuth();authBox(e&&e.devpend?'This device is waiting for the manager approval. Ask the manager to approve it from the Devices screen, then sign in again.':e&&e.devblock?'This device is not allowed to use this account. Contact the manager.':e&&e.suspended?'Your subscription is suspended. Contact the administrator.':e&&e.noaccess?'This account has no access. Ask the administrator.':'Could not connect. Check your internet and try again.')}
+    loaded=false;try{await sb.auth.signOut({scope:'local'})}catch(_){}showAuth();authBox(e&&e.devpend?'This device is waiting for the manager approval. Ask the manager to approve it from the Devices screen, then sign in again.':e&&e.devblock?'This device is not allowed to use this account. Contact the manager.':e&&e.suspended?'Your subscription is suspended. Contact the administrator.':e&&e.noaccess?'This account has no access. Ask the administrator.':'Could not connect. Check your internet and try again.')}
 }
 async function flushOnce(){
     for(const c of COLL){
@@ -3755,23 +3755,49 @@ async function flushOnce(){
 }
 async function flushCore(){for(let k=0;k<6;k++){try{await flushOnce();return}catch(e){if(e&&e.redo)continue;throw e}}throw new Error('network: could not settle order numbers')}
 async function flush(){
-  if(!LIVE||!loaded)return;if(OFFLINE){cacheSave(true);return}if(saving){saveAgain=true;return}saving=true;
-  try{if(Object.keys(FB).length)await bumpFallback();await flushCore();cacheSave()}catch(e){if(offOk()&&isNetErr(e))goOffline();else{saveFail=true;toast(T('Could not save. Your last change may be lost.'))}}
+  if(!LIVE||!loaded)return;if(OFFLINE||AUTHLOST){cacheSave(true);return}if(saving){saveAgain=true;return}saving=true;
+  try{if(Object.keys(FB).length)await bumpFallback();await flushCore();saveFail=false;cacheSave()}catch(e){if(offOk()&&isNetErr(e))goOffline();else if(!isNetErr(e)&&await sessGone())authLost();else{saveFail=true;toast(T('Could not save. Your last change may be lost.'))}}
   saving=false;if(saveAgain){saveAgain=false;schedSave()}
 }
 function schedSave(){if(!LIVE||!loaded)return;clearTimeout(saveT);saveT=setTimeout(flush,600)}
-async function signOut(){clearTimeout(saveT);clearInterval(pqT);clearInterval(dsT);clearInterval(tbT);clearInterval(brT);clearInterval(opsT);clearInterval(jfT);clearInterval(offT);clearInterval(advT);clearInterval(dlyT);clearInterval(devT);await flush();cacheSave(true);const wasOff=OFFLINE;OFFLINE=false;offBadge(false);loaded=false;try{ccStop()}catch(e){}customers=[];clog=[];ROLE='super';PERMS=[];DRV_NAME='';EMP_ID=0;try{await sb.auth.signOut(wasOff?{scope:'local'}:undefined)}catch(e){}
+/* ---- Session ended while working: keep everything on screen, ask for the password, then save ---- */
+let AUTHLOST=false;
+async function sessGone(){try{const r=await sb.auth.getSession();if(r.error&&isNetErr(r.error))return false;return !(r.data&&r.data.session)}catch(e){return false}}
+function authLost(){
+  if(AUTHLOST||!loaded||OFFLINE||!ME)return;AUTHLOST=true;cacheSave(true);
+  const n=pendCount(),d=document.createElement('div');d.id='reauth';d.className='auth';d.style.zIndex=55;d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+  d.innerHTML='<div class="auth-card"><h1>'+T('Your session has ended')+'</h1><p style="margin:0;text-align:center;line-height:1.6">'+T('Your work is still here. Enter your password to save it and continue.')+(n?'<br><b>'+T('Unsaved changes')+': '+n+'</b>':'')+'</p>'+
+   '<div dir="ltr" style="text-align:center;font-weight:700">'+esc(String(ME.email||'').replace('@supermanager.app',''))+'</div>'+
+   '<label class="auth-l" for="ra-pass">'+T('Password')+'</label><input id="ra-pass" type="password" autocomplete="current-password" dir="ltr"><div id="ra-msg" class="auth-msg" role="alert"></div>'+
+   '<button class="btn deep wide" id="ra-in" type="button">'+T('Sign in and save')+'</button><button class="btn txt wide" id="ra-out" type="button">'+T('Sign out')+'</button></div>';
+  document.body.appendChild(d);
+  const say=m=>{$('#ra-msg').textContent=T(m)};
+  const go=async()=>{
+    const pw=$('#ra-pass').value;if(!pw)return;$('#ra-in').disabled=true;say('');
+    try{
+      const r=await sb.auth.signInWithPassword({email:ME.email,password:pw});if(r.error)throw r.error;
+      AUTHLOST=false;d.remove();await flush();
+      if(!AUTHLOST&&!OFFLINE&&!saveFail&&!pendCount())toast('All changes saved');
+    }catch(e){const m=String(e&&e.message||'');say(/banned/i.test(m)?'Your subscription is suspended. Contact the administrator.':/invalid|credentials/i.test(m)?'Wrong phone number or password':'Could not connect. Check your internet and try again.')}
+    finally{const b=$('#ra-in');if(b)b.disabled=false}};
+  $('#ra-in').onclick=go;$('#ra-pass').onkeydown=e=>{if(e.key==='Enter')go()};
+  $('#ra-out').onclick=()=>{if(!offOk()&&pendCount()&&!confirm(T('Unsaved changes will be lost. Sign out anyway?')))return;signOut()};
+}
+async function signOut(){clearTimeout(saveT);clearInterval(pqT);clearInterval(dsT);clearInterval(tbT);clearInterval(brT);clearInterval(opsT);clearInterval(jfT);clearInterval(offT);clearInterval(advT);clearInterval(dlyT);clearInterval(devT);await flush();cacheSave(true);OFFLINE=false;AUTHLOST=false;{const x=$('#reauth');if(x)x.remove()}offBadge(false);loaded=false;try{ccStop()}catch(e){}customers=[];clog=[];ROLE='super';PERMS=[];DRV_NAME='';EMP_ID=0;try{await sb.auth.signOut({scope:'local'})}catch(e){}
   emps=[];recs=[];places=[];dord=[];mcats=[];mitems=[];advances=[];dsheets=[];wpay=[];STAFF=[];tables=[];calls.splice(0);orders.splice(0);BRANCHES.splice(0);closeOverlay();$('#screen').innerHTML='';showAuth()}
 if(LIVE){
   emps=[];recs=[];places=[];dord=[];mcats=[];mitems=[];advances=[];dsheets=[];wpay=[];STAFF=[];tables=[];calls.splice(0);orders.splice(0);BRANCHES.splice(0);rid=288200;
   const _render=render;render=function(){_render();schedSave()};
   document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+  sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')setTimeout(authLost,0)});
+  window.addEventListener('beforeunload',e=>{if(loaded&&!offOk()&&(AUTHLOST||saveFail)&&pendCount()){e.preventDefault();e.returnValue=''}});
   sb.auth.getSession().then(({data})=>{if(data&&data.session)enter(data.session);else showAuth()}).catch(showAuth);
   $('#screen').innerHTML='';
 }else{applyLang();render()}
 if(LIVE)applyLang();
 
 Object.assign(AR,{'National invoice':'الفاتورة الوطنية','National invoice (JoFotara)':'الفاتورة الوطنية (جو فوترة)','Each invoice is sent to the Jordan tax system when it is issued, and the tax QR code is printed on it.':'تُرسل كل فاتورة إلى نظام الضريبة الأردني عند إصدارها ويُطبع رمز QR الضريبي عليها.','Linking is ON':'الربط مفعّل','Linking is OFF':'الربط متوقف','Business name (as registered)':'اسم المنشأة (كما هو مسجل)','Tax number':'الرقم الضريبي','Income source sequence':'تسلسل مصدر الدخل','Invoice type':'نوع الفاتورة','Sales (with sales tax)':'مبيعات (مع ضريبة المبيعات)','Income (no sales tax)':'دخل (بدون ضريبة مبيعات)','Sales tax %':'نسبة ضريبة المبيعات %','Portal keys':'مفاتيح البوابة','From the tax portal, devices linking screen. They are stored on the server only and are never shown again.':'من بوابة الضريبة، شاشة ربط الأجهزة. تُحفظ على الخادم فقط ولا تظهر مرة أخرى.','Keys saved':'المفاتيح محفوظة','leave empty to keep them':'اتركها فارغة للإبقاء عليها','Submission status':'حالة الإرسال','Accepted':'مقبولة','Waiting':'بالانتظار','Rejected':'مرفوضة','Retry rejected invoices':'إعادة إرسال المرفوضة','Fill the name, tax number and income source sequence':'عبّئ الاسم والرقم الضريبي وتسلسل مصدر الدخل','Enter the Client ID and Secret Key':'أدخل Client ID و Secret Key','Will retry shortly':'ستُعاد المحاولة بعد قليل','National invoice no':'رقم الفاتورة الوطنية'});
+Object.assign(AR,{'Your session has ended':'انتهت جلسة الدخول','Your work is still here. Enter your password to save it and continue.':'عملك ما زال موجوداً. أدخل كلمة المرور لحفظه والمتابعة.','Unsaved changes':'تعديلات غير محفوظة','Sign in and save':'دخول وحفظ','All changes saved':'تم حفظ كل التعديلات','Unsaved changes will be lost. Sign out anyway?':'ستضيع التعديلات غير المحفوظة. هل تريد الخروج على أي حال؟'});
 Object.assign(AR,{'Item added':'إضافة','Item modified':'تعديل','Item removed':'حذف'});
 Object.assign(AR,{'Offline - orders are saved on this computer and upload when the internet returns':'غير متصل بالإنترنت — الطلبات تُحفظ على هذا الجهاز وتُرفع عند عودة الاتصال','Sign in again to upload the saved orders':'سجّل الدخول من جديد لرفع الطلبات المحفوظة','Back online - saved orders uploaded':'عاد الاتصال — تم رفع الطلبات المحفوظة'});
 Object.assign(AR,{'Loading orders…':'جارٍ تحميل الطلبات…','Could not load older orders':'تعذّر تحميل الطلبات الأقدم','Show more':'عرض المزيد','Calculating…':'جارٍ الحساب…','Pick a range of up to 14 days':'اختر فترة لا تزيد عن 14 يوماً','Choose one branch to view more than 3 days':'اختر فرعاً واحداً لعرض أكثر من 3 أيام','An order number was changed because another device used it':'تم تغيير رقم طلب لأن جهازاً آخر استخدمه'});
@@ -3847,6 +3873,6 @@ Object.assign(AR,{'Order history':'سجل الطلبات','Search by order numbe
 })();
 </script>
 
-<script>(function(){if(!/github\.io$/.test(location.hostname))return;var chk=function(){fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/APP_VER='([\d.]+)'/);if(!m||typeof APP_VER==='undefined'||m[1]===APP_VER)return;var k='sm-reload-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}location.reload()}).catch(function(){})};window.addEventListener('load',function(){setTimeout(chk,1500)});document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()})})()</script>
+<script>(function(){if(!/github\.io$/.test(location.hostname))return;var chk=function(){fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/APP_VER='([\d.]+)'/);if(!m||typeof APP_VER==='undefined'||m[1]===APP_VER)return;try{if(loaded&&pendCount()>0)return}catch(e){}var k='sm-reload-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}location.reload()}).catch(function(){})};window.addEventListener('load',function(){setTimeout(chk,1500)});document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()})})()</script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
 </body></html>

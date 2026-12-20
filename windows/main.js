@@ -78,6 +78,10 @@ function escpos(job){
     parts.push(Buffer.from([0x1D,0x76,0x30,0x00,w&255,w>>8,n&255,n>>8]),img.subarray(y*w,(y+n)*w));
   }
   parts.push(Buffer.from([0x1B,0x64,0x04,0x1D,0x56,0x42,0x00]));  // feed 4 lines + partial cut
+  // Alert: ESC B n t = built-in buzzer (Xprinter and compatible). Kitchen printers also get the drawer-port pulse, which drives an
+  // external kitchen bell. Sent after the cut and followed by a reset, so a printer that does not know ESC B prints normally.
+  const n=Math.min(9,Number(job.beep)||0);
+  if(n){parts.push(Buffer.from([0x1B,0x42,n,0x03]));if(job.bell)parts.push(PULSE);parts.push(Buffer.from([0x1B,0x40]))}
   return Buffer.concat(parts);
 }
 ipcMain.handle('print-raster',(ev,job)=>new Promise(res=>{

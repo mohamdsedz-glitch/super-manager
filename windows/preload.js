@@ -1,6 +1,6 @@
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('smDesktop',{
-  openDrawer:()=>ipcRenderer.invoke('open-drawer'),
+  openDrawer:job=>ipcRenderer.invoke('open-drawer',job||{}),
   print:job=>ipcRenderer.invoke('print-raster',job),
   listPrinters:()=>ipcRenderer.invoke('list-printers'),
   openExternal:u=>ipcRenderer.invoke('open-ext',String(u)),

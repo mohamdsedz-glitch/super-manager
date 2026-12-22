@@ -22,9 +22,12 @@ function create(){
   // Camera (QR scanner) permission
   win.webContents.session.setPermissionRequestHandler((wc,perm,cb)=>cb(['media','fullscreen'].includes(perm)));
 }
-// The PBX uses a self-signed certificate: trust it only for private-network addresses (wss://192.168.x.x:8089 etc.)
+// Every tenant's PBX serves its admin panel and its secure call-center WebSocket on the same
+// port (8089), whether reached on the local network (wss://192.168.x.x:8089) or from outside
+// (wss://<public-ip>:8089). The PBX's certificate there is self-signed, so trust it on that one
+// port regardless of the IP being private or public — never on any other port.
 app.on('certificate-error',(e,wc,url,err,cert,cb)=>{
-  let ok=false;try{const u=new URL(url);ok=/^(wss|https):$/.test(u.protocol)&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(u.hostname)}catch(x){}
+  let ok=false;try{const u=new URL(url);ok=/^(wss|https):$/.test(u.protocol)&&u.port==='8089'}catch(x){}
   if(ok)e.preventDefault();cb(ok);
 });
 app.on('second-instance',()=>{ if(win){ if(win.isMinimized()) win.restore(); win.focus(); } });

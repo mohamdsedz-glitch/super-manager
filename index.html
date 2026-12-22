@@ -3432,7 +3432,7 @@ function ccConnect(){
   const pw=ccPw();if(!pw){CC.link='nopw';return}
   try{
     JsSIP.debug.disable('JsSIP:*');
-    const ua=new JsSIP.UA({sockets:[new JsSIP.WebSocketInterface(c.wss)],uri:'sip:'+ccExt()+'@'+c.domain,password:pw,display_name:ccName(),register:true,register_expires:300});
+    const ua=new JsSIP.UA({sockets:[new JsSIP.WebSocketInterface(c.wss)],uri:'sip:'+ccExt()+'@'+c.domain,password:pw,display_name:ccName(),register:true,register_expires:300,keep_alive_interval:30});
     CC.ua=ua;CC.link='conn';CC.err='';
     ua.on('connecting',()=>{if(CC.link!=='ok'){CC.link='conn';ccUp('pill')}});
     ua.on('registered',()=>{CC.link='ok';CC.err='';ccUp('pill');if(CC.pwNew){const v=CC.pwNew;CC.pwNew='';if(LIVE&&ROLE==='callcenter'&&EMP_ID)sb.rpc('set_sip_pw',{p_emp:EMP_ID,p_pw:v}).then(()=>{},()=>{})}});
@@ -3563,7 +3563,7 @@ function ccCall(n){
   if(CC.sess){toast('Finish the current call first');return}
   if(CC.link==='demo'){const s=ccFake(n);ccSession(s,'out');clearTimeout(CC.dm);CC.dm=setTimeout(()=>{if(CC.sess===s)s._acc()},1600);return}
   if(CC.link!=='ok'||!CC.ua){toast('Not connected to the phone system');return}
-  try{CC.ua.call('sip:'+n+'@'+ccCfg().domain,{mediaConstraints:{audio:true,video:false},pcConfig:ccPc(),rtcOfferConstraints:{offerToReceiveAudio:true}})}catch(e){toast('Could not start the call')}
+  try{CC.ua.call('sip:'+n+'@'+ccEff().domain,{mediaConstraints:{audio:true,video:false},pcConfig:ccPc(),rtcOfferConstraints:{offerToReceiveAudio:true}})}catch(e){toast('Could not start the call')}
 }
 function ccOrdSheet(num){
   CC.ordN=num;

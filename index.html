@@ -3513,11 +3513,19 @@ function ccOffer(b){b=String(b||'');const m=/^m=audio \d+ (\S+)/m.exec(b);return
 function ccSession(s,dir,rq){
   const it={id:++CC.seq,s,dir,num:ccNorm(s.remote_identity&&s.remote_identity.uri?s.remote_identity.uri.user:''),t:Date.now(),answered:false,done:false,offer:dir==='in'?ccOffer(rq&&rq.body):''};
   s.__it=it;
-  s.on('peerconnection',e=>{e.peerconnection.addEventListener('track',ev=>{const a=document.getElementById('cc-audio');if(a&&ev.streams&&ev.streams[0]){a.srcObject=ev.streams[0];try{a.play()}catch(x){}}})});
+  s.on('peerconnection',e=>{const pc=e.peerconnection;pc.addEventListener('track',ev=>{const a=document.getElementById('cc-audio');if(a&&ev.streams&&ev.streams[0]){a.srcObject=ev.streams[0];try{a.play()}catch(x){}}});
+    pc.addEventListener('iceconnectionstatechange',()=>{if(/failed|disconnected/.test(pc.iceConnectionState)&&!it.err)it.err='ice: '+pc.iceConnectionState});
+    pc.addEventListener('connectionstatechange',()=>{if(pc.connectionState==='failed'&&!it.err)it.err='pc: '+pc.connectionState});});
   s.on('accepted',()=>{it.answered=true;CC.ring=CC.ring.filter(x=>x.s!==s);CC.sess=s;CC.num=it.num;CC.dir=dir;CC.t0=Date.now();CC.muted=false;CC.held=false;CC.kp=false;CC.peek='';CC.st='talk';ccUp('all');if(dir==='in')ccOrdSheet(it.num)});
   s.on('ended',()=>ccDone(s));
-  // remember why a call could not be opened: shown to the agent and kept in the call log
-  ['getusermediafailed','peerconnection:createofferfailed','peerconnection:createanswerfailed','peerconnection:setlocaldescriptionfailed','peerconnection:setremotedescriptionfailed'].forEach(k=>s.on(k,e=>{it.err=k.split(':').pop()+': '+String((e&&(e.message||e.name))||e||'').slice(0,160)}));
+  // remember why a call could not be opened: shown to the agent and kept in the call log.
+  // catch ANY event whose name contains "fail" (not just the known list) so a library version
+  // that uses a different event name still surfaces its real error instead of a blank cause.
+  try{const _emit=s.emit.bind(s);s.emit=(ev,...a)=>{if(ev!=='failed'&&/fail/i.test(ev)){const e=a[0];const d=e&&(e.message||e.name||e.code);it.err=ev+': '+String(d||e||'').slice(0,200)}return _emit(ev,...a)}}catch(x){}
+  // last-resort net: a rejected promise inside JsSIP/WebRTC that never reaches a named event
+  const onRej=ev=>{if(!it.done&&!it.err){const r=ev&&ev.reason;it.err='unhandledrejection: '+String((r&&(r.message||r.name))||r||'').slice(0,200)}};
+  window.addEventListener('unhandledrejection',onRej);
+  it.cleanup=()=>window.removeEventListener('unhandledrejection',onRej);
   // send the answer as soon as the local addresses are known instead of waiting for every network card
   let iceT=0;s.on('icecandidate',e=>{if(!e||!e.ready)return;clearTimeout(iceT);iceT=setTimeout(()=>{try{e.ready()}catch(x){}},e.candidate&&/ typ srflx /.test(e.candidate.candidate||'')?50:500)});
   s.on('failed',e=>{
@@ -3545,7 +3553,7 @@ async function ccAnswer(id){
   try{it.s.answer({mediaStream:st,mediaConstraints:{audio:true,video:false},pcConfig:ccPc()})}
   catch(e){it.err=String((e&&e.message)||e);it.ans=false;st.getTracks().forEach(t=>t.stop());it.mic=null;ccUp('bar');ccFailMsg(it)}}
 function ccDone(s){
-  const it=s.__it;if(!it||it.done)return;it.done=true;if(it.mic){try{it.mic.getTracks().forEach(t=>t.stop())}catch(e){}it.mic=null}
+  const it=s.__it;if(!it||it.done)return;it.done=true;if(it.cleanup){try{it.cleanup()}catch(e){}}if(it.mic){try{it.mic.getTracks().forEach(t=>t.stop())}catch(e){}it.mic=null}
   const ri=CC.ring.findIndex(x=>x.s===s);
   if(ri>=0){CC.ring.splice(ri,1);ccLogIt(it,it.other?'else':'miss',0)}
   else if(CC.sess===s){ccLogIt(it,it.answered?'ans':(it.dir==='in'?'miss':'noans'),CC.t0?Date.now()-CC.t0:0);CC.sess=null;CC.st='idle';CC.t0=0;CC.muted=false;CC.held=false;CC.kp=false;CC.num='';CC.dial='';const a=document.getElementById('cc-audio');if(a)a.srcObject=null}

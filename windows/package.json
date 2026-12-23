@@ -12,7 +12,7 @@
   "build": {
     "appId": "app.supermanager.windows",
     "productName": "Hexa tech",
-    "files": ["main.js", "preload.js", "rawprint.js", "app/**/*"],
+    "files": ["main.js", "preload.js", "rawprint.js", "gate.html", "app/**/*"],
     "win": { "target": ["nsis", "portable"], "icon": "app/icons/icon-512.png" },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "include": "installer.nsh" }
   },

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Hexa tech</title>
+<style>
+  :root{--teal:#0e7a6e;--teal-deep:#0a4743;--ink:#1b2135;--page:#eceae6;--surface:#ffffff;--line:#e2e1db;--danger:#b3261e}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--page);
+    font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:var(--ink)}
+  .card{width:360px;max-width:92vw;background:var(--surface);border:1px solid var(--line);border-radius:16px;
+    padding:28px 24px;box-shadow:0 8px 28px rgba(10,30,28,.12)}
+  h1{font-size:18px;font-weight:700;margin:0 0 6px}
+  p{font-size:13px;color:#6b7280;margin:0 0 18px;line-height:1.6}
+  input{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;padding:0 14px;font-size:15px;
+    background:#fff;color:var(--ink);margin:0 0 10px}
+  input:focus{outline:none;border-color:var(--teal)}
+  .err{font-size:13px;color:var(--danger);min-height:18px;margin:0 0 8px}
+  button{width:100%;height:46px;border:none;border-radius:12px;background:var(--teal-deep);color:#fff;
+    font-weight:700;font-size:14px;cursor:pointer}
+  button:disabled{opacity:.6;cursor:default}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>هاي النسخة مرخّصة</h1>
+    <p>أدخل كلمة سر التفعيل للمتابعة.</p>
+    <input id="pw" type="password" dir="ltr" autocomplete="off" autofocus>
+    <div class="err" id="err" aria-live="polite"></div>
+    <button id="go">تفعيل</button>
+  </div>
+<script>
+  const pw=document.getElementById('pw'),err=document.getElementById('err'),go=document.getElementById('go');
+  async function submit(){
+    const v=pw.value;
+    if(!v){err.textContent='أدخل كلمة السر';return}
+    go.disabled=true;err.textContent='';
+    const ok=await window.smDesktop.gateSubmit(v);
+    if(!ok){err.textContent='كلمة السر غير صحيحة';go.disabled=false;pw.select()}
+  }
+  go.addEventListener('click',submit);
+  pw.addEventListener('keydown',e=>{if(e.key==='Enter')submit()});
+</script>
+</body>
+</html>

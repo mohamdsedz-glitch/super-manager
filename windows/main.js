@@ -1,16 +1,34 @@
 const {app,BrowserWindow,Menu,globalShortcut,shell,ipcMain}=require('electron');
-const fs=require('fs'),os=require('os');
+const fs=require('fs'),os=require('os'),crypto=require('crypto');
 const path=require('path');
 app.setPath('userData',path.join(app.getPath('appData'),'Super Manager')); // keep the old data folder so saved settings survive the rename
 if(!app.requestSingleInstanceLock()){app.quit();}
 let win;
+// ---- Activation gate: this build (including the portable .exe) only runs after the right password is
+// entered once per machine. The hash below is checked, never the plain password, and a small marker file
+// (holding that same hash) is left in this Windows user's app-data folder so the legitimate customer is
+// not asked again on this machine — a copy of the .exe moved to another machine starts with no marker file
+// and asks again.
+const ACTIVATION_HASH='04b4444302a847bde2d0597b281c39efab0ffd1e45d25e5c41399d67e8fbb3b3';
+const activationFile=()=>path.join(app.getPath('userData'),'activation.ok');
+function isActivated(){try{return fs.readFileSync(activationFile(),'utf8').trim()===ACTIVATION_HASH}catch(e){return false}}
+function activate(pw){
+  const ok=crypto.createHash('sha256').update(String(pw||'')).digest('hex')===ACTIVATION_HASH;
+  if(ok){try{fs.mkdirSync(app.getPath('userData'),{recursive:true});fs.writeFileSync(activationFile(),ACTIVATION_HASH)}catch(e){}}
+  return ok;
+}
+ipcMain.handle('gate-submit',(ev,pw)=>{
+  const ok=activate(pw);
+  if(ok&&win)win.loadFile(path.join(__dirname,'app','index.html'));
+  return ok;
+});
 function create(){
   win=new BrowserWindow({width:1280,height:800,minWidth:900,minHeight:600,show:false,backgroundColor:'#193944',
     title:'Hexa tech',autoHideMenuBar:true,webPreferences:{contextIsolation:true,sandbox:true,preload:path.join(__dirname,'preload.js')}});
   Menu.setApplicationMenu(null);
   win.maximize();
   win.once('ready-to-show',()=>win.show());
-  win.loadFile(path.join(__dirname,'app','index.html'));
+  win.loadFile(isActivated()?path.join(__dirname,'app','index.html'):path.join(__dirname,'gate.html'));
   // F11 = toggle full screen, Ctrl+R = reload (only while this window is focused)
   win.webContents.on('before-input-event',(ev,input)=>{
     if(input.type!=='keyDown')return;

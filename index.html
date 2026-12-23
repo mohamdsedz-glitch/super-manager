@@ -3000,13 +3000,13 @@ function act(a,d,el){
   case 'cc-set':if(ROLE==='super')ccSetSheet();break;
   case 'cc-remote-toggle':{ccSetRem(!ccIsRem());try{if(CC.ua)CC.ua.stop()}catch(e){}CC.ua=null;ccConnect();ccUp('all');toast(ccIsRem()?'Remote connection':'Local network');break}
   case 'cc-set-save':{if(ROLE!=='super')break;const g=id=>((document.getElementById(id)||{}).value||'').trim();const w=g('cs-w'),wr=g('cs-wr');if((w&&!/^wss:\/\//i.test(w))||(wr&&!/^wss:\/\//i.test(wr))){toast('The address must start with wss://');break}ops.sip={wss:w,domain:g('cs-d'),stun:g('cs-s'),wssR:wr,domainR:g('cs-dr'),stunR:g('cs-sr')};schedSave();closeOverlay();toast('Settings saved');try{if(CC.ua)CC.ua.stop()}catch(e){}CC.ua=null;ccConnect();ccUp('all');break}
-  case 'cc-ent-add':ccEntSheet(CC.tab==='br'?'b':CC.tab==='drv'?'d':'c');break;
+  case 'cc-ent-add':{const k=CC.tab==='br'?'b':CC.tab==='drv'?'d':'c';if(k!=='c'&&ROLE!=='super')break;ccEntSheet(k);break}
   case 'cc-cust-save':{const nm=((document.getElementById('cc-name')||{}).value||'').trim();if(!nm){toast('Enter the name');break}ccEnsure(d.n,nm);schedSave();ccUp('cust');ccUp('list');toast('Saved');break}
   case 'cc-addr-add':ccAddrSheet(d.n);break;
   case 'cc-addr-save':{const a=(document.getElementById('ca-a')||{}).value||'',dt=((document.getElementById('ca-d')||{}).value||'').trim();if(!a){toast('Add the delivery areas first');break}const c=ccEnsure(d.n);c.addrs=(c.addrs||[]).concat([{place:a,det:dt}]);closeOverlay();schedSave();ccUp('cust');break}
   case 'cc-addr-del':{const c=customers.find(x=>ccTail(x.phone)===ccTail(d.n));if(c){(c.addrs||[]).splice(Number(d.i),1);schedSave();ccUp('cust')}break}
-  case 'cc-del':{const c=customers.find(x=>x.id===Number(d.id));if(c)confirmDlg('Delete this entry?',esc(c.name||c.phone),'cc-del-do','Delete','data-id="'+c.id+'"',true);break}
-  case 'cc-del-do':customers=customers.filter(x=>x.id!==Number(d.id));closeOverlay();CC.peek='';schedSave();ccUp('all');break;
+  case 'cc-del':{if(ROLE!=='super')break;const c=customers.find(x=>x.id===Number(d.id));if(c)confirmDlg('Delete this entry?',esc(c.name||c.phone),'cc-del-do','Delete','data-id="'+c.id+'"',true);break}
+  case 'cc-del-do':if(ROLE!=='super'){closeOverlay();break}customers=customers.filter(x=>x.id!==Number(d.id));closeOverlay();CC.peek='';schedSave();ccUp('all');break;
   case 'cn-save':{
     const p=ui.pos,nm=String(p.cn||'').trim(),ph=ccNorm(p.cp);
     if(!nm){toast('Enter the customer name');break}if(ccTail(ph).length<7){toast('Enter a valid phone number');break}
@@ -3025,12 +3025,12 @@ function act(a,d,el){
   case 'cc-panel':ccPanel(d.v);break;
   case 'cc-wa':ccOpenExt('wa');break;
   case 'cc-ms':ccOpenExt('ms');break;
-  case 'cc-ent-edit':ccEntSheet(d.k,'',d.id,d.bn);break;
-  case 'cc-ent-del':{const c=customers.find(x=>x.id===Number(d.id));if(c)confirmDlg('Delete this entry?',esc(c.name||c.phone),'cc-del-do','Delete','data-id="'+c.id+'"',true);break}
-  case 'cc-pn-add':{const g=id=>(document.getElementById(id)||{}).value||'',nm=g('cp-an').trim(),ph=ccNorm(g('cp-ap'));if(!nm||!ph){toast('Enter the name and the number');break}
-    const k=CC.tab==='br'?'b':CC.tab==='drv'?'d':'c';if(k==='c')ccEnsure(ph,nm);else customers.push({id:ccUid(),k,name:nm,phone:ph,br:k==='d'?g('cp-ab'):'',addrs:[],note:'',last:0});
+  case 'cc-ent-edit':if(ROLE!=='super')break;ccEntSheet(d.k,'',d.id,d.bn);break;
+  case 'cc-ent-del':{if(ROLE!=='super')break;const c=customers.find(x=>x.id===Number(d.id));if(c)confirmDlg('Delete this entry?',esc(c.name||c.phone),'cc-del-do','Delete','data-id="'+c.id+'"',true);break}
+  case 'cc-pn-add':{const k=CC.tab==='br'?'b':CC.tab==='drv'?'d':'c';if(k!=='c'&&ROLE!=='super')break;const g=id=>(document.getElementById(id)||{}).value||'',nm=g('cp-an').trim(),ph=ccNorm(g('cp-ap'));if(!nm||!ph){toast('Enter the name and the number');break}
+    if(k==='c')ccEnsure(ph,nm);else customers.push({id:ccUid(),k,name:nm,phone:ph,br:k==='d'?g('cp-ab'):'',addrs:[],note:'',last:0});
     ['cp-an','cp-ap'].forEach(i=>{const e=document.getElementById(i);if(e)e.value=''});CC.q=CC.qp='';schedSave();ccUp('list');toast('Saved');break}
-  case 'cc-ent-save':{const g=id=>(document.getElementById(id)||{}).value||'',nm=g('ce-n').trim(),ph=ccNorm(g('ce-p'));if(!nm||!ph){toast('Enter the name and the number');break}
+  case 'cc-ent-save':{if(d.k!=='c'&&ROLE!=='super')break;const g=id=>(document.getElementById(id)||{}).value||'',nm=g('ce-n').trim(),ph=ccNorm(g('ce-p'));if(!nm||!ph){toast('Enter the name and the number');break}
     const k=d.k,r=d.id?customers.find(x=>x.id===Number(d.id)):null;
     if(r){r.name=nm;r.phone=ph;if(k==='d')r.br=g('ce-b');if(k==='b')r.lbl=g('ce-l').trim()}else if(k==='c'){ccEnsure(ph,nm)}else customers.push({id:ccUid(),k,lbl:k==='b'?g('ce-l').trim():'',name:nm,phone:ph,br:k==='d'?g('ce-b'):'',addrs:[],note:'',last:0});
     closeOverlay();schedSave();ccUp('side');toast('Saved');if(CC.pnl)ccPanel(CC.tab);break}
@@ -3412,13 +3412,13 @@ function ccCust(){
     h+='<div class="cc-sec">'+T('Recent orders')+'</div>'+(ords.length?ords.map(o=>'<div class="cc-ord"><b>#'+o.no+'</b><span>'+T(({delivery:'Delivery',branch:'Inside branch',pickup:'Pickup',outdoor:'Outdoor hall',hall:'Hall'})[o.type]||'Order')+'</span><em dir="ltr">'+Number(o.amt||0).toFixed(2)+'</em></div>').join(''):'<div class="cc-none">'+T('No orders yet for this number.')+'</div>');
   }
   h+='<div class="cc-sec">'+T('Calls with this number')+'</div>'+(hist.length?hist.map(c=>'<div class="cc-ord"><b>'+esc(c.time||'')+'</b><span>'+T(c.st==='miss'?'Missed':c.st==='else'?'Answered by another agent':c.dir==='out'?'Outgoing':'Incoming')+'</span><em dir="ltr">'+esc(c.len||'')+'</em></div>').join(''):'<div class="cc-none">'+T('No calls yet.')+'</div>');
-  if(rec&&(ROLE==='super'||k!=='c'))h+='<button class="cc-link dk del" data-act="cc-del" data-id="'+rec.id+'">'+cci('trash',16)+T('Delete')+'</button>';
+  if(rec&&ROLE==='super')h+='<button class="cc-link dk del" data-act="cc-del" data-id="'+rec.id+'">'+cci('trash',16)+T('Delete')+'</button>';
   return h+'</div>';
 }
 function ccSide(){
   const tb=(k,ic,l)=>'<button class="cc-tab'+(CC.tab===k?' on':'')+'" data-act="cc-tab" data-v="'+k+'" aria-label="'+T(l)+'" title="'+T(l)+'">'+cci(ic,18)+'<span>'+T(l)+'</span></button>';
   return '<div class="cc-card cc-side"><div class="cc-tabs">'+tb('recent','clock','Recent')+tb('cust','user','Customers')+tb('br','store','Branches')+tb('drv','truck','Drivers')+'</div>'+
-   '<div class="cc-sr"><span>'+cci('search',18)+'</span><input id="cc-q" dir="auto" autocomplete="off" placeholder="'+T('Search name or number')+'" value="'+esc(CC.q)+'">'+(CC.tab!=='recent'?'<button class="cc-add" data-act="cc-ent-add" aria-label="'+T('Add')+'">'+cci('plus',20)+'</button>':'')+'</div><div id="cc-list" class="cc-list">'+ccList()+'</div></div>';
+   '<div class="cc-sr"><span>'+cci('search',18)+'</span><input id="cc-q" dir="auto" autocomplete="off" placeholder="'+T('Search name or number')+'" value="'+esc(CC.q)+'">'+(CC.tab!=='recent'&&!(ROLE==='callcenter'&&(CC.tab==='br'||CC.tab==='drv'))?'<button class="cc-add" data-act="cc-ent-add" aria-label="'+T('Add')+'">'+cci('plus',20)+'</button>':'')+'</div><div id="cc-list" class="cc-list">'+ccList()+'</div></div>';
 }
 SCR.cc=()=>{
   ccBoot();
@@ -3610,7 +3610,9 @@ function ccPHead(dock){
   let h=dock?'':'<div class="cc-ph">'+cci(M[0],22)+'<b>'+T(M[1])+'</b><button class="cc-x" data-act="close" aria-label="'+T('Close')+'">'+cci('x',18)+'</button></div>';
   if(CC.tab==='drv')h+='<div class="selw"><select id="cp-f" aria-label="'+T('Branch')+'">'+['']
     .concat(BRANCHES).map(b=>'<option value="'+esc(b)+'">'+esc(b||T('All branches'))+'</option>').join('')+'</select></div>';
-  if(CC.tab==='br')h+='<div class="cc-padd"><input id="cp-an" dir="auto" autocomplete="off" placeholder="'+T('Name')+'"><input id="cp-ap" dir="ltr" inputmode="tel" autocomplete="off" placeholder="'+T('Number or extension')+'"><button class="cc-add" data-act="cc-ent-edit" data-k="b" aria-label="'+T('Add a branch line')+'">'+cci('plus',20)+'</button></div>';
+  const brDrLock=ROLE==='callcenter';
+  if(CC.tab==='br')h+=brDrLock?'':'<div class="cc-padd"><input id="cp-an" dir="auto" autocomplete="off" placeholder="'+T('Name')+'"><input id="cp-ap" dir="ltr" inputmode="tel" autocomplete="off" placeholder="'+T('Number or extension')+'"><button class="cc-add" data-act="cc-ent-edit" data-k="b" aria-label="'+T('Add a branch line')+'">'+cci('plus',20)+'</button></div>';
+  else if(brDrLock&&CC.tab==='drv'){/* drivers are view-only for the call center role */}
   else h+='<div class="cc-padd"><input id="cp-an" dir="auto" autocomplete="off" placeholder="'+T('Name')+'"><input id="cp-ap" dir="ltr" inputmode="tel" autocomplete="off" placeholder="'+T('Number or extension')+'">'+(CC.tab!=='recent'&&CC.tab!=='br'&&CC.tab!=='ag'?'<button class="cc-add" data-act="cc-pn-add" aria-label="'+T('Add')+'">'+cci('plus',20)+'</button>':'')+'</div>';
   if(CC.tab==='drv')h+='<div class="selw" style="margin-top:-2px"><select id="cp-ab" aria-label="'+T('Branch')+'">'+['']
     .concat(BRANCHES).map(b=>'<option value="'+esc(b)+'">'+esc(b||T('All branches'))+'</option>').join('')+'</select></div>';
@@ -3623,8 +3625,8 @@ function ccPList(){
     const xf=CC.tab==='ag'&&r.n&&(CC.st==='talk'||CC.st==='hold')?'<button class="cc-pb ord" data-act="cc-xfer-to" data-n="'+esc(r.n)+'" aria-label="'+T('Transfer')+'">'+cci('fwd',20)+'</button>':'';
     const ord=(CC.tab==='recent'||CC.tab==='cust')&&r.n?'<button class="cc-pb ord" data-act="cc-order" data-n="'+esc(r.n)+'" aria-label="'+T('New order')+'">'+cci('bag',20)+'</button>':'';
     const call=r.n?'<button class="cc-pb call" data-act="cc-call" data-n="'+esc(r.n)+'" aria-label="'+T('Call')+'">'+cci('phone',20)+'</button>':'';
-    const ed=(CC.tab==='br'||CC.tab==='drv')?'<button class="cc-pb ed" data-act="cc-ent-edit" data-k="'+(CC.tab==='br'?'b':'d')+'" data-id="'+(r.id||'')+'" data-bn="'+esc(CC.tab==='br'&&!r.id?r.br:'')+'" aria-label="'+T('Edit')+'">'+cci('pencil',18)+'</button>':'';
-    const del=(CC.tab==='br'||CC.tab==='drv')&&r.id?'<button class="cc-pb del" data-act="cc-ent-del" data-id="'+r.id+'" aria-label="'+T('Delete')+'">'+cci('trash',18)+'</button>':'';
+    const ed=(CC.tab==='br'||CC.tab==='drv')&&ROLE==='super'?'<button class="cc-pb ed" data-act="cc-ent-edit" data-k="'+(CC.tab==='br'?'b':'d')+'" data-id="'+(r.id||'')+'" data-bn="'+esc(CC.tab==='br'&&!r.id?r.br:'')+'" aria-label="'+T('Edit')+'">'+cci('pencil',18)+'</button>':'';
+    const del=(CC.tab==='br'||CC.tab==='drv')&&r.id&&ROLE==='super'?'<button class="cc-pb del" data-act="cc-ent-del" data-id="'+r.id+'" aria-label="'+T('Delete')+'">'+cci('trash',18)+'</button>':'';
     const arr=CC.tab==='recent'?'<span class="cc-pd k-'+r.kind+'">'+cci(r.kind==='out'?'aout':'ain',20)+'</span>':'';
     return '<div class="cc-prow k-'+r.kind+'">'+arr+'<div class="cc-pi"><b dir="auto">'+(r.name?esc(r.name):'<span dir="ltr">'+esc(r.n)+'</span>')+'</b><span>'+(r.name&&CC.tab==='recent'?'<span dir="ltr">'+esc(r.n)+'</span> · ':'')+r.sub+(r.meta?' · '+r.meta:'')+(r.len?' · <span dir="ltr">'+esc(r.len)+'</span>':'')+'</span></div><div class="cc-pa">'+del+ed+xf+ord+call+'</div></div>';
   }).join('');

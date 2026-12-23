@@ -3531,8 +3531,11 @@ function ccSession(s,dir,rq){
   s.on('failed',e=>{
     it.cause=String((e&&e.cause)||'');const m=e&&e.message;let rs='';try{rs=String((m&&m.getHeader&&m.getHeader('Reason'))||'')}catch(x){}
     it.code=(m&&m.status_code)||0;it.org=(e&&e.originator)||'';if(/completed elsewhere|cause=200\b/i.test(rs))it.other=true;
-    if(it.ans&&!it.answered)ccFailMsg(it);
-    ccDone(s)});
+    // JsSIP fires its own generic private "_failed" event right here, then (same synchronous
+    // block, one line later) the real detailed event (peerconnection:*failed, getusermediafailed,
+    // ...) carrying the actual browser error. Wait one tick so it.err holds that real detail
+    // instead of the blank placeholder from "_failed" before we show the dialog or log the call.
+    setTimeout(()=>{if(it.ans&&!it.answered)ccFailMsg(it);ccDone(s)},0)});
   if(dir==='in'){CC.ring.push(it)}
   else{CC.sess=s;CC.num=it.num;CC.dir='out';CC.t0=0;CC.muted=false;CC.held=false;CC.kp=false;CC.peek='';CC.st='dial'}
   ccUp('all');

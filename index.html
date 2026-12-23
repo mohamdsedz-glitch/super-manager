@@ -3542,7 +3542,7 @@ function ccSession(s,dir,rq){
 }
 function ccFailMsg(it){
   const c=it.cause+' '+(it.err||'');
-  const t=it.other?'Another agent answered this call':/Canceled/i.test(c)?'The caller hung up before the call opened':/User Denied|getusermedia/i.test(c)?'The microphone is not available. Connect a headset and allow the microphone in Windows settings.':/Incompatible|description|Bad Media|WebRTC|Missing SDP/i.test(c)?'The phone system refused the audio. Turn on WebRTC for this extension in the PBX.':'The call could not be opened';
+  const t=it.other?'Another agent answered this call':/Canceled/i.test(c)?'The caller hung up before the call opened':/User Denied|getusermedia/i.test(c)?'The microphone is not available. Connect a headset and allow the microphone in Windows settings.':/duplicate.*payload type/i.test(c)?'The PBX sent a conflicting audio codec setting (likely G726). Remove the duplicate/conflicting codec entry from this extension\'s audio codec list in the PBX.':/Incompatible|description|Bad Media|WebRTC|Missing SDP/i.test(c)?'The phone system refused the audio. Turn on WebRTC for this extension in the PBX.':'The call could not be opened';
   openDialog('<h2>'+T('The call could not be opened')+'</h2><p>'+T(t)+'<br><span dir="ltr" style="font-size:13px">'+esc([it.cause,it.err,it.offer].filter(Boolean).join(' · '))+'</span></p><div class="dlg-actions" style="grid-template-columns:1fr"><button class="btn teal" data-act="close">OK</button></div>')}
 // Answer: get the microphone first. Without one the call keeps ringing (another agent can take it) and the agent is told why.
 async function ccAnswer(id){

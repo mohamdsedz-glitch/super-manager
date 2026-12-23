@@ -3614,7 +3614,7 @@ function ccPHead(dock){
   if(CC.tab==='br')h+=brDrLock?'':'<div class="cc-padd"><input id="cp-an" dir="auto" autocomplete="off" placeholder="'+T('Name')+'"><input id="cp-ap" dir="ltr" inputmode="tel" autocomplete="off" placeholder="'+T('Number or extension')+'"><button class="cc-add" data-act="cc-ent-edit" data-k="b" aria-label="'+T('Add a branch line')+'">'+cci('plus',20)+'</button></div>';
   else if(brDrLock&&CC.tab==='drv'){/* drivers are view-only for the call center role */}
   else h+='<div class="cc-padd"><input id="cp-an" dir="auto" autocomplete="off" placeholder="'+T('Name')+'"><input id="cp-ap" dir="ltr" inputmode="tel" autocomplete="off" placeholder="'+T('Number or extension')+'">'+(CC.tab!=='recent'&&CC.tab!=='br'&&CC.tab!=='ag'?'<button class="cc-add" data-act="cc-pn-add" aria-label="'+T('Add')+'">'+cci('plus',20)+'</button>':'')+'</div>';
-  if(CC.tab==='drv')h+='<div class="selw" style="margin-top:-2px"><select id="cp-ab" aria-label="'+T('Branch')+'">'+['']
+  if(CC.tab==='drv'&&!brDrLock)h+='<div class="selw" style="margin-top:-2px"><select id="cp-ab" aria-label="'+T('Branch')+'">'+['']
     .concat(BRANCHES).map(b=>'<option value="'+esc(b)+'">'+esc(b||T('All branches'))+'</option>').join('')+'</select></div>';
   return h;
 }

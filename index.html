@@ -387,6 +387,7 @@ body.vk .dialog{top:calc((100dvh - var(--kbh,0px))/2)}
 .brand .nm{font-size:20px;font-weight:700}
 .brand-mark{width:74px;height:84px;background:var(--hexa-logo) center/contain no-repeat;flex:none}
 .top .brand-mark.logo{margin-left:auto;width:40px;height:40px;border-radius:10px}
+.drawer .brand-mark{background:var(--teal);-webkit-mask:var(--hexa-logo) center/contain no-repeat;mask:var(--hexa-logo) center/contain no-repeat}
 .prtabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .prtab{display:flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:12px;background:var(--chip);color:var(--ink);font-weight:700;font-size:15px}
 .prtab.on{background:var(--teal-ink);color:var(--on-teal)}
@@ -837,6 +838,7 @@ button.cc-idle{border:0;background:none;font:inherit;color:inherit;cursor:pointe
 .emp-row .grow{min-width:0}.emp-row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(12.5px,3.4vw,16px)}
 @media (min-width:820px) and (max-width:1500px){
  body.wide .pf{grid-template-columns:minmax(0,1fr) 70px clamp(330px,29vw,400px)}
+ body.wide .pf.nokeys{grid-template-columns:minmax(0,1fr) clamp(340px,30vw,420px)!important}
  .pf-secs{flex:0 0 clamp(200px,19vw,250px);grid-auto-rows:clamp(46px,7vh,58px);gap:8px;padding-left:8px}
  .pf-sec{font-size:clamp(13px,1.15vw,16px);padding:0 6px;line-height:1.2}
  .pf-tiles{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));grid-auto-rows:minmax(96px,max-content);gap:8px}
@@ -844,6 +846,8 @@ button.cc-idle{border:0;background:none;font:inherit;color:inherit;cursor:pointe
  .pf-key{font-size:18px}
 }
 .pf-bar .bx.t.cap{position:absolute;left:126px;top:50%;transform:translateY(-50%);width:auto;padding:0 14px;gap:6px}.pf-bar .bx.t.cap.nh{left:12px}
+.pf-bar .pf-bx{display:flex;direction:ltr;align-items:center;gap:6px}
+.pf-bar .pf-bx>.bx{position:static!important;transform:none!important;width:auto!important;padding:0 14px!important;gap:8px!important}
 </style>
 </head><body>
 <!-- Start screen: plain HTML + CSS placed first, so it is visible before any font or script loads -->
@@ -1645,7 +1649,7 @@ SCR.daily=p=>{
   const status=d.st==='sent'?'<span class="tg" style="background:var(--teal-soft);color:var(--teal-ink)">Sent daily</span>':'<span class="tg">Draft</span>';
   const meta='<div class="dly-meta"><div><div class="sb">Branch</div><b>'+esc(br)+'</b></div><div><div class="sb">Date</div>'+((edit||ROLE==='super')&&!p.ro?'<input class="field plain" type="date" value="'+day+'" data-dly-day="1" aria-label="'+T('Date')+'">':'<b>'+esc(fmtDate(day))+'</b>')+'</div>'+(d.by?'<div><div class="sb">Cashier</div><b dir="auto">'+esc(d.by)+'</b></div>':'')+'<div>'+status+'</div></div>';
   const sentNote=d.st==='sent'?'<div class="note">'+ic('info',22)+'<div>Sent by '+esc(d.sentBy||d.by||'')+(d.sentAt?' · '+esc(new Date(d.sentAt).toLocaleString('en-GB')):'')+'</div></div>':'';
-  const foot=edit?'<div class="spacer"></div><div class="bottom-bar" style="display:flex;gap:10px"><button class="btn ghost" style="flex:0 0 32%" data-act="dly-save">Save</button><button class="btn dark" style="flex:1" data-act="dly-send">Send to the sales calculator</button></div>':(d.st==='sent'&&ROLE==='super'?'<div class="spacer"></div><div class="bottom-bar"><button class="btn ghost wide" data-act="dly-reopen" data-d="'+day+'" data-br="'+esc(br)+'">Reopen for editing</button></div>':'');
+  const foot=edit?'<div class="spacer"></div><div class="bottom-bar" style="display:flex;gap:10px"><button class="btn teal" style="flex:0 0 32%" data-act="dly-save">Save</button><button class="btn dark" style="flex:1" data-act="dly-send">Send to the sales calculator</button></div>':(d.st==='sent'&&ROLE==='super'?'<div class="spacer"></div><div class="bottom-bar"><button class="btn ghost wide" data-act="dly-reopen" data-d="'+day+'" data-br="'+esc(br)+'">Reopen for editing</button></div>':'');
   return subhead('Daily sheet')+'<main class="content">'+meta+sentNote+'<div class="dly-grid">'+DS_SECS.map(secCard).join('')+'</div>'+fin+foot+'</main>';
 };
 
@@ -1965,6 +1969,12 @@ const posTot=l=>Math.round(l.reduce((a,i)=>a+i.p*i.q,0)*100)/100;
 const posCnt=l=>l.reduce((a,i)=>a+i.q,0);
 const TYPES=[['branch','Inside branch'],['outdoor','Outdoor hall'],['hall','Hall'],['pickup','Pickup'],['delivery','Delivery']];
 const segTypes=p=>ISCC()?['pickup','delivery','outdoor'].map(k=>TYPES.find(x=>x[0]===k)):p.edit?TYPES.filter(x=>x[0]!=='hall'):p.type==='hall'?TYPES.filter(x=>x[0]==='hall'):TYPES.filter(x=>x[0]!=='hall'||p.type==='hall');
+const typeSel=p=>'<div class="selw"><select id="pos-ty" aria-label="Order type">'+(segTypes(p).some(x=>x[0]===p.type)?'':'<option value="" selected disabled>Choose the order type</option>')+segTypes(p).map(([v,l])=>'<option value="'+v+'"'+(p.type===v?' selected':'')+'>'+l+'</option>').join('')+'</select></div>';
+const qkSheet=l=>{const k=['7','8','9','4','5','6','1','2','3','.','0','⌫'].map(x=>'<button class="pf-key" data-act="qk" data-v="'+x+'" style="min-height:56px">'+x+'</button>').join('');
+  return '<div class="grab"></div><div class="fpad"><div class="nm" dir="auto" style="font-weight:700;font-size:17px;text-align:center">'+esc(l.n)+'</div><div id="qk-v" dir="ltr" style="text-align:center;font-size:40px;font-weight:800;font-variant-numeric:tabular-nums">'+l.q+'</div>'+
+  '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+['0.25','0.50','0.75'].map(a=>'<button class="btn ghost" data-act="qk" data-v="+'+a+'" style="min-height:48px;font-weight:700" dir="ltr">+'+a+'</button>').join('')+'</div>'+
+  '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px" dir="ltr">'+k+'</div>'+
+  '<button class="btn teal wide" data-act="qk" data-v="ok" style="min-height:56px;font-size:18px">Done</button></div>'};
 const isWide=()=>{if(!window.matchMedia||!document.body.classList.contains('wide'))return false;const c=cur();return window.matchMedia(c&&(c.id==='tables'||c.id==='tbl')?'(min-width:600px)':'(min-width:820px)').matches};
 const hm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 const clearTb=t=>{t.st='free';t.items=[];t.notes='';t.res=null;t.since=''};
@@ -2025,15 +2035,15 @@ function wideCashier(){
   const tot=posTot(p.items),fee=delFee(p),sec=secs.map(c=>'<button class="pf-sec'+(p.cat===c.id&&!q?' on':'')+(isOutCat(c)?' out':'')+'" data-act="pos-cat" data-id="'+c.id+'" data-lp="c:'+c.id+'" dir="auto">'+(isOutCat(c)?'🚫 ':'')+esc(c.name)+'</button>').join('');
   const keys=['1','2','3','4','5','6','7','8','9','0','.','C'].map(k=>'<button class="pf-key'+(k==='C'?' c':'')+'" data-act="pos-key" data-v="'+k+'">'+k+'</button>').join('');
   const NOTE_IC='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>';
-  const rows=p.items.length?p.items.map(i=>'<div class="pf-rw"><div class="pf-row'+(p.sel===i.id?' sel':'')+'" data-act="pos-sel" data-id="'+i.id+'"><span class="nm" dir="auto">'+esc(i.n)+'</span><span class="qty"><b>'+i.q+'</b></span><span class="num">'+Number(i.p).toFixed(2)+'</span><span class="num">'+(i.p*i.q).toFixed(2)+'</span><button class="pf-ico'+(i.nt?' on':'')+'" data-act="pos-lnote" data-id="'+i.id+'" aria-label="Item note">'+NOTE_IC+'</button><button class="pf-ico del" data-act="pos-ldel" data-id="'+i.id+'" aria-label="Remove"'+(i.l0?' disabled':'')+'>'+ic('trash',18)+'</button></div>'+(i.nt?'<div class="pf-ln" dir="auto">'+esc(i.nt)+'</div>':'')+'</div>').join(''):'<div class="empty">No items in the order. Tap items to add them.</div>';
+  const rows=p.items.length?p.items.map(i=>'<div class="pf-rw"><div class="pf-row'+(p.sel===i.id?' sel':'')+'" data-act="pos-sel" data-id="'+i.id+'"><span class="nm" dir="auto">'+esc(i.n)+'</span><span class="qty" data-act="pos-qty" data-id="'+i.id+'" style="cursor:pointer"><b style="min-width:30px;padding:2px 6px;border-radius:8px;background:var(--chip)">'+i.q+'</b></span><span class="num">'+Number(i.p).toFixed(2)+'</span><span class="num">'+(i.p*i.q).toFixed(2)+'</span><button class="pf-ico'+(i.nt?' on':'')+'" data-act="pos-lnote" data-id="'+i.id+'" aria-label="Item note">'+NOTE_IC+'</button><button class="pf-ico del" data-act="pos-ldel" data-id="'+i.id+'" aria-label="Remove"'+(i.l0?' disabled':'')+'>'+ic('trash',18)+'</button></div>'+(i.nt?'<div class="pf-ln" dir="auto">'+esc(i.nt)+'</div>':'')+'</div>').join(''):'<div class="empty">No items in the order. Tap items to add them.</div>';
   const d=new Date();
-  const nokeys=false;
+  const nokeys=true;
   return '<div class="pf'+(nokeys?' nokeys':'')+(ISCC()?' cc':'')+'">'+(ISCC()?'<div class="cc-row" id="cc-row">'+ccRowHtml()+'</div>':'')+'<section class="pf-main"><div class="pf-body">'+
    '<div class="pf-tiles">'+tiles+'</div></div>'+
    '<div class="pf-secs">'+sec+'</div>'+subPanel+'</section>'+
    (nokeys?'':'<div class="pf-keys">'+keys+'<button class="pf-key ok" data-act="pos-key" data-v="ok">Done</button></div>')+
    ('<aside class="pf-order"><div class="pf-head"><span id="pf-clock" dir="ltr">'+today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+'</span><span>'+T('Business day')+' · '+fmtDate(bizDay())+'</span></div>'+
-   '<div class="seg" role="group" aria-label="Order type">'+segTypes(p).map(([v,l])=>'<button data-act="pos-type" data-v="'+v+'" aria-pressed="'+(p.type===v)+'">'+l+'</button>').join('')+'</div>'+
+   typeSel(p)+
    '<div class="pf-extra">'+(ISCC()?posExtra(p)+ccAddrPlus(p):posExtra(p))+'</div>'+
    '<div class="pf-thead"><span>Item</span><span>Qty</span><span>Price</span><span>Total</span><span></span><span></span></div><div class="pf-rows">'+rows+'</div>'+
    (p.notes?'<div class="pf-note" dir="auto"><b>'+T('Notes')+':</b> '+esc(p.notes).replace(/\n/g,'<br>')+'</div>':'')+
@@ -2068,7 +2078,7 @@ function histPanel(){
   return '<div class="scrim hscrim" data-act="hist-close"></div><aside class="hist" role="dialog" aria-label="Order history"><div class="hist-h"><b>'+T('Order history')+'</b><button class="pf-ico" data-act="hist-close" aria-label="Close">'+ic('x',20)+'</button></div>'+
    '<div class="hist-d"><button data-act="hist-day" data-v="-1" class="hd-prev" aria-label="'+T('Previous day')+'"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><label class="hd-l"><b>'+(hd===bizDay()?T('Today'):hd===addDays(bizDay(),-1)?T('Yesterday'):fmtDate(hd))+'</b><input type="date" id="hs-d" data-act="hist-pick" value="'+hd+'" max="'+bizDay()+'" aria-label="Order date"></label><button data-act="hist-day" data-v="1" class="hd-next" aria-label="'+T('Next day')+'"'+(hd>=bizDay()?' disabled':'')+'><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div>'+
    '<input class="field" id="hs-q" type="text" inputmode="numeric" autocomplete="off" placeholder="'+T('Search by order number')+'" value="'+esc(ui.histQ||'')+'" aria-label="Search by order number">'+
-   (ROLE==='captain'?'':'<div class="hist-tabs">'+tabs.map(([k,l])=>'<button data-act="hist-tab" data-v="'+k+'" aria-pressed="'+(t===k)+'">'+T(l)+' · '+cnt(k)+'</button>').join('')+'</div>')+
+   (ROLE==='captain'?'':'<div class="selw" style="margin:0 0 8px"><select id="hist-sel" aria-label="'+(ISCC()?'Branch':'Order type')+'">'+tabs.map(([k,l])=>'<option value="'+esc(k)+'"'+(t===k?' selected':'')+'>'+T(l)+' · '+cnt(k)+'</option>').join('')+'</select></div>')+
    '<div class="hist-list">'+rows+'<div class="empty hist-none" hidden>'+T('No orders in this period.')+'</div></div></aside>';
 }
 function histApply(){
@@ -2451,16 +2461,16 @@ setInterval(()=>{const c=document.getElementById('pf-clock');if(c){const d=new D
 let _w=window.innerWidth>=820;window.addEventListener('resize',()=>{const n=window.innerWidth>=820;if(n!==_w){_w=n;if(cur().id==='cashier')render()}});
 function posPanel(){
   const p=ui.pos,t=posTot(p.items);
-  const seg=segTypes(p).map(([v,l])=>'<button data-act="pos-type" data-v="'+v+'" aria-pressed="'+(p.type===v)+'">'+l+'</button>').join('');
+  const seg=null;
   const extra=posExtra(p);
-  return ('<h2 style="margin:0">Current order</h2><div class="seg" role="group" aria-label="Order type">'+seg+'</div>'+extra+
+  return ('<h2 style="margin:0">Current order</h2>'+typeSel(p)+extra+
    (p.items.length?'<div class="pos-lines">'+p.items.map(i=>'<div class="pos-line"><div class="grow" style="min-width:0"><div class="nm" dir="auto" style="font-size:16px;overflow-wrap:anywhere">'+esc(i.n)+'</div><div class="sb">JD '+(i.p*i.q).toFixed(2)+'</div></div><div class="qty"><button data-act="pos-dec" data-id="'+i.id+'" aria-label="Less">−</button><b>'+i.q+'</b><button data-act="pos-inc" data-id="'+i.id+'" aria-label="More">+</button></div></div>').join('')+'</div>':'<div class="empty">No items in the order. Tap items to add them.</div>')+
    '<textarea class="field" id="pos-nt" placeholder="Add notes (optional)" aria-label="Order notes" style="min-height:70px">'+esc(p.notes||'')+'</textarea>'+
    '<div class="orow" style="border-top:1px solid var(--line);padding-top:12px"><span class="sb" style="font-size:17px">Total</span><span class="amt" style="font-size:28px">'+money(t)+'</span></div>'+
    '<div class="dlg-actions"><button class="btn ghost" data-act="pos-clear">Clear</button><button class="btn dark" style="min-height:52px;font-size:16px" data-act="pos-send"'+(p.items.length?'':' disabled')+'>Send order</button></div>');
 }
 function posSheet(){if(isWide()){render();return}openSheet('<div class="grab"></div><div class="fpad">'+posPanel()+'</div>')}
-document.addEventListener('change',ev=>{const t=ev.target;if(!t||!ui.pos)return;if(t.id==='pos-tb')ui.pos.table=Number(t.value);else if(t.id==='pos-pl')ui.pos.place=t.value;else if(t.id==='cc-adsel'){const c=customers.find(x=>ccTail(x.phone)===ccTail(ui.pos.cp||'x')&&(x.k||'c')==='c'),a=c&&(c.addrs||[])[Number(t.value)];if(a){ui.pos.place=a.place||'';ui.pos.ad=a.det||''}else{ui.pos.place='';ui.pos.ad=''}}else return;render()});
+document.addEventListener('change',ev=>{const t=ev.target;if(t&&t.id==='ord-sel'){ui.orderTab=t.value;ui.ordN=200;render();return}if(t&&t.id==='call-sel'){ui.callTab=t.value;render();return}if(t&&t.id==='hist-sel'){ui.histT=t.value;histApply();return}if(!t||!ui.pos)return;if(t.id==='pos-ty'){ui.pos.type=t.value;if(isWide())render();else{posSheet();render()}return}if(t.id==='pos-tb')ui.pos.table=Number(t.value);else if(t.id==='pos-pl')ui.pos.place=t.value;else if(t.id==='cc-adsel'){const c=customers.find(x=>ccTail(x.phone)===ccTail(ui.pos.cp||'x')&&(x.k||'c')==='c'),a=c&&(c.addrs||[])[Number(t.value)];if(a){ui.pos.place=a.place||'';ui.pos.ad=a.det||''}else{ui.pos.place='';ui.pos.ad=''}}else return;render()});
 document.addEventListener('input',ev=>{const t=ev.target;if(!t||!ui.pos)return;if(t.id==='pos-nt')ui.pos.notes=t.value;else if(t.id==='pos-cn'){ui.pos.cn=t.value;cnSync()}else if(t.id==='pos-cp'){ui.pos.cp=t.value;cnSync()}else if(t.id==='pos-pt')ui.pos.pt=t.value;else if(t.id==='pos-ad')ui.pos.ad=t.value});
 // Tables: the web version (tablet) only takes orders and adds to them; reserve, move, close and invoices are for the Windows app (and the manager).
 const tbFull=()=>!!window.smDesktop||ROLE==='super';
@@ -2613,7 +2623,7 @@ SCR.calls=()=>{
   const isToday=o.from===bizDay()&&o.to===bizDay();
   return topbar()+'<main class="content"><h1 class="big">Call log</h1><p class="lead">'+(isToday?'Today’s calls · '+fmtDate(bizDay()):'Past calls · '+rangeLabel(o))+'</p>'+
    '<button class="btn ghost wide filter-btn" data-act="f-open" data-k="cf" aria-label="Filter calls by date"><span style="display:flex;align-items:center;gap:10px;color:var(--ink)">'+ic('filter',20)+'Filter by date</span><span>'+rangeLabel(o)+'</span></button>'+
-   '<div class="tabs">'+tab('all','All')+tab('out','Outgoing')+tab('in','Incoming')+tab('miss','Missed')+'</div>'+
+   '<div class="selw"><select id="call-sel" aria-label="Call type">'+[['all','All'],['out','Outgoing'],['in','Incoming'],['miss','Missed']].map(([k,l])=>'<option value="'+k+'"'+(t===k?' selected':'')+'>'+l+' · '+cnt(k)+'</option>').join('')+'</select></div>'+
    '<div>'+(list.length?list.map(c=>{const nm=c.name||contacts[c.num];return '<div class="li"><div class="call-ic '+c.dir+'">'+ic(c.dir==='out'?'cout':'cin',20)+'</div><div class="grow"><div class="nm" style="font-size:16px">'+(nm?esc(nm):'<span class="new">New</span>')+'</div><div class="sb mono" style="font-size:14px">'+c.num+'</div></div><div style="text-align:right"><div class="sb">'+(c.date===today()?'Today '+c.time:fmtShort(c.date,c.time))+'</div><div class="sb" style="'+(c.dir==='miss'?'color:var(--danger);font-weight:600':'')+'">'+(c.dir==='miss'?'Missed':lab[c.dir]+(c.len?' · '+c.len:''))+'</div></div></div>'}).join(''):'<div class="empty">No calls in this period.</div>')+'</div></main>';
 };
 
@@ -2643,7 +2653,7 @@ SCR.orders=()=>{
   return topbar()+'<main class="content"><h1 class="big">Orders</h1><p class="lead">'+(isToday?'Everything executed today · '+fmtDate(bizDay()):'Past orders · '+rangeLabel(o))+'</p>'+
    '<button class="btn ghost wide filter-btn" data-act="f-open" data-k="of" aria-label="Filter orders by date">'+'<span style="display:flex;align-items:center;gap:10px;color:var(--ink)">'+ic('filter',20)+'Filter by date</span><span>'+rangeLabel(o)+'</span></button>'+
    '<div class="sumrow"><div class="card"><div class="k">Orders</div><div class="v">'+done.length+'</div></div><div class="card"><div class="k">Sales</div><div class="v">'+money(sum)+'</div></div></div>'+
-   '<div class="tabs wrap">'+[['all','All'],['branch','Inside branch'],['outdoor','Outdoor hall'],['pickup','Pickup'],['delivery','Delivery'],['hall','Hall'],['edited','Edited'],['deleted','Deleted']].map(([k,l])=>tab(k,T(l))).join('')+'</div>'+
+   '<div class="selw"><select id="ord-sel" aria-label="Order type">'+[['all','All'],['branch','Inside branch'],['outdoor','Outdoor hall'],['pickup','Pickup'],['delivery','Delivery'],['hall','Hall'],['edited','Edited'],['deleted','Deleted']].map(([k,l])=>'<option value="'+k+'"'+(t===k?' selected':'')+'>'+T(l)+' · '+cnt(k)+'</option>').join('')+'</select></div>'+
    '<div>'+(list.length?list.slice(0,ui.ordN||200).map(x=>'<div class="li"><span class="otype '+x.type+'">'+T(lab[x.type]||x.type)+'</span><div class="grow"><div class="nm" style="font-size:16px">'+noPfx(x)+dn(x.no)+brTag(x)+'</div><div class="sb">'+(multi||x.date!==today()?fmtShort(x.date,x.time).replace(/, (\d\d:\d\d)$/,' · $1'):x.time)+' · '+esc(T(x.det))+(x.edited&&!x.del?' · '+T('Edited'):'')+'</div></div><div style="text-align:right"><div class="nm" style="font-size:16px">'+money(x.amt)+'</div>'+(x.del?'<div class="cancelled">'+T('Deleted')+'</div>':x.ok?'':'<div class="cancelled">Cancelled</div>')+'</div></div>').join(''):'<div class="empty">No orders in this period.</div>')+(list.length>(ui.ordN||200)?'<button class="btn ghost wide" style="margin-top:12px" data-act="ord-more">'+T('Show more')+' · '+(list.length-(ui.ordN||200))+'</button>':'')+'</div></main>';
 };
 function filterSheet(k){
@@ -3168,6 +3178,19 @@ function act(a,d,el){
   case 'pos-note-done':closeOverlay();render();break;
   case 'pos-note-clear':ui.pos.notes='';closeOverlay();render();break;
   case 'pos-sel':ui.pos.sel=Number(d.id);ui.pos.kb='';render();break;
+  case 'pos-qty':{const l=ui.pos.items.find(x=>x.id===Number(d.id));if(!l)break;ui.pos.sel=l.id;ui.pos.kb='';ui.qk={id:l.id,buf:'',fresh:1};openSheet(qkSheet(l));break}
+  case 'qk':{const p=ui.pos,l=ui.qk&&p.items.find(x=>x.id===ui.qk.id);if(!l){closeOverlay();break}
+    if(d.v==='ok'){p.items=p.items.filter(x=>x.q>0);p.sel=0;p.kb='';ui.qk=null;closeOverlay();render();break}
+    const q=ui.qk;
+    if(d.v[0]==='+'){l.q=Math.round((Number(l.q)+parseFloat(d.v))*100)/100;q.buf=String(l.q);q.fresh=0}
+    else{
+      if(q.fresh){q.buf='';q.fresh=0}
+      if(d.v==='⌫')q.buf=q.buf.slice(0,-1);
+      else if(d.v==='.'){if(q.buf.includes('.'))break;q.buf=(q.buf||'0')+'.'}
+      else q.buf=(q.buf+d.v).replace(/^0+(?=\d)/,'').slice(0,6);
+      l.q=Math.max(parseFloat(q.buf)||0,l.l0||0)}
+    const v=document.getElementById('qk-v');if(v)v.textContent=(q.buf===''||(l.l0&&(parseFloat(q.buf)||0)<l.l0))?String(l.q):q.buf;
+    render();break}
   case 'pos-key':{const p=ui.pos,l=p.items.find(x=>x.id===p.sel);
     if(d.v==='ok'){p.items=p.items.filter(x=>x.q>0);p.sel=0;p.kb='';render();break}
     if(!l)break;

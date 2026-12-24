@@ -3989,7 +3989,7 @@ async function offTry(email,pw){
   ME={id:c.uid,email:c.email};enterOffline(c);return true}
 function enterOffline(c){
   try{lang=localStorage.getItem('sm-lang-'+ME.id)==='en'?'en':'ar';localStorage.setItem('sm-lang',lang)}catch(e){lang='ar'}applyLang();
-  try{smDesktop.setFullscreen&&smDesktop.setFullscreen(true)}catch(e){}$('#auth').hidden=true;
+  try{smDesktop.setFullscreen&&smDesktop.setFullscreen(true)}catch(e){}$('#auth').hidden=true;$('#overlay').style.cssText='';
   offRestore(c);bootUi();goOffline()}
 window.addEventListener('beforeunload',()=>{try{if(loaded)cacheSave(true)}catch(e){}});
 function splash(on,txt){const e=document.getElementById('splash');if(!e)return;clearTimeout(splash.t);
@@ -3998,7 +3998,7 @@ function splash(on,txt){const e=document.getElementById('splash');if(!e)return;c
 function showAuth(){
   splash(false);
   try{window.smDesktop&&smDesktop.setFullscreen&&smDesktop.setFullscreen(false)}catch(e){}
-  $('#auth').hidden=false;
+  $('#auth').hidden=false;$('#overlay').style.cssText='position:relative;z-index:300';
   $('#auth').innerHTML='<div class="auth-card"><img class="auth-logo" src="icons/icon-192.png" alt="" width="72" height="72"><h1>Hexa tech</h1>'+
    '<label class="auth-l" for="a-email">Phone number or extension</label><input id="a-email" type="tel" autocomplete="username" inputmode="tel" placeholder="07X XXX XXXX" dir="ltr">'+
    '<label class="auth-l" for="a-pass">Password</label><input id="a-pass" type="password" autocomplete="current-password" dir="ltr">'+
@@ -4074,7 +4074,7 @@ function bootUi(){
   stack=[ROLE==='employee'||(ROLE==='cashier'&&EMP_ID&&isMobileDev())?{id:'mylog',p:{id:EMP_ID}}:{id:ROLE==='callcenter'?'cashier':ROLE==='master'?'master':ROLE==='driver'?'way':ROLE==='captain'?'tables':ROLE==='cashier'?'cashier':ROLE==='super'?firstNav():'pending',p:{}}];
   render();splash(false);schedSave();cacheSave();if(ROLE==='callcenter')ccBoot()}
 async function enter(session){
-  ME=session.user;try{lang=localStorage.getItem('sm-lang-'+ME.id)==='en'?'en':'ar';localStorage.setItem('sm-lang',lang)}catch(e){lang='ar'}applyLang();try{window.smDesktop&&smDesktop.setFullscreen&&smDesktop.setFullscreen(true)}catch(e){}$('#auth').hidden=true;$('#screen').innerHTML='';splash(true,T('Loading your data…'));
+  ME=session.user;try{lang=localStorage.getItem('sm-lang-'+ME.id)==='en'?'en':'ar';localStorage.setItem('sm-lang',lang)}catch(e){lang='ar'}applyLang();try{window.smDesktop&&smDesktop.setFullscreen&&smDesktop.setFullscreen(true)}catch(e){}$('#auth').hidden=true;$('#overlay').style.cssText='';$('#screen').innerHTML='';splash(true,T('Loading your data…'));
   try{
     {const pc=offOk()?offRead('data'):null;if(pc&&pc.uid===ME.id&&offDiffs(pc)>0){offRestore(pc);await flushCore()}}
     await loadAll();bootUi();if(ROLE==='master')mrefresh()}

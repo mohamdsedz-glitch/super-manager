@@ -756,6 +756,7 @@ body.mfull .cc-main{max-width:none}
 .cc-prow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:16px;background:var(--bg);border:1px solid var(--line);border-inline-start:5px solid #9aa0ad}
 .cc-prow.k-in{border-inline-start-color:#1fa463}.cc-prow.k-out{border-inline-start-color:#2d6cdf}.cc-prow.k-miss{border-inline-start-color:var(--danger)}.cc-prow.k-b{border-inline-start-color:#7a5cc7}.cc-prow.k-d{border-inline-start-color:#d98a1a}.cc-prow.k-c{border-inline-start-color:var(--teal)}
 .cc-pd.k-in{color:#1fa463}.cc-pd.k-out{color:#2d6cdf}.cc-pd.k-miss{color:var(--danger)}
+.cc-prow.k-b .cc-pi b{white-space:normal;font-size:16px;font-weight:700;line-height:1.35}.cc-prow.k-b .cc-pi span{font-size:14px}.cx-r b,.cx-r .cx-n{white-space:normal;font-size:15px;font-weight:700}
 .cc-pi{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.cc-pi b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cc-pi span{font-size:13px;color:var(--ink2)}
 .cc-pa{display:flex;gap:6px}
 .cc-rep-tot{font-weight:700;color:var(--ink);padding:4px 10px 8px}
@@ -3561,7 +3562,7 @@ function ccXferList(q){
   q=String(q||'').trim().toLowerCase();const qd=ccKey(q),hit=(nm,ph)=>!q||String(nm||'').toLowerCase().includes(q)||(qd&&ccKey(ph).includes(qd));
   const me=ccExt(),row=(nm,sub,n,st)=>'<div class="cx-r"><div class="cx-i"><b dir="auto">'+(st?'<i class="cc-sd '+st+'"></i>':'')+esc(nm)+'</b><span dir="auto">'+sub+'</span></div><button class="cx-b" data-act="cc-xfer-to" data-n="'+esc(n)+'">'+T('Transfer')+'</button></div>';
   const ag=emps.filter(e=>e.ext&&e.active!==false&&String(e.ext)!==me&&hit(e.name,e.ext)).map(e=>row(e.name,'<span dir="ltr">'+esc(e.ext)+'</span>',String(e.ext),ccAgSt(e.ext)));
-  const br=customers.filter(x=>x.k==='b'&&x.phone&&hit(x.name+' '+(x.lbl||''),x.phone)).map(x=>row(x.name,(x.lbl?esc(x.lbl)+' · ':'')+'<span dir="ltr">'+esc(x.phone)+'</span>',x.phone));
+  const br=customers.filter(x=>x.k==='b'&&x.phone&&hit(x.name+' '+(x.lbl||''),x.phone)).map(x=>row(x.name+(x.lbl?' - '+x.lbl:''),'<span dir="ltr">'+esc(x.phone)+'</span>',x.phone));
   const dr=customers.filter(x=>x.k==='d'&&x.phone&&hit(x.name,x.phone)).map(x=>row(x.name,'<span dir="ltr">'+esc(x.phone)+'</span>'+(x.br?' · '+esc(x.br):''),x.phone));
   const g=(t,a)=>a.length?'<div class="cx-g">'+T(t)+' · '+a.length+'</div>'+a.join(''):'';
   return g('Staff',ag)+g('Branches',br)+g('Drivers',dr)||'<div class="cc-none" style="padding:14px 6px">'+T('No transfer numbers found')+'</div>'}
@@ -3697,7 +3698,7 @@ function ccRows(){
   const q=CC.q.trim().toLowerCase(),qd=ccKey(CC.qp||'')||ccKey(q),hit=(nm,ph)=>(!q||String(nm||'').toLowerCase().includes(q)||(qd&&ccKey(ph).includes(qd)))&&(!CC.qp||ccKey(ph).includes(ccKey(CC.qp)));
   if(CC.tab==='recent')return clog.slice().sort((a,b)=>b.id-a.id).slice(0,120).map(c=>{const nm=c.name||(ccWho(c.num)||{}).name||'';return {n:c.num,name:nm,sub:esc(c.time||'')+(c.biz?' · '+esc(c.biz):''),meta:(c.agent?esc(c.agent)+' '+esc(c.ext||''):''),len:c.len||'',kind:c.st==='miss'?'miss':c.dir}}).filter(r=>hit(r.name,r.n));
   if(CC.tab==='ag')return emps.filter(e=>e.ext&&e.active!==false).map(e=>({n:String(e.ext),name:e.name,sub:'<i class="cc-sd '+ccAgSt(e.ext)+'"></i>'+T(ccStLbl[ccAgSt(e.ext)])+' · <span dir="ltr">'+esc(e.ext)+'</span>',kind:'a',st:ccAgSt(e.ext)})).filter(r=>hit(r.name,r.n)).sort((a,b)=>({on:0,busy:1,off:2}[a.st]-{on:0,busy:1,off:2}[b.st]));
-  if(CC.tab==='br'){const lines=customers.filter(x=>x.k==='b'),used=new Set(),out=[];(BRANCHES||[]).forEach(b=>{const ls=lines.filter(x=>x.name===b);if(!ls.length)out.push({n:'',name:b,sub:T('No number yet'),kind:'b',br:b,id:0});ls.forEach(l=>{used.add(l.id);out.push({n:l.phone,name:b,sub:(l.lbl?esc(l.lbl)+' · ':'')+'<span dir="ltr">'+esc(l.phone)+'</span>',kind:'b',br:b,id:l.id})})});lines.filter(x=>!used.has(x.id)).forEach(l=>out.push({n:l.phone,name:l.name,sub:(l.lbl?esc(l.lbl)+' · ':'')+'<span dir="ltr">'+esc(l.phone)+'</span>',kind:'b',id:l.id}));return out.filter(r=>hit(r.name,r.n)||hit(r.sub.replace(/<[^>]*>/g,''),r.n))}
+  if(CC.tab==='br'){const lines=customers.filter(x=>x.k==='b'),used=new Set(),out=[];(BRANCHES||[]).forEach(b=>{const ls=lines.filter(x=>x.name===b);if(!ls.length)out.push({n:'',name:b,sub:T('No number yet'),kind:'b',br:b,id:0});ls.forEach(l=>{used.add(l.id);out.push({n:l.phone,name:b+(l.lbl?' - '+l.lbl:''),sub:'<span dir="ltr">'+esc(l.phone)+'</span>',kind:'b',br:b,id:l.id})})});lines.filter(x=>!used.has(x.id)).forEach(l=>out.push({n:l.phone,name:l.name+(l.lbl?' - '+l.lbl:''),sub:'<span dir="ltr">'+esc(l.phone)+'</span>',kind:'b',id:l.id}));return out.filter(r=>hit(r.name,r.n)||hit(r.sub.replace(/<[^>]*>/g,''),r.n))}
   const k=CC.tab==='cust'?'c':'d';
   return customers.filter(x=>(x.k||'c')===k&&(k!=='d'||!CC.pb||(x.br||'')===CC.pb)&&hit(x.name,x.phone)).sort((a,b)=>(b.last||0)-(a.last||0)||(a.name||'').localeCompare(b.name||'')).slice(0,150).map(x=>({n:x.phone,name:x.name,sub:'<span dir="ltr">'+esc(x.phone)+'</span>'+(k==='d'&&x.br?' · '+esc(x.br):''),kind:k,id:x.id}));
 }

@@ -1825,6 +1825,7 @@ function itemSheet(id){
    '<div class="fl" style="margin:0">Sub-section</div><div class="selw"><select id="mi-s" aria-label="Sub-section" style="text-align:left;text-align-last:left">'+subOpts(cat,it?it.sub:0)+'</select></div>'+
    '<div class="fl" style="margin:0">Price (JD)</div><input class="field" id="mi-p" type="number" min="0" step="0.05" inputmode="decimal" placeholder="0.00" value="'+(it?it.price:'')+'">'+
    (()=>{const rv0=it?it.route:ui.lastRoute,dep0=isDepV(rv0);return '<div class="fl" style="margin:0">Print routing</div><div class="selw"><select id="mi-r" aria-label="Print routing" style="text-align:left;text-align-last:left">'+routeOpts(rv0)+'</select></div>'+(PR().some(p=>p.kind==='kitchen')?'':'<div class="small" style="margin:0">Add kitchen printers from the Printers page to send items to a kitchen.</div>')+'<div class="fl" id="mi-rdep-fl"'+(dep0?'':' hidden')+' style="margin:0">'+T('Printer when it is alone (no other item in the order)')+'</div><div class="selw" id="mi-rdep-w"'+(dep0?'':' hidden')+'><select id="mi-rdep" aria-label="Printer when alone" style="text-align:left;text-align-last:left">'+depOpts(depFallbackOf(rv0))+'</select></div>'})()+
+   '<label style="display:flex;gap:10px;align-items:center;min-height:44px;margin-top:6px"><input type="checkbox" id="mi-w"'+(isW(it)?' checked':'')+'><span>'+T('Sold by weight (allows decimal quantity)')+'</span></label>'+
    '<div class="dlg-actions"><button class="btn ghost" data-act="close">Cancel</button><button class="btn dark" style="min-height:50px;font-size:16px" data-act="item-save" data-id="'+(it?it.id:0)+'">Save</button></div></div>');
 }
 function copySheet(){
@@ -1971,9 +1972,11 @@ const posCnt=l=>l.reduce((a,i)=>a+i.q,0);
 const TYPES=[['branch','Inside branch'],['outdoor','Outdoor hall'],['hall','Hall'],['pickup','Pickup'],['delivery','Delivery']];
 const segTypes=p=>ISCC()?['pickup','delivery','outdoor'].map(k=>TYPES.find(x=>x[0]===k)):p.edit?TYPES.filter(x=>x[0]!=='hall'):p.type==='hall'?TYPES.filter(x=>x[0]==='hall'):TYPES.filter(x=>x[0]!=='hall'||p.type==='hall');
 const typeSel=p=>'<div class="selw"><select id="pos-ty" aria-label="Order type">'+(segTypes(p).some(x=>x[0]===p.type)?'':'<option value="" selected disabled>Choose the order type</option>')+segTypes(p).map(([v,l])=>'<option value="'+v+'"'+(p.type===v?' selected':'')+'>'+l+'</option>').join('')+'</select></div>';
-const qkSheet=l=>{const k=['7','8','9','4','5','6','1','2','3','.','0','⌫'].map(x=>'<button class="pf-key" data-act="qk" data-v="'+x+'" style="min-height:56px">'+x+'</button>').join('');
+const RAWMEAT=/(?:لحم|لحمة|لحوم)[^]{0,12}(?:ني[ءئ]|نيّ|نية|نيه)|(?:ني[ءئ]|نيّ|نية|نيه)[^]{0,12}(?:لحم|لحمة|لحوم)|raw\s*(?:meat|beef|lamb)/i;
+const isW=i=>!!i&&(i.w!=null?!!i.w:RAWMEAT.test(String(i.name||i.n||'')));
+const qkSheet=l=>{const k=['7','8','9','4','5','6','1','2','3',l.w?'.':'','0','⌫'].map(x=>x?'<button class="pf-key" data-act="qk" data-v="'+x+'" style="min-height:56px">'+x+'</button>':'<span></span>').join('');
   return '<div class="grab"></div><div class="fpad"><div class="nm" dir="auto" style="font-weight:700;font-size:17px;text-align:center">'+esc(l.n)+'</div><div id="qk-v" dir="ltr" style="text-align:center;font-size:40px;font-weight:800;font-variant-numeric:tabular-nums">'+l.q+'</div>'+
-  '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+['0.25','0.50','0.75'].map(a=>'<button class="btn ghost" data-act="qk" data-v="+'+a+'" style="min-height:48px;font-weight:700" dir="ltr">+'+a+'</button>').join('')+'</div>'+
+  (l.w?'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+['0.25','0.50','0.75'].map(a=>'<button class="btn ghost" data-act="qk" data-v="+'+a+'" style="min-height:48px;font-weight:700" dir="ltr">+'+a+'</button>').join('')+'</div>':'')+
   '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px" dir="ltr">'+k+'</div>'+
   '<button class="btn teal wide" data-act="qk" data-v="ok" style="min-height:56px;font-size:18px">Done</button></div>'};
 const isWide=()=>{if(!window.matchMedia||!document.body.classList.contains('wide'))return false;const c=cur();return window.matchMedia(c&&(c.id==='tables'||c.id==='tbl')?'(min-width:600px)':'(min-width:820px)').matches};
@@ -3223,7 +3226,7 @@ function act(a,d,el){
   case 'del-do':{const id=ui.del;const e=emp(id);emps=emps.filter(x=>x.id!==id);recs=recs.filter(r=>r.emp!==id);closeOverlay();toast(e.name+' deleted');render();break}
   case 'pos-cat':ui.pos.cat=Number(d.id);ui.pos.sub=0;render();break;
   case 'pos-sub':ui.pos.sub=Number(d.id);render();break;
-  case 'pos-add':{const i=mitems.find(x=>x.id===Number(d.id));if(isOutItem(i)){toast('This item is sold out today');break}const l=ui.pos.items.find(x=>x.id===i.id);if(l)l.q++;else ui.pos.items.push({id:i.id,n:i.name,p:i.price,q:1});ui.pos.sel=i.id;ui.pos.kb='';render();break}
+  case 'pos-add':{const i=mitems.find(x=>x.id===Number(d.id));if(isOutItem(i)){toast('This item is sold out today');break}const l=ui.pos.items.find(x=>x.id===i.id);if(l)l.q++;else ui.pos.items.push({id:i.id,n:i.name,p:i.price,q:1,w:isW(i)});ui.pos.sel=i.id;ui.pos.kb='';render();break}
   case 'pos-note':openSheet('<div class="grab"></div><div class="fpad"><h2>Order notes</h2><textarea class="field" id="pos-nt" placeholder="Add notes (optional)" aria-label="Order notes" style="min-height:120px">'+esc(ui.pos.notes||'')+'</textarea><div class="dlg-actions"><button class="btn ghost" data-act="pos-note-clear">Clear</button><button class="btn dark" data-act="pos-note-done">Done</button></div></div>');setTimeout(()=>{const t=$('#pos-nt');if(t)t.focus()},50);break;
   case 'pos-lnote':{const l=ui.pos.items.find(x=>x.id===Number(d.id));if(!l)break;openSheet('<div class="grab"></div><div class="fpad"><h2>Item note</h2><textarea class="field" id="pos-lnt" data-id="'+l.id+'" placeholder="Item note" aria-label="Item note" style="min-height:100px">'+esc(l.nt||'')+'</textarea><div class="dlg-actions"><button class="btn ghost" data-act="pos-lnote-clear" data-id="'+l.id+'">Clear</button><button class="btn dark" data-act="pos-note-done">Done</button></div></div>');setTimeout(()=>{const t=$('#pos-lnt');if(t)t.focus()},50);break}
   case 'pos-lnote-clear':{const l=ui.pos.items.find(x=>x.id===Number(d.id));if(l)l.nt='';closeOverlay();render();break}
@@ -3235,21 +3238,21 @@ function act(a,d,el){
   case 'qk':{const p=ui.pos,l=ui.qk&&p.items.find(x=>x.id===ui.qk.id);if(!l){closeOverlay();break}
     if(d.v==='ok'){p.items=p.items.filter(x=>x.q>0);p.sel=0;p.kb='';ui.qk=null;closeOverlay();render();break}
     const q=ui.qk;
-    if(d.v[0]==='+'){l.q=Math.round((Number(l.q)+parseFloat(d.v))*100)/100;q.buf=String(l.q);q.fresh=0}
+    if(d.v[0]==='+'){if(!l.w)break;l.q=Math.round((Number(l.q)+parseFloat(d.v))*100)/100;q.buf=String(l.q);q.fresh=0}
     else{
       if(q.fresh){q.buf='';q.fresh=0}
       if(d.v==='⌫')q.buf=q.buf.slice(0,-1);
-      else if(d.v==='.'){if(q.buf.includes('.'))break;q.buf=(q.buf||'0')+'.'}
+      else if(d.v==='.'){if(!l.w||q.buf.includes('.'))break;q.buf=(q.buf||'0')+'.'}
       else q.buf=(q.buf+d.v).replace(/^0+(?=\d)/,'').slice(0,6);
-      l.q=Math.max(parseFloat(q.buf)||0,l.l0||0)}
+      l.q=Math.max(l.w?(parseFloat(q.buf)||0):(parseInt(q.buf,10)||0),l.l0||0)}
     const v=document.getElementById('qk-v');if(v)v.textContent=(q.buf===''||(l.l0&&(parseFloat(q.buf)||0)<l.l0))?String(l.q):q.buf;
     render();break}
   case 'pos-key':{const p=ui.pos,l=p.items.find(x=>x.id===p.sel);
     if(d.v==='ok'){p.items=p.items.filter(x=>x.q>0);p.sel=0;p.kb='';render();break}
     if(!l)break;
     if(d.v==='C'){if(l.l0){l.q=l.l0}else p.items=p.items.filter(x=>x!==l);p.sel=0;p.kb='';render();break}
-    if(d.v==='.'){if((p.kb||'').includes('.'))break;p.kb=(p.kb||'0')+'.'}else p.kb=((p.kb||'')+d.v).replace(/^0+(?=\d)/,'').slice(0,6);
-    l.q=Math.max(parseFloat(p.kb)||0,l.l0||0);render();break}
+    if(d.v==='.'){if(!l.w||(p.kb||'').includes('.'))break;p.kb=(p.kb||'0')+'.'}else p.kb=((p.kb||'')+d.v).replace(/^0+(?=\d)/,'').slice(0,6);
+    l.q=Math.max(l.w?(parseFloat(p.kb)||0):(parseInt(p.kb,10)||0),l.l0||0);render();break}
   case 'pos-print':{const p=ui.pos;if(!p.items.length){toast('No items in the order. Tap items to add them.');break}if(!p.type){toast('Choose the order type');break}const tb=p.table?tables.find(t=>t.id===p.table):null;printTicket({no:peekNo(),typeLabel:TYPES.find(x=>x[0]===p.type)[1],items:p.items,notes:p.notes,total:posTot(p.items)+delFee(p),fee:delFee(p),table:tb?tb.name:'',cn:p.cn,cp:p.cp,place:p.place});break}
   case 'pos-open':posSheet();break;
   case 'pos-type':ui.pos.type=d.v;if(isWide())render();else{posSheet();render()}break;
@@ -3274,7 +3277,7 @@ function act(a,d,el){
     {const hb=wasHall?tables.find(x=>x.id===p.table):null,od=wasHall?null:orders[0];(ISCC()?ccSendPrint:printOrder)({cc:ISCC()?1:undefined,by:ISCC()?ccName()+' '+ccExt():undefined,jfRef:od&&od.jf?od:null,no:od?od.no:0,type:p.type,typeLabel:tl,items:wasHall?hallAdd.map(i=>({id:i.id,n:i.n,q:i.q,p:i.p,nt:i.nt})):items,notes:pnotes(p),total:wasHall?posTot(hallAdd):Math.round((tot+delFee(p))*100)/100,fee:wasHall?0:delFee(p),table:hb?hb.name:'',cn:p.cn,cp:p.cp,place:p.place})}
     break}
   case 'tb-add':{if(ROLE==='captain')break;const n=Math.max(0,...tables.map(t=>t.id))+1;tables.push({id:n,name:'Table '+n,st:'free',items:[],notes:'',res:null,since:''});render();toast('Table added');break}
-  case 'tb-take':{const id=Number(d.id),tt=tables.find(x=>x.id===id),sent=(tt&&tbBusy(tt)?tt.items:[]).map(i=>({id:i.id,n:i.n,p:i.p,q:i.q,nt:i.nt||'',l0:i.q}));ui.pos=Object.assign(POS0(),{type:'hall',table:id,items:sent});closeOverlay();go('cashier');break}
+  case 'tb-take':{const id=Number(d.id),tt=tables.find(x=>x.id===id),sent=(tt&&tbBusy(tt)?tt.items:[]).map(i=>({id:i.id,n:i.n,p:i.p,q:i.q,nt:i.nt||'',w:isW(mitems.find(m=>m.id===i.id)||i),l0:i.q}));ui.pos=Object.assign(POS0(),{type:'hall',table:id,items:sent});closeOverlay();go('cashier');break}
   case 'tb-details':tbDetails(Number(d.id));break;
   case 'tb-pay':{const t=tables.find(x=>x.id===Number(d.id));confirmDlg('Close and pay',esc(t.name)+' · '+money(posTot(t.items))+' will be recorded as paid.','tb-pay-do','Paid','data-id="'+t.id+'"');break}
   case 'tb-pay-do':{const t=tables.find(x=>x.id===Number(d.id)),tnm=t.name;orders.unshift({no:nextNo(),type:'hall',date:today(),time:hm(),amt:posTot(t.items),det:t.name,ok:true,notes:t.notes||'',items:t.items.map(i=>({n:i.n,q:i.q,p:i.p,nt:i.nt||undefined}))});const hod=orders[0];clearTb(t);closeOverlay();render();openCash(true);toast('Payment recorded');if(jf.on&&hod.jf)jfEnsure(hod).then(()=>{if(hod.jf.st==='ok')printHallInvoice({no:hod.no,type:'hall',typeLabel:'Hall',table:tnm,items:hod.items,total:hod.amt,fee:0,jf:hod.jf,noKitchen:true})});break}
@@ -3296,7 +3299,7 @@ function act(a,d,el){
   case 'item-add':itemSheet(0);break;
   case 'item-edit':itemSheet(Number(d.id));break;
   case 'item-save':{const n=$('#mi-n').value.trim(),pr=parseFloat($('#mi-p').value);if(!n){toast('Enter the item name');break}if(!isFinite(pr)||pr<0){toast('Enter a valid price');break}
-    const o={name:n,cat:Number($('#mi-c').value),sub:Number($('#mi-s').value)||0,price:Math.round(pr*100)/100,route:(()=>{const rv=$('#mi-r').value;if(rv==='cash')return 'cash';if(rv==='dep'){const dp=Number((($('#mi-rdep')||{}).value)||0);return dp?('dep:'+dp):'dep'}return Number(rv)})()},id=Number(d.id);ui.lastRoute=o.route;
+    const o={name:n,cat:Number($('#mi-c').value),sub:Number($('#mi-s').value)||0,price:Math.round(pr*100)/100,w:!!(($('#mi-w')||{}).checked),route:(()=>{const rv=$('#mi-r').value;if(rv==='cash')return 'cash';if(rv==='dep'){const dp=Number((($('#mi-rdep')||{}).value)||0);return dp?('dep:'+dp):'dep'}return Number(rv)})()},id=Number(d.id);ui.lastRoute=o.route;
     if(id)Object.assign(mitems.find(x=>x.id===id),o);else mitems.push(Object.assign({id:mid++,br:curBranch()},o));
     closeOverlay();render();toast(id?'Item updated':'Item added');break}
   case 'item-del':{const i=mitems.find(x=>x.id===Number(d.id));confirmDlg('Delete menu item','You are about to delete <b dir="auto">'+esc(i.name)+'</b> from the menu.','item-del-do','Delete','data-id="'+i.id+'"',true);break}
@@ -3402,6 +3405,7 @@ Object.assign(AR,{'Hold the order':'تعليق الطلب','Held orders':'الط
 Object.assign(AR,{'Original order':'الطلب الأصلي','Departments':'الأقسام','No cash register or hall screens — for assigning staff only (head office, central kitchen...).':'بدون نسخة كاش ولا نسخة صالة — لتعيين الموظفين إليه فقط (مكتب إدارة، مشغل مركزي...).','Department name':'اسم القسم','+ Add department':'+ إضافة قسم','This department already exists':'هذا القسم موجود مسبقاً','No departments yet':'لا توجد أقسام بعد','Remove department':'حذف القسم','Wallet payments':'دفعات المحفظة','Saved on this device':'تم الحفظ على هذا الجهاز','Payment number copied':'تم نسخ رقم الدفع','Could not copy':'تعذّر النسخ','Copy payment number':'نسخ رقم الدفع','Total wallet balance':'إجمالي رصيد المحفظة','Collected from branches':'المحصّل من الفروع','Paid out':'المدفوع','Monthly payment':'دفعة شهرية','One-time payment':'دفعة لمرة واحدة','Monthly payments':'الدفعات الشهرية','No monthly payments yet':'لا توجد دفعات شهرية بعد','Daily wallet record':'سجل المحفظة اليومي','Recent payments':'آخر الدفعات','No payments yet':'لا توجد دفعات بعد','Payment number':'رقم الدفع','Optional':'اختياري','Day of the month it is due':'يوم الاستحقاق من الشهر','Amount paid (JD)':'المبلغ المدفوع (دينار)','Pay now':'ادفع الآن','days left':'يوم متبقٍ','Due today':'مستحقة اليوم','Overdue by':'متأخرة','days':'يوم','Due':'الاستحقاق','Today':'اليوم','In':'وارد','Out':'مدفوع','Balance':'الرصيد','Enter the statement':'أدخل اسم البيان','Enter a day from 1 to 31':'أدخل يوماً من 1 إلى 31','Enter the amount':'أدخل المبلغ','Payment recorded':'تم تسجيل الدفعة','Delete payment':'حذف الدفعة','This payment will be removed and its amount returns to the wallet balance.':'ستُحذف الدفعة ويعود مبلغها إلى رصيد المحفظة.','Delete monthly payment':'حذف الدفعة الشهرية','Could not load the branch wallets':'تعذّر تحميل محافظ الفروع','Refresh':'تحديث','Staff':'الموظفون','Branches':'الفروع','Drivers':'السائقون','Search or type a number':'ابحث أو اكتب رقماً','No transfer numbers found':'لا توجد أرقام تحويل','Order details':'تفاصيل الطلب','Print invoice':'إصدار فاتورة','Edit order':'تعديل الطلب','Invoice sent to the printer':'تم إرسال الفاتورة للطابعة','Order':'الطلب','Taken by':'استلمه','Subtotal':'المجموع','Delivery fee':'رسوم التوصيل','No items':'لا توجد أصناف','Sent to the printers':'تم الإرسال للطابعات','Call center orders cannot be edited by the cashier':'طلبات الكول سنتر لا يستطيع الكاشير تعديلها','Only call center orders can be edited here':'يمكنك تعديل طلبات الكول سنتر فقط','No order today':'لا يوجد طلب اليوم','No order today for this customer':'لا يوجد طلب لهذا الزبون اليوم','Add to the order':'إضافة للطلب','Added to the order':'تمت الإضافة للطلب','Line (hall, cash, control…)':'الخط (صالة، كاش، كنترول…)','Cash':'كاش','Control':'كنترول','Kitchen':'مطبخ','Track orders':'متابعة الطلبات','No orders found.':'لا توجد طلبات.','Search by phone, name or order number':'ابحث برقم الهاتف أو الاسم أو رقم الطلب','Previous day':'اليوم السابق','Next day':'اليوم التالي','Sent':'إرسال','Preparing':'تجهيز','On the way':'توصيل','Delivered':'استلام','Today\'s order':'طلب اليوم','Call':'اتصال'});
 Object.assign(AR,{'Search employee':'ابحث عن موظف'});
 Object.assign(AR,{'All items':'كل الأصناف'});
+Object.assign(AR,{'Sold by weight (allows decimal quantity)':'يُباع بالوزن (يسمح بكمية عشرية)'});
 Object.assign(AR,{'Add a sub-extension':'إضافة تحويلة فرعية'});
 Object.assign(AR,{'Item sales':'مبيعات الأصناف','Search item':'ابحث عن صنف','Items sold':'عدد القطع المباعة','No items sold in this period.':'لا توجد أصناف مباعة في هذه الفترة.','Choose period':'اختر الفترة'});
 Object.assign(AR,{'Order notes':'ملاحظات الطلب','Done':'تم','Add order notes':'إضافة ملاحظة للطلب','Inside branch':'داخل الفرع','Pickup':'قادم','Hall':'صالة','Delivery':'توصيل','Enter the customer phone number':'أدخل رقم هاتف الزبون','Order sent to the branch':'تم إرسال الطلب إلى الفرع','Delivery fee':'رسوم التوصيل','Subtotal':'المجموع','Business day':'يوم العمل','Item':'الصنف','Price':'السعر','Qty':'الكمية','Back':'رجوع','items':'منتجات','Notes':'ملاحظات','My attendance':'سجل دوامي','Refresh':'تحديث','Updated':'تم التحديث','Phone number (used to log in)':'رقم الهاتف (لتسجيل الدخول)','Phone number':'رقم الهاتف','Enter your phone number and password':'أدخل رقم الهاتف وكلمة المرور','Wrong phone number or password':'رقم الهاتف أو كلمة المرور غير صحيحة','Enter the phone number used to log in':'أدخل رقم الهاتف المستخدم لتسجيل الدخول'});
@@ -3450,8 +3454,8 @@ const ccCfg=()=>Object.assign({wss:'',domain:'',stun:'',wssR:'',domainR:'',stunR
 const ccPwKey=()=>'sm-sip-'+(ME&&ME.id||'');
 const ccPw=()=>{try{return localStorage.getItem(ccPwKey())||''}catch(e){return ''}};
 const ccRemKey=()=>'sm-cc-remote';
-const ccIsRem=()=>{try{return localStorage.getItem(ccRemKey())==='1'}catch(e){return false}};
-const ccSetRem=v=>{try{localStorage.setItem(ccRemKey(),v?'1':'0')}catch(e){}};
+const ccIsRem=()=>{if(CC.rem==null){try{CC.rem=localStorage.getItem(ccRemKey())==='1'?1:0}catch(e){CC.rem=0}}return !!CC.rem};
+const ccSetRem=v=>{CC.rem=v?1:0;try{localStorage.setItem(ccRemKey(),v?'1':'0')}catch(e){}};
 const ccEff=()=>{const c=ccCfg();return(ccIsRem()&&c.wssR&&c.domainR)?{wss:c.wssR,domain:c.domainR,stun:c.stunR||c.stun}:{wss:c.wss,domain:c.domain,stun:c.stun}};
 const ccLan=()=>/^wss?:\/\/(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ccEff().wss||'');
 const ccPc=()=>{const u=ccEff().stun||(ccLan()?'':'stun:stun.l.google.com:19302');return{iceServers:u?[{urls:u}]:[]}};
@@ -3465,7 +3469,7 @@ const ccKindLbl={c:'Customer',b:'Branch line',d:'Driver'};
 function ccPill(){
   const L={demo:['demo','Demo mode'],conn:['','Connecting…'],ok:['ok',T('Extension')+' '+ccExt()],fail:['bad','Not connected'],nopw:['bad','Enter the SIP password']}[CC.link]||['','' ];
   const rc=ccCfg(),hasRem=!!(rc.wssR&&rc.domainR);
-  return '<span class="cc-pill '+L[0]+'"><i></i>'+T(L[1])+(CC.link==='fail'&&CC.err?' · '+esc(CC.err):'')+'</span>'+(CC.link==='nopw'||CC.link==='fail'?'<button class="cc-mini" data-act="cc-pw">'+T('SIP password')+'</button>':'')+(hasRem?'<button class="cc-mini'+(ccIsRem()?' on':'')+'" data-act="cc-remote-toggle">'+T(ccIsRem()?'Remote connection':'Local network')+'</button>':'')+(ROLE==='super'?'<button class="cc-mini" data-act="cc-set" aria-label="'+T('Call center settings')+'">'+cci('sliders',18)+'</button>':'');
+  return '<span class="cc-pill '+L[0]+'"><i></i>'+T(L[1])+(CC.link==='fail'&&CC.err?' · '+esc(CC.err):'')+'</span>'+(CC.link==='nopw'||CC.link==='fail'?'<button class="cc-mini" data-act="cc-pw">'+T('SIP password')+'</button>':'')+(hasRem&&CC.link==='ok'?'<span class="cc-mini" style="pointer-events:none">'+T(ccIsRem()&&rc.wssR?'Remote connection':'Local network')+'</span>':'')+(ROLE==='super'?'<button class="cc-mini" data-act="cc-set" aria-label="'+T('Call center settings')+'">'+cci('sliders',18)+'</button>':'');
 }
 function ccKeypad(){return '<div class="cc-kp">'+['1','2','3','4','5','6','7','8','9','*','0','#'].map(k=>'<button data-act="cc-key" data-k="'+k+'">'+k+'</button>').join('')+'</div>'}
 function ccStage(){
@@ -3528,12 +3532,13 @@ function ccConnect(){
     const ua=new JsSIP.UA({sockets:[new JsSIP.WebSocketInterface(c.wss)],uri:'sip:'+ccExt()+'@'+c.domain,password:pw,display_name:ccName(),register:true,register_expires:300,keep_alive_interval:30});
     CC.ua=ua;CC.link='conn';CC.err='';
     ua.on('connecting',()=>{if(CC.link!=='ok'){CC.link='conn';ccUp('pill')}});
-    ua.on('registered',()=>{CC.link='ok';CC.err='';ccUp('pill');if(CC.pwNew){const v=CC.pwNew;CC.pwNew='';if(LIVE&&ROLE==='callcenter'&&EMP_ID)sb.rpc('set_sip_pw',{p_emp:EMP_ID,p_pw:v}).then(()=>{},()=>{})}if(ccHasRem()&&!CC.modeAsked){CC.modeAsked=1;setTimeout(ccModeSheet,300)}});
+    ua.on('registered',()=>{CC.link='ok';CC.err='';ccUp('pill');if(CC.pwNew){const v=CC.pwNew;CC.pwNew='';if(LIVE&&ROLE==='callcenter'&&EMP_ID)sb.rpc('set_sip_pw',{p_emp:EMP_ID,p_pw:v}).then(()=>{},()=>{})}clearTimeout(CC.ct);ccSetRem(ccIsRem())});
     ua.on('unregistered',()=>{CC.link='fail';ccUp('pill')});
     ua.on('registrationFailed',e=>{CC.link='fail';CC.err=String((e&&e.cause)||'');ccUp('pill')});
     ua.on('disconnected',()=>{CC.link='fail';CC.err='';ccUp('pill')});
     ua.on('newRTCSession',e=>ccSession(e.session,e.originator==='remote'?'in':'out',e.request));
     ua.start();
+    clearTimeout(CC.ct);if(ccHasRem())CC.ct=setTimeout(()=>{if(CC.ua===ua&&CC.link!=='ok'&&!CC.sess)ccFlip()},6000);
   }catch(e){CC.ua=null;CC.link='fail';CC.err=String(e&&e.message||e)}
 }
 // the password the owner typed in the employee page: fetched after sign-in and again while the line is not connected
@@ -3545,6 +3550,7 @@ function ccXfer(n){
     toast('Call transferred');setTimeout(leave,5000);
   }catch(e){toast('Could not transfer the call')}
 }
+function ccFlip(){if(!ccHasRem())return ccRestart();ccSetRem(!ccIsRem());ccRestart()}
 function ccRestart(){try{if(CC.ua)CC.ua.stop()}catch(e){}CC.ua=null;CC.link='demo';ccConnect();ccUp('pill')}
 async function ccPwSync(){
   if(!LIVE||OFFLINE||ROLE!=='callcenter'||CC.pwNew||CC.pwBusy)return;CC.pwBusy=true;
@@ -3609,9 +3615,28 @@ function ccInit(){
     document.querySelectorAll('[data-ccr]').forEach(e=>{e.textContent=ccDur(Date.now()-Number(e.dataset.ccr))});
     const t=document.getElementById('cc-timer');if(t&&CC.t0)t.textContent=ccDur(Date.now()-CC.t0)},1000);
   ccConnect();ccUp('all');ccPwSync();
-  if(ROLE==='callcenter'&&!CC.asked){CC.asked=1;setTimeout(ccModeSheet,350)}
+  ccWatch();
 }
-function ccStop(){document.body.classList.remove('cc-theme');clearInterval(CC.tick);clearTimeout(CC.dm);try{if(CC.sess)CC.sess.terminate()}catch(e){}CC.ring.forEach(r=>{try{r.s.terminate({status_code:603})}catch(e){}});try{if(CC.ua)CC.ua.stop()}catch(e){}CC.ua=null;CC.sess=null;CC.ring=[];CC.st='idle';CC.num='';CC.peek='';CC.t0=0;CC.init=0;CC.pwNew='';CC.modeAsked=0;CC.link='demo';const e=document.getElementById('cc-fixed');if(e){e.innerHTML='';e.classList.remove('on')}}
+// keeps the extension registered: a dropped Wi-Fi, a sleeping laptop or a lost registration reconnects by itself
+function ccWatch(){
+  clearInterval(CC.wd);
+  const heal=why=>{
+    if(!CC.ua&&CC.link!=='fail'&&CC.link!=='conn')return;
+    if(CC.sess||(CC.ring&&CC.ring.length))return;            // never cut a call
+    const ua=CC.ua;let bad=CC.link==='fail';
+    try{if(ua&&CC.link==='ok'&&(!ua.isConnected()||!ua.isRegistered()))bad=true}catch(e){}
+    if(why==='wake'&&CC.link!=='ok')bad=true;
+    if(!bad){CC.badAt=0;return}
+    const now=Date.now();if(!CC.badAt)CC.badAt=now;
+    if(why!=='wake'&&now-CC.badAt<6000)return;               // give JsSIP its own reconnect first
+    if(CC.lastHeal&&now-CC.lastHeal<8000)return;
+    CC.lastHeal=now;CC.badAt=0;ccFlip()};
+  CC.wd=setInterval(()=>heal('tick'),5000);
+  if(!CC.wdOn){CC.wdOn=1;
+    window.addEventListener('online',()=>setTimeout(()=>heal('wake'),800));
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>heal('wake'),500)})}
+}
+function ccStop(){document.body.classList.remove('cc-theme');clearInterval(CC.tick);clearInterval(CC.wd);clearTimeout(CC.ct);clearTimeout(CC.dm);try{if(CC.sess)CC.sess.terminate()}catch(e){}CC.ring.forEach(r=>{try{r.s.terminate({status_code:603})}catch(e){}});try{if(CC.ua)CC.ua.stop()}catch(e){}CC.ua=null;CC.sess=null;CC.ring=[];CC.st='idle';CC.num='';CC.peek='';CC.t0=0;CC.init=0;CC.pwNew='';CC.modeAsked=0;CC.link='demo';const e=document.getElementById('cc-fixed');if(e){e.innerHTML='';e.classList.remove('on')}}
 // what kind of audio the PBX offered: a browser needs "UDP/TLS/RTP/SAVPF" with a fingerprint and ICE
 function ccOffer(b){b=String(b||'');const m=/^m=audio \d+ (\S+)/m.exec(b);return m?m[1]+(/^a=fingerprint:/m.test(b)?'':' no-dtls')+(/^a=ice-ufrag:/m.test(b)?'':' no-ice'):''}
 function ccSession(s,dir,rq){

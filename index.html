@@ -1024,6 +1024,13 @@ function scanLocal(id,dir){
   o.outD=today();o.outT=t;o.outSrc='QR Code';return{ok:true,dir:'out',name:e.name,time:t,in_t:o.inT}
 }
 async function scanProcess(id,dir){
+  if(typeof id==='string'){                                  // secret card code: works before signing in (call center kiosk)
+    if(!sb)return{ok:false,error:'net'};
+    let r;try{r=await sb.rpc('kiosk_scan',{p_tok:id,p_dir:dir})}catch(e){return{ok:false,error:'net'}}
+    if(r.error)return{ok:false,error:'net'};
+    if(r.data&&r.data.ok&&LIVE&&ROLE==='super'){try{const q=await sb.from('records').select('id,data').limit(5000);if(!q.error){COLL[2].load(q.data||[]);snap.records=new Map(COLL[2].items().map(x=>[x.id,JSON.stringify(x.data)]));render()}}catch(e){}}
+    return r.data||{ok:false,error:'net'};
+  }
   if(LIVE){
     await flush();
     const r=await sb.rpc('scan_attendance',{p_emp:id,p_dir:dir});
@@ -1073,12 +1080,13 @@ async function startScanner(dir){
       }catch(e){}
       if(txt&&(txt!==last||Date.now()-lastT>4000)){
         last=txt;lastT=Date.now();
-        const m=/^EMP-(\d+)$/.exec(String(txt).trim());
-        if(!m){say(T('This is not an employee QR code.'),'bad')}
+        const m=/^EMP-(\d+)$/.exec(String(txt).trim()),kk=/^HX:([0-9a-f]{24,64})$/.exec(String(txt).trim());
+        if(!m&&!kk){say(T('This is not an employee QR code.'),'bad')}
+        else if(m&&LIVE&&ROLE!=='super'&&ROLE!=='delivery'){say(T('Old card. Save the card again from the ID page.'),'bad')}
         else{
           busy=true;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
           say(T('Please wait…'));
-          const r=await scanProcess(Number(m[1]),dir);
+          const r=await scanProcess(m?Number(m[1]):kk[1],dir);
           if(tok!==camTok)return;
           showScanResult(r,dir);return;
         }
@@ -1106,7 +1114,7 @@ const openDialog=h=>{$('#overlay').innerHTML='<div class="scrim" data-act="close
 const confirmDlg=(title,body,okAct,okLabel,okData='',danger=false)=>openDialog('<h2>'+title+'</h2><p>'+body+'</p><div class="dlg-actions"><button class="btn ghost" data-act="close">Cancel</button><button class="btn '+(danger?'danger':'teal')+'" data-act="'+okAct+'" '+okData+'>'+okLabel+'</button></div>');
 
 /* ---------- shared pieces ---------- */
-const topbar=()=>'<header class="top" data-act="menu" style="cursor:pointer"><div class="in"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',26)+'</button>'+(((ROLE==='super'&&svcOn('staff'))||ROLE==='delivery')?'<button class="icon-btn" data-act="scan" aria-label="Scan employee QR code" style="margin-inline-start:auto">'+ic('scan',24)+'</button>':'')+'</div></header>';
+const topbar=()=>'<header class="top" data-act="menu" style="cursor:pointer"><div class="in"><button class="icon-btn plain" data-act="menu" aria-label="Open menu">'+ic('menu',26)+'</button>'+(((ROLE==='super'&&svcOn('staff'))||ROLE!=='super')?'<button class="icon-btn" data-act="scan" aria-label="Scan employee QR code" style="margin-inline-start:auto">'+ic('scan',24)+'</button>':'')+'</div></header>';
 const subhead=(t,r='')=>'<header class="top sub"><div class="in"><button class="icon-btn" data-act="back" aria-label="Back">'+ic('back')+'</button><h1>'+t+'</h1><div class="right">'+r+'</div></div></header>';
 const empCard=(e,sub,extra='')=>'<div class="card emp-card"><div class="av">'+esc(ini(e.name))+'</div><div class="grow"><div class="nm">'+esc(e.name)+'</div><div class="sb">'+(sub==null?'Employee #'+e.id:sub)+'</div></div>'+extra+'</div>';
 
@@ -1507,8 +1515,11 @@ async function saveIdCard(id){
   const ok=await deliverFile(name,new Blob([u8],{type:'image/png'}));
   if(ok)toast(T('ID card saved'));
 }
-AFTER.idcard=p=>{
-  try{new QRCode($('#qr'),{text:'EMP-'+p.id,width:148,height:148,colorDark:'#14202b',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})}
+AFTER.idcard=async p=>{
+  let txt='EMP-'+p.id;
+  if(LIVE&&ROLE==='super'){try{const z=await sb.rpc('emp_qr_token',{p_emp:Number(p.id)});if(!z.error&&typeof z.data==='string'&&z.data)txt='HX:'+z.data}catch(e){}}
+  if(!$('#qr'))return;
+  try{new QRCode($('#qr'),{text:txt,width:148,height:148,colorDark:'#14202b',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})}
   catch(err){$('#qr').innerHTML='<div style="width:148px;height:148px;display:grid;place-items:center;color:#5a6670;font-size:13px;line-height:1.3;text-align:center">QR code<br>EMP-'+p.id+'</div>'}
 };
 
@@ -3405,6 +3416,8 @@ Object.assign(AR,{'Hold the order':'تعليق الطلب','Held orders':'الط
 Object.assign(AR,{'Original order':'الطلب الأصلي','Departments':'الأقسام','No cash register or hall screens — for assigning staff only (head office, central kitchen...).':'بدون نسخة كاش ولا نسخة صالة — لتعيين الموظفين إليه فقط (مكتب إدارة، مشغل مركزي...).','Department name':'اسم القسم','+ Add department':'+ إضافة قسم','This department already exists':'هذا القسم موجود مسبقاً','No departments yet':'لا توجد أقسام بعد','Remove department':'حذف القسم','Wallet payments':'دفعات المحفظة','Saved on this device':'تم الحفظ على هذا الجهاز','Payment number copied':'تم نسخ رقم الدفع','Could not copy':'تعذّر النسخ','Copy payment number':'نسخ رقم الدفع','Total wallet balance':'إجمالي رصيد المحفظة','Collected from branches':'المحصّل من الفروع','Paid out':'المدفوع','Monthly payment':'دفعة شهرية','One-time payment':'دفعة لمرة واحدة','Monthly payments':'الدفعات الشهرية','No monthly payments yet':'لا توجد دفعات شهرية بعد','Daily wallet record':'سجل المحفظة اليومي','Recent payments':'آخر الدفعات','No payments yet':'لا توجد دفعات بعد','Payment number':'رقم الدفع','Optional':'اختياري','Day of the month it is due':'يوم الاستحقاق من الشهر','Amount paid (JD)':'المبلغ المدفوع (دينار)','Pay now':'ادفع الآن','days left':'يوم متبقٍ','Due today':'مستحقة اليوم','Overdue by':'متأخرة','days':'يوم','Due':'الاستحقاق','Today':'اليوم','In':'وارد','Out':'مدفوع','Balance':'الرصيد','Enter the statement':'أدخل اسم البيان','Enter a day from 1 to 31':'أدخل يوماً من 1 إلى 31','Enter the amount':'أدخل المبلغ','Payment recorded':'تم تسجيل الدفعة','Delete payment':'حذف الدفعة','This payment will be removed and its amount returns to the wallet balance.':'ستُحذف الدفعة ويعود مبلغها إلى رصيد المحفظة.','Delete monthly payment':'حذف الدفعة الشهرية','Could not load the branch wallets':'تعذّر تحميل محافظ الفروع','Refresh':'تحديث','Staff':'الموظفون','Branches':'الفروع','Drivers':'السائقون','Search or type a number':'ابحث أو اكتب رقماً','No transfer numbers found':'لا توجد أرقام تحويل','Order details':'تفاصيل الطلب','Print invoice':'إصدار فاتورة','Edit order':'تعديل الطلب','Invoice sent to the printer':'تم إرسال الفاتورة للطابعة','Order':'الطلب','Taken by':'استلمه','Subtotal':'المجموع','Delivery fee':'رسوم التوصيل','No items':'لا توجد أصناف','Sent to the printers':'تم الإرسال للطابعات','Call center orders cannot be edited by the cashier':'طلبات الكول سنتر لا يستطيع الكاشير تعديلها','Only call center orders can be edited here':'يمكنك تعديل طلبات الكول سنتر فقط','No order today':'لا يوجد طلب اليوم','No order today for this customer':'لا يوجد طلب لهذا الزبون اليوم','Add to the order':'إضافة للطلب','Added to the order':'تمت الإضافة للطلب','Line (hall, cash, control…)':'الخط (صالة، كاش، كنترول…)','Cash':'كاش','Control':'كنترول','Kitchen':'مطبخ','Track orders':'متابعة الطلبات','No orders found.':'لا توجد طلبات.','Search by phone, name or order number':'ابحث برقم الهاتف أو الاسم أو رقم الطلب','Previous day':'اليوم السابق','Next day':'اليوم التالي','Sent':'إرسال','Preparing':'تجهيز','On the way':'توصيل','Delivered':'استلام','Today\'s order':'طلب اليوم','Call':'اتصال'});
 Object.assign(AR,{'Search employee':'ابحث عن موظف'});
 Object.assign(AR,{'All items':'كل الأصناف'});
+Object.assign(AR,{'Scan QR to check in / out':'مسح QR لتسجيل الدخول والخروج'});
+Object.assign(AR,{'Old card. Save the card again from the ID page.':'بطاقة قديمة. احفظ البطاقة من جديد من صفحة الهوية.'});
 Object.assign(AR,{'Sold by weight (allows decimal quantity)':'يُباع بالوزن (يسمح بكمية عشرية)'});
 Object.assign(AR,{'Add a sub-extension':'إضافة تحويلة فرعية'});
 Object.assign(AR,{'Item sales':'مبيعات الأصناف','Search item':'ابحث عن صنف','Items sold':'عدد القطع المباعة','No items sold in this period.':'لا توجد أصناف مباعة في هذه الفترة.','Choose period':'اختر الفترة'});
@@ -3990,7 +4003,9 @@ function showAuth(){
    '<label class="auth-l" for="a-email">Phone number or extension</label><input id="a-email" type="tel" autocomplete="username" inputmode="tel" placeholder="07X XXX XXXX" dir="ltr">'+
    '<label class="auth-l" for="a-pass">Password</label><input id="a-pass" type="password" autocomplete="current-password" dir="ltr">'+
    '<div id="auth-msg" class="auth-msg" role="alert"></div>'+
-   '<button class="btn deep wide" id="a-in" type="button">Sign in</button></div>';
+   '<button class="btn deep wide" id="a-in" type="button">Sign in</button>'+
+   '<button class="btn ghost wide" id="a-scan" type="button" style="margin-top:12px">'+ic('signin',22)+'Scan QR to check in / out</button></div>';
+  $('#a-scan').onclick=()=>scanSheet();
   const go=async up=>{
     const email=authEmail($('#a-email').value),pw=$('#a-pass').value;
     if(!email||!pw){authBox('Enter your phone number or extension and password');return}

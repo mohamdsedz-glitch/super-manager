@@ -1158,15 +1158,21 @@ const hmsParts=t=>({h:Math.floor(t/3600),m:Math.floor(t%3600/60),s:t%60});
 
 /* ---------- screens: employees ---------- */
 
-/* ---------- employees who exceeded their scheduled hours (current work day) ---------- */
+/* ---------- employees who exceeded their scheduled hours (open shifts stay until check-out) ---------- */
 const otMs=r=>{const a=new Date(r.inD+'T'+(r.inT||'00:00:00')).getTime(),b=r.outT?new Date((r.outD||r.inD)+'T'+r.outT).getTime():Date.now();return Math.max(0,b-a)};
 function otList(){
   const day=bizDay(),out=[];
   emps.forEach(e=>{
     if(!e.active||(ui.fb!=='All'&&e.branch!==ui.fb))return;
-    const rs=recs.filter(r=>r.emp==e.id&&r.type==='shift'&&r.inD&&bizOf(r.inD,r.inT)===day);if(!rs.length)return;
-    const sch=Math.round((e.dh!=null&&e.dh!==''?Number(e.dh):8)*60),worked=Math.round(rs.reduce((a,r)=>a+otMs(r),0)/60000),open=rs.find(r=>!r.outT);
-    if(worked>sch)out.push({e,sch,worked,over:worked-sch,open:!!open,since:open?open.inT.slice(0,5):''});
+    const sch=Math.round((e.dh!=null&&e.dh!==''?Number(e.dh):8)*60),g={};
+    recs.forEach(r=>{if(r.emp==e.id&&r.type==='shift'&&r.inD){const k=bizOf(r.inD,r.inT);(g[k]=g[k]||[]).push(r)}});
+    let best=null;
+    Object.keys(g).forEach(k=>{const rs=g[k];
+      if(k!==day&&!rs.some(r=>!r.outT||bizOf(r.outD||r.inD,r.outT)===day))return;
+      const worked=Math.round(rs.reduce((a,r)=>a+otMs(r),0)/60000),open=rs.find(r=>!r.outT);
+      if(worked>sch&&(!best||worked-sch>best.over))best={e,sch,worked,over:worked-sch,open:!!open,since:open?(open.inD!==day?fmtDate(open.inD)+' ':'')+open.inT.slice(0,5):''};
+    });
+    if(best)out.push(best);
   });
   return out.sort((a,b)=>b.over-a.over);
 }

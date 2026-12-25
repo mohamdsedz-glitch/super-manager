@@ -433,6 +433,7 @@ body.vk .dialog{top:calc((100dvh - var(--kbh,0px))/2)}
 .sal .t2 .ic{color:var(--ink2)}
 .sal .band{background:var(--chip);color:var(--teal-ink);text-align:center;padding:14px 0;font-size:17px}
 .sal .dv{position:relative;display:grid;place-items:center;padding:22px 0;font-size:28px;font-weight:700}
+.sal .dv .nd{color:var(--muted,#6b7280);font-weight:500;font-size:22px}
 .sal .dv input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .sal .go{width:100%;min-height:68px;background:var(--chip);font-size:24px;font-weight:700;text-align:center;margin-top:10px;padding-bottom:env(safe-area-inset-bottom,0px)}
 
@@ -996,7 +997,7 @@ const orders=[
 const emp=id=>emps.find(e=>e.id==id);
 
 /* ---------- state + router ---------- */
-const ui={q:'',fs:'Active',fb:'main',month:'2026-12',callTab:'all',orderTab:'all',io:null,adj:null,sal:null,edit:null,tr:null,pl:{edit:-1},sales:null,del:null,of:null,cf:null,df:null,lfAuto:true};
+const ui={q:'',fs:'Active',fb:'main',month:bizDay().slice(0,7),callTab:'all',orderTab:'all',io:null,adj:null,sal:null,edit:null,tr:null,pl:{edit:-1},sales:null,del:null,of:null,cf:null,df:null,lfAuto:true};
 const ISCC=()=>ROLE==='callcenter'||(ROLE==='super'&&!!ui.ccv);
 let stack=[{id:'pending',p:{}}];
 const SCR={},AFTER={};
@@ -1436,12 +1437,12 @@ SCR.adjust=p=>{
 
 /* salary */
 function salarySheet(scope){
-  ui.sal={scope,from:'2026-12-01',to:'2026-12-31'};
+  ui.sal={scope,from:'',to:''};
   const t=scope==='all'?'All employees':esc(emp(scope).name);
   openSheet('<div class="sal"><div class="t1">'+t+'</div><button class="corner" data-act="close" aria-label="Back">'+ic('arrow',30)+'</button>'+
    '<div class="t2">'+ic('bars',30)+'<span>Salary calculator</span></div>'+
-   '<div class="band">From date</div><label class="dv"><span id="fv">'+fmtDate(ui.sal.from)+'</span><input type="date" value="'+ui.sal.from+'" data-bind="sal.from" data-mirror="#fv" aria-label="From date"></label>'+
-   '<div class="band">To date</div><label class="dv"><span id="tv">'+fmtDate(ui.sal.to)+'</span><input type="date" value="'+ui.sal.to+'" data-bind="sal.to" data-mirror="#tv" aria-label="To date"></label>'+
+   '<div class="band">From date</div><label class="dv"><span id="fv" class="nd">'+T('Pick a date')+'</span><input type="date" value="'+ui.sal.from+'" data-bind="sal.from" data-mirror="#fv" aria-label="From date"></label>'+
+   '<div class="band">To date</div><label class="dv"><span id="tv" class="nd">'+T('Pick a date')+'</span><input type="date" value="'+ui.sal.to+'" data-bind="sal.to" data-mirror="#tv" aria-label="To date"></label>'+
    '<button class="go" data-act="sal-run">Calculate</button></div>');
 }
 SCR.salres=p=>{
@@ -2965,7 +2966,7 @@ function setBind(path,val){const[a,b]=path.split('.');if(ui[a])ui[a][b]=val}
 document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.bind){setBind(t.dataset.bind,t.value);const rn=document.getElementById('rate-note');if(rn&&t.dataset.bind.startsWith('edit.'))rn.innerHTML=rateNote(ui.edit)}});
 document.addEventListener('change',ev=>{
   const t=ev.target;
-  if(t.dataset.bind){setBind(t.dataset.bind,t.value);if(t.dataset.mirror&&t.value)$(t.dataset.mirror).textContent=fmtDate(t.value);if(t.dataset.bind.startsWith('earn.')){if(t.dataset.bind!=='earn.drv')ui.earn.q='';ensureDord(ui.earn.from,ui.earn.drv).then(()=>earnSheet())}}
+  if(t.dataset.bind){setBind(t.dataset.bind,t.value);if(t.dataset.mirror){const mv=$(t.dataset.mirror);mv.textContent=t.value?fmtDate(t.value):T('Pick a date');mv.classList.toggle('nd',!t.value)}if(t.dataset.bind.startsWith('earn.')){if(t.dataset.bind!=='earn.drv')ui.earn.q='';ensureDord(ui.earn.from,ui.earn.drv).then(()=>earnSheet())}}
   if(t.id==='sb'){ui.sales.branch=t.value;ui.sales.sel=new Set(cashiersOf(t.value).map(e=>e.id));render()}
   if(t.dataset.cash){const id=Number(t.dataset.cash);t.checked?ui.sales.sel.add(id):ui.sales.sel.delete(id)}
 });
